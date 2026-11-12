@@ -88,37 +88,44 @@ export default function HealthPage() {
           </div>
         </div>
 
-        {/* Config Checklist */}
-        <div className="rounded-2xl bg-white/85 border border-black/5 p-4 space-y-2 text-sm">
+        {/* Config Checklist (never prints the key itself) */}
+        <div className="rounded-2xl bg-white/85 border border-black/5 p-4 space-y-3 text-sm">
           <p className="font-bold text-[#231B15]">Environment Check</p>
-          <div className="flex items-center justify-between gap-2 min-w-0">
+
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 min-w-0">
             <span className="text-[#5C4B3E] font-mono text-xs sm:text-sm truncate">
               VITE_SUPABASE_URL
             </span>
             <span
-              className={`text-xs font-semibold shrink-0 ${
-                supabaseConfigStatus.hasUrl
+              className={`text-xs font-semibold break-all ${
+                supabaseConfigStatus.urlLooksValid
                   ? 'text-[#2D6A4F]'
-                  : 'text-[#DC2626]'
+                  : supabaseConfigStatus.urlValid
+                    ? 'text-[#B45309]'
+                    : 'text-[#DC2626]'
               }`}
             >
               {supabaseConfigStatus.hasUrl
-                ? supabaseConfigStatus.urlPreview
+                ? `${supabaseConfigStatus.urlHost || 'Invalid'} (${supabaseConfigStatus.urlReason})`
                 : 'Not set'}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2 min-w-0">
+
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 min-w-0">
             <span className="text-[#5C4B3E] font-mono text-xs sm:text-sm truncate">
               VITE_SUPABASE_ANON_KEY
             </span>
             <span
-              className={`text-xs font-semibold shrink-0 ${
-                supabaseConfigStatus.hasAnonKey
+              className={`text-xs font-semibold break-words ${
+                supabaseConfigStatus.keyKind === 'publishable' ||
+                supabaseConfigStatus.keyKind === 'legacy_anon'
                   ? 'text-[#2D6A4F]'
                   : 'text-[#DC2626]'
               }`}
             >
-              {supabaseConfigStatus.hasAnonKey ? 'Present' : 'Not set'}
+              {supabaseConfigStatus.hasAnonKey
+                ? `${supabaseConfigStatus.keyTypeLabel} • ${supabaseConfigStatus.keyLength} chars`
+                : 'Not set'}
             </span>
           </div>
         </div>
@@ -149,4 +156,3 @@ export default function HealthPage() {
     </section>
   );
 }
-

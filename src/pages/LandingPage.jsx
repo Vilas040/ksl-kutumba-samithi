@@ -1,15 +1,19 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Camera,
   Coffee,
   IndianRupee,
-  Lock,
+  LogIn,
+  LogOut,
   MapPin,
   MessageCircle,
   Sparkles,
   Users,
 } from 'lucide-react';
 import FeatureCard from '../components/FeatureCard';
+import { useAuth } from '../hooks/useAuth';
+import { formatRoleLabel } from '../lib/authHelpers';
 
 const FEATURES = [
   {
@@ -51,6 +55,21 @@ const FEATURES = [
 ];
 
 export default function LandingPage() {
+  const { session, profile, role, loading, signOut } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const friendlyName =
+    profile?.display_name?.trim() || session?.user?.email || 'friend';
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   return (
     <div className="space-y-8 sm:space-y-12">
       {/* Hero Section */}
@@ -58,7 +77,10 @@ export default function LandingPage() {
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-6 lg:gap-8 items-center">
           <div className="min-w-0 space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/85 border border-[#EAD5BC] text-xs sm:text-sm font-semibold text-[#9A3E17] max-w-full">
-              <MapPin className="w-4 h-4 shrink-0 text-[#E86A33]" aria-hidden="true" />
+              <MapPin
+                className="w-4 h-4 shrink-0 text-[#E86A33]"
+                aria-hidden="true"
+              />
               <span className="truncate">Kumaraswamy Layout, Bengaluru</span>
             </div>
 
@@ -80,26 +102,57 @@ export default function LandingPage() {
               sharing photo memories, and everyday banter.
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                title="Email OTP login arrives in Milestone 2"
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#D8C7B6] text-[#5C4B3E] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 cursor-not-allowed opacity-85 border border-[#C7B39F]"
-              >
-                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Log in (coming soon)</span>
-              </button>
+            {session ? (
+              <div className="pt-2 space-y-3">
+                <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/90 border border-[#EAD5BC] max-w-full">
+                  <span className="text-sm sm:text-base font-extrabold text-[#231B15] break-words">
+                    Hi, {friendlyName}
+                  </span>
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#DCF2E6] text-[#2D6A4F]">
+                    {formatRoleLabel(role)}
+                  </span>
+                </div>
 
-              <a
-                href="#what-we-do"
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
-              >
-                <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>See what we do</span>
-              </a>
-            </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    disabled={signingOut}
+                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#231B15] hover:bg-[#3A2E25] disabled:opacity-60 text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{signingOut ? 'Logging out...' : 'Log out'}</span>
+                  </button>
+
+                  <a
+                    href="#what-we-do"
+                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>See what we do</span>
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                <Link
+                  to="/login"
+                  aria-disabled={loading ? 'true' : undefined}
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#231B15] hover:bg-[#3A2E25] text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
+                >
+                  <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Log in</span>
+                </Link>
+
+                <a
+                  href="#what-we-do"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
+                >
+                  <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>See what we do</span>
+                </a>
+              </div>
+            )}
           </div>
 
           {/* Warm Community Highlight Card */}
@@ -121,11 +174,15 @@ export default function LandingPage() {
             <div className="grid grid-cols-2 gap-2.5 text-center">
               <div className="rounded-xl bg-[#FFF7EC] border border-[#F0E1CE] p-3 min-w-0">
                 <p className="text-lg font-extrabold text-[#C94F1D]">100%</p>
-                <p className="text-xs text-[#6A5749] break-words">Ad-free &amp; private</p>
+                <p className="text-xs text-[#6A5749] break-words">
+                  Ad-free &amp; private
+                </p>
               </div>
               <div className="rounded-xl bg-[#F1F8F4] border border-[#D4E8DC] p-3 min-w-0">
                 <p className="text-lg font-extrabold text-[#2D6A4F]">UPI</p>
-                <p className="text-xs text-[#6A5749] break-words">Easy bill splits</p>
+                <p className="text-xs text-[#6A5749] break-words">
+                  Easy bill splits
+                </p>
               </div>
             </div>
 
@@ -170,4 +227,3 @@ export default function LandingPage() {
     </div>
   );
 }
-

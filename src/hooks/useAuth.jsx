@@ -1,0 +1,306 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+
+const ONE_HOUR_MS = 60 * 60 * 1000;
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const lastSeenAttemptRef = useRef(0);
+  const loadedUserIdRef = useRef(null);
+
+  const maybeTouchLastSeen = useCallback(async (loadedProfile) => {
+    if (!supabase || !loadedProfile?.id || loadedProfile?.is_blocked) return;
+
+    const now = Date.now();
+    if (now - lastSeenAttemptRef.current < ONE_HOUR_MS) return;
+
+    const storageKey = `ksl_last_seen_${loadedProfile.id}`;
+    let storedTs = 0;
+    try {
+      storedTs = Number(localStorage.getItem(storageKey) || 0);
+    } catch {
+      storedTs = 0;
+    }
+
+    const dbTs = loadedProfile.last_seen_at
+      ? new Date(loadedProfile.last_seen_at).getTime()
+      : 0;
+    const latestTs = Math.max(dbTs || 0, storedTs || 0);
+
+    if (latestTs && now - latestTs < ONE_HOUR_MS) {
+      lastSeenAttemptRef.current = latestTs;
+      return;
+    }
+
+    lastSeenAttemptRef.current = now;
+    try {
+      localStorage.setItem(storageKey, String(now));
+    } catch {
+      // Ignore storage errors in private mode
+    }
+
+    const isoNow = new Date(now).toISOString();
+    const { error } = await supabase
+      .from('profiles')
+      .update({ last_seen_at: isoNow })
+      .eq('id', loadedProfile.id);
+
+    if (!error) {
+      setProfile((prev) =>
+        prev && prev.id === loadedProfile.id
+          ? { ...prev, last_seen_at: isoNow }
+          : prev
+      );
+    }
+  }, []);
+
+  const fetchProfile = useCallback(
+    async (userId) => {
+      if (!supabase || !userId) {
+        loadedUserIdRef.current = null;
+        setProfile(null);
+        setProfileLoading(false);
+        return null;
+      }
+
+      setProfileLoading(true);
+      try {
+        const query = () =>
+          supabase
+            .from('profiles')
+            .select(
+              'id, email, display_name, avatar_url, bio, role, is_blocked, created_at, last_seen_at'
+            )
+            .eq('id', userId)
+            .maybeSingle();
+
+        let { data, error } = await query();
+
+        if (!error && !data) {
+          // Check if the user is blocked (RLS hides blocked profiles)
+          const { data: blockedFlag } = await supabase.rpc('is_me_blocked');
+          if (blockedFlag === true) {
+            loadedUserIdRef.current = null;
+            setProfile(null);
+            setSession(null);
+            setIsBlocked(true);
+            await supabase.auth.signOut();
+            return null;
+          }
+
+          await new Promise((r) => setTimeout(r, 350));
+          const retry = await query();
+          data = retry.data;
+          error = retry.error;
+
+          if (!error && !data) {
+            const { data: retryBlocked } = await supabase.rpc('is_me_blocked');
+            if (retryBlocked === true) {
+              loadedUserIdRef.current = null;
+              setProfile(null);
+              setSession(null);
+              setIsBlocked(true);
+              await supabase.auth.signOut();
+              return null;
+            }
+          }
+        }
+
+        if (data?.is_blocked) {
+          loadedUserIdRef.current = null;
+          setProfile(null);
+          setSession(null);
+          setIsBlocked(true);
+          await supabase.auth.signOut();
+          return null;
+        }
+
+        if (error) {
+          loadedUserIdRef.current = userId;
+          setProfile(null);
+          return null;
+        }
+
+        setIsBlocked(false);
+        loadedUserIdRef.current = userId;
+        setProfile(data);
+        if (data) {
+          maybeTouchLastSeen(data);
+        }
+        return data;
+      } finally {
+        setProfileLoading(false);
+      }
+    },
+    [maybeTouchLastSeen]
+  );
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthLoading(false);
+      setProfileLoading(false);
+      return;
+    }
+
+    let active = true;
+
+    async function initAuth() {
+      try {
+        const {
+          data: { session: initialSession },
+        } = await supabase.auth.getSession();
+
+        if (!active) return;
+        setSession(initialSession);
+
+        if (initialSession?.user?.id) {
+          await fetchProfile(initialSession.user.id);
+        } else {
+          loadedUserIdRef.current = null;
+          setProfile(null);
+        }
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    }
+
+    initAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      setSession(nextSession);
+
+      const nextUserId = nextSession?.user?.id || null;
+      if (nextUserId) {
+        setIsBlocked(false);
+        if (loadedUserIdRef.current !== nextUserId) {
+          setProfileLoading(true);
+        }
+        setTimeout(() => {
+          if (active) {
+            fetchProfile(nextUserId).finally(() => {
+              if (active) setAuthLoading(false);
+            });
+          }
+        }, 0);
+      } else {
+        loadedUserIdRef.current = null;
+        setProfile(null);
+        setProfileLoading(false);
+        setAuthLoading(false);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [fetchProfile]);
+
+  const refreshProfile = useCallback(async () => {
+    if (!session?.user?.id) return null;
+    return fetchProfile(session.user.id);
+  }, [fetchProfile, session]);
+
+  const updateDisplayName = useCallback(
+    async (rawName) => {
+      if (!supabase || !session?.user?.id) {
+        return { error: 'You must be logged in to update your name.' };
+      }
+
+      const cleaned = rawName.trim();
+      if (cleaned.length < 2) {
+        return { error: 'Please enter at least 2 characters.' };
+      }
+      if (cleaned.length > 40) {
+        return { error: 'Please keep your name under 40 characters.' };
+      }
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ display_name: cleaned })
+        .eq('id', session.user.id)
+        .select(
+          'id, email, display_name, avatar_url, bio, role, is_blocked, created_at, last_seen_at'
+        )
+        .single();
+
+      if (error) {
+        return {
+          error: 'Could not save your name right now. Please try again.',
+        };
+      }
+
+      setProfile(data);
+      return { error: null, data };
+    },
+    [session]
+  );
+
+  const signOut = useCallback(async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    loadedUserIdRef.current = null;
+    setSession(null);
+    setProfile(null);
+  }, []);
+
+  const clearBlockedState = useCallback(() => {
+    setIsBlocked(false);
+  }, []);
+
+  const role = profile?.role ?? (session ? 'visitor' : null);
+  const loading = authLoading || profileLoading;
+
+  const value = useMemo(
+    () => ({
+      session,
+      user: session?.user ?? null,
+      profile,
+      role,
+      isBlocked,
+      loading,
+      refreshProfile,
+      updateDisplayName,
+      signOut,
+      clearBlockedState,
+    }),
+    [
+      session,
+      profile,
+      role,
+      isBlocked,
+      loading,
+      refreshProfile,
+      updateDisplayName,
+      signOut,
+      clearBlockedState,
+    ]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used inside an AuthProvider');
+  }
+  return ctx;
+}

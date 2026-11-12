@@ -1,27 +1,59 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { Camera, IndianRupee, MessageCircle, User } from 'lucide-react';
+import { Camera, IndianRupee, MessageCircle } from 'lucide-react';
+import { AuthProvider, useAuth } from './hooks/useAuth';
 import AppShell from './layouts/AppShell';
+import FirstLoginScreen from './components/FirstLoginScreen';
+import { RequireAuth, RequireRole } from './components/RouteGuards';
+import AccessRemovedPage from './pages/AccessRemovedPage';
+import AdminPage from './pages/AdminPage';
 import LandingPage from './pages/LandingPage';
+import LoginPage from './pages/LoginPage';
+import MemberDetailPage from './pages/MemberDetailPage';
+import MembersPage from './pages/MembersPage';
+import ProfilePage from './pages/ProfilePage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import HealthPage from './pages/HealthPage';
 
-export default function App() {
+function AppRoutes() {
+  const { session, profile, isBlocked, loading } = useAuth();
+
+  if (isBlocked) {
+    return <AccessRemovedPage />;
+  }
+
+  const needsDisplayName =
+    Boolean(session) &&
+    !loading &&
+    Boolean(profile) &&
+    !(profile.display_name || '').trim();
+
+  if (needsDisplayName) {
+    return <FirstLoginScreen />;
+  }
+
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route path="/" element={<LandingPage />} />
-          <Route
-            path="/posts"
-            element={
-              <ComingSoonPage
-                title="Photo Posts"
-                description="Share compressed group photos, like memories, drop comments, and relive our Kumaraswamy Layout hangouts."
-                milestoneLabel="Milestone 5"
-                icon={Camera}
-              />
-            }
-          />
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/posts"
+          element={
+            <ComingSoonPage
+              title="Photo Posts"
+              description="Share compressed group photos, like memories, drop comments, and relive our Kumaraswamy Layout hangouts."
+              milestoneLabel="Milestone 5"
+              icon={Camera}
+            />
+          }
+        />
+        <Route path="/health" element={<HealthPage />} />
+
+        <Route element={<RequireAuth />}>
+          <Route path="/profile" element={<ProfilePage />} />
+        </Route>
+
+        <Route element={<RequireRole role="member" />}>
           <Route
             path="/chat"
             element={
@@ -44,31 +76,35 @@ export default function App() {
               />
             }
           />
-          <Route
-            path="/profile"
-            element={
-              <ComingSoonPage
-                title="Your Profile"
-                description="Member profiles with bio, optional phone & UPI ID privacy toggles, and quick WhatsApp call links will live here."
-                milestoneLabel="Milestone 3"
-                icon={User}
-              />
-            }
-          />
-          <Route path="/health" element={<HealthPage />} />
-          <Route
-            path="*"
-            element={
-              <ComingSoonPage
-                title="Page not found"
-                description="We couldn't find that page. Head back home to explore KSL Kutumba Samithi."
-                milestoneLabel="Navigation"
-              />
-            }
-          />
+          <Route path="/members" element={<MembersPage />} />
+          <Route path="/members/:id" element={<MemberDetailPage />} />
         </Route>
-      </Routes>
-    </BrowserRouter>
+
+        <Route element={<RequireRole role="admin" />}>
+          <Route path="/admin" element={<AdminPage />} />
+        </Route>
+
+        <Route
+          path="*"
+          element={
+            <ComingSoonPage
+              title="Page not found"
+              description="We couldn't find that page. Head back home to explore KSL Kutumba Samithi."
+              milestoneLabel="Navigation"
+            />
+          }
+        />
+      </Route>
+    </Routes>
   );
 }
 
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

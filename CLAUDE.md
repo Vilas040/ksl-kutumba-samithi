@@ -13,12 +13,13 @@ A private website for a friend group in Kumaraswamy Layout, Bengaluru: hangout e
 - I am still learning. Explain manual steps (Supabase dashboard, SQL, env vars, Vercel) as numbered steps.
 
 ## Roles
+- Login gate: Only emails on `allowed_emails` (or open visitor login when turned on) can log in, managed at `/admin`.
 - Visitor: logs in by email OTP. Sees the public landing page and photo posts. Can like, comment, share. Cannot see chat, expenses or phone numbers.
 - Member: approved by admin. Everything a visitor can do, plus profile, posting photos, group and 1:1 chat with stickers and media, expense splitter with UPI pay links, WhatsApp call button.
 - Admin: special admin code/ID login. Approves, removes and manages members, sees the visitor log, gets an email on every new visitor login. Does not manage posts and cannot read private chats.
 
 ## Features
-- Profiles: name, photo, bio, optional phone and UPI ID (members only, with hide toggles), WhatsApp call button.
+- Profiles: name, browser-compressed photo (`avatars` bucket, max 256x256 / under 100 KB), bio (max 300 chars); optional E.164 phone and UPI ID stored in `profile_contacts` (members/admins only via `get_member_contact` RPC with hide toggles, never exposed to visitors or public pages), WhatsApp `wa.me` call button.
 - Photo posts: compressed in the browser before upload; likes, comments, share. Login required to like.
 - Chat: group chat and 1:1 chat, our own sticker packs plus member-uploaded stickers, media with limits (images compressed, small video cap, chat media deleted after 30 days). Private chats readable only by the two people.
 - Expense splitter: events, expenses, several payers, equal/custom/percentage/by-item splits, balances, simplified settle-up, UPI pay link (upi://pay) and a QR code on desktop, receiver confirms payment, activity log, disputes. Money stored as integer paise.

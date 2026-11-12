@@ -49,3 +49,21 @@
   padding-right: env(safe-area-inset-right, 0px);
 }
 
+@media (max-height: 480px) {
+  .mobile-bottom-nav {
+    display: none;
+  }
+
+  .mobile-main-pad {
+    padding-bottom: 1.5rem;
+  }
+}
+
+body:has(input:focus, textarea:focus, select:focus) .mobile-bottom-nav {
+  display: none;
+}
+
+body:has(input:focus, textarea:focus, select:focus) .mobile-main-pad {
+  padding-bottom: 1.5rem;
+}
+

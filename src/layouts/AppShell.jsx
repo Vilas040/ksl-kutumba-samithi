@@ -4,20 +4,61 @@ import {
   Camera,
   Home,
   IndianRupee,
+  LogIn,
   MessageCircle,
+  ShieldCheck,
   User,
+  Users,
 } from 'lucide-react';
 import BrandMark from '../components/BrandMark';
-
-const NAV_ITEMS = [
-  { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/posts', label: 'Posts', icon: Camera },
-  { to: '/chat', label: 'Chat', icon: MessageCircle },
-  { to: '/expenses', label: 'Expenses', icon: IndianRupee },
-  { to: '/profile', label: 'Profile', icon: User },
-];
+import { useAuth } from '../hooks/useAuth';
+import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 
 export default function AppShell() {
+  const { session, profile, role } = useAuth();
+
+  const isMemberOrAdmin = hasRequiredRole(role, 'member');
+  const isAdmin = role === 'admin';
+
+  const sidebarNavItems = session
+    ? [
+        { to: '/', label: 'Home', icon: Home, end: true },
+        { to: '/posts', label: 'Posts', icon: Camera },
+        ...(isMemberOrAdmin
+          ? [
+              { to: '/chat', label: 'Chat', icon: MessageCircle },
+              { to: '/expenses', label: 'Expenses', icon: IndianRupee },
+              { to: '/members', label: 'Members', icon: Users },
+            ]
+          : []),
+        ...(isAdmin
+          ? [{ to: '/admin', label: 'Admin', icon: ShieldCheck }]
+          : []),
+        { to: '/profile', label: 'Profile', icon: User },
+      ]
+    : [
+        { to: '/', label: 'Home', icon: Home, end: true },
+        { to: '/posts', label: 'Posts', icon: Camera },
+        { to: '/login', label: 'Log in', icon: LogIn },
+      ];
+
+  // Mobile bottom bar keeps max 6 tabs so all targets stay >= 44px with 8px gap at 320px.
+  // For admins, the Admin shortcut sits in the mobile top bar.
+  const mobileBottomItems = session
+    ? [
+        { to: '/', label: 'Home', icon: Home, end: true },
+        { to: '/posts', label: 'Posts', icon: Camera },
+        ...(isMemberOrAdmin
+          ? [
+              { to: '/chat', label: 'Chat', icon: MessageCircle },
+              { to: '/expenses', label: 'Expenses', icon: IndianRupee },
+              { to: '/members', label: 'Members', icon: Users },
+            ]
+          : []),
+        { to: '/profile', label: 'Profile', icon: User },
+      ]
+    : sidebarNavItems;
+
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-[#FFFBF5] text-[#231B15]">
       {/* Desktop Left Sidebar */}
@@ -43,7 +84,7 @@ export default function AppShell() {
         </div>
 
         <nav className="flex-1 p-3 flex flex-col gap-2 overflow-y-auto">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+          {sidebarNavItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -63,6 +104,17 @@ export default function AppShell() {
         </nav>
 
         <div className="p-3 border-t border-[#EADFD2] flex flex-col gap-2">
+          {session ? (
+            <div className="px-3.5 py-2 rounded-xl bg-white/80 border border-[#EADFD2] min-w-0">
+              <p className="text-xs font-bold text-[#231B15] truncate">
+                {profile?.display_name || session.user?.email}
+              </p>
+              <p className="text-[11px] text-[#7A5438] truncate">
+                Role: {formatRoleLabel(role)}
+              </p>
+            </div>
+          ) : null}
+
           <NavLink
             to="/health"
             className={({ isActive }) =>
@@ -100,37 +152,56 @@ export default function AppShell() {
             </div>
           </NavLink>
 
-          <NavLink
-            to="/health"
-            aria-label="System Health"
-            className={({ isActive }) =>
-              `min-h-[44px] min-w-[44px] px-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold shrink-0 transition-colors ${
-                isActive
-                  ? 'bg-[#2D6A4F] text-white'
-                  : 'bg-[#F7EFE4] text-[#5C4B3E] hover:bg-[#EFE1CE]'
-              }`
-            }
-          >
-            <Activity className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="hidden min-[360px]:inline">Health</span>
-          </NavLink>
+          <div className="flex items-center gap-2 shrink-0">
+            {isAdmin ? (
+              <NavLink
+                to="/admin"
+                aria-label="Admin panel"
+                className={({ isActive }) =>
+                  `min-h-[44px] min-w-[44px] px-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold shrink-0 transition-colors ${
+                    isActive
+                      ? 'bg-[#E86A33] text-white'
+                      : 'bg-[#FDE8DC] text-[#C94F1D] hover:bg-[#FAD6C2]'
+                  }`
+                }
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="hidden min-[380px]:inline">Admin</span>
+              </NavLink>
+            ) : null}
+
+            <NavLink
+              to="/health"
+              aria-label="System Health"
+              className={({ isActive }) =>
+                `min-h-[44px] min-w-[44px] px-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold shrink-0 transition-colors ${
+                  isActive
+                    ? 'bg-[#2D6A4F] text-white'
+                    : 'bg-[#F7EFE4] text-[#5C4B3E] hover:bg-[#EFE1CE]'
+                }`
+              }
+            >
+              <Activity className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="hidden min-[380px]:inline">Health</span>
+            </NavLink>
+          </div>
         </div>
       </header>
 
       {/* Main Page Content */}
-      <main className="flex-1 min-w-0 safe-x pb-24 md:pb-10">
-        <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+      <main className="flex-1 min-w-0 safe-x pb-24 md:pb-10 mobile-main-pad">
+        <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
           <Outlet />
         </div>
       </main>
 
       {/* Mobile Bottom Tab Bar */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFF7EC]/95 backdrop-blur-md border-t border-[#EADFD2] safe-bottom safe-x"
+        className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFF7EC]/95 backdrop-blur-md border-t border-[#EADFD2] safe-bottom safe-x"
         aria-label="Mobile navigation"
       >
-        <div className="px-2 py-1.5 flex items-center justify-between gap-2">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        <div className="px-1.5 py-1.5 flex items-center justify-between gap-2">
+          {mobileBottomItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -144,7 +215,7 @@ export default function AppShell() {
               }
             >
               <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span className="text-[10.5px] sm:text-xs leading-tight truncate max-w-full">
+              <span className="text-[10px] sm:text-xs leading-tight truncate max-w-full">
                 {label}
               </span>
             </NavLink>

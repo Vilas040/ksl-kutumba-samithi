@@ -23,6 +23,14 @@ import {
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import ConfirmDialog from '../components/ConfirmDialog';
+import {
+  Badge,
+  CONTROL_INPUT_CLASSES,
+  Card,
+  CardListSkeleton,
+  EmptyState,
+  getButtonClasses,
+} from '../components/ui';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const VISITORS_PER_PAGE = 25;
@@ -112,8 +120,8 @@ function AdminCodeGate({ children }) {
 
   if (checking) {
     return (
-      <div className="min-h-[40dvh] flex flex-col items-center justify-center gap-3 text-[#5C4B3E]">
-        <Loader2 className="w-7 h-7 animate-spin text-[#E86A33]" aria-hidden="true" />
+      <div className="min-h-[40dvh] flex flex-col items-center justify-center gap-3 text-[var(--ksl-text-muted)]">
+        <Loader2 className="w-7 h-7 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
         <p className="text-sm font-medium">Checking admin access...</p>
       </div>
     );
@@ -122,15 +130,15 @@ function AdminCodeGate({ children }) {
   if (migrationMissing) {
     return (
       <section className="max-w-md mx-auto py-4 sm:py-8">
-        <div className="rounded-3xl bg-white/95 border border-[#EADFD2] p-5 sm:p-7 shadow-xs space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-[#FEF3C7] flex items-center justify-center">
-            <AlertTriangle className="w-7 h-7 text-[#B45309]" aria-hidden="true" />
+        <Card variant="elevated" padding="p-5 sm:p-7" className="space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-[var(--ksl-warn-soft)] flex items-center justify-center">
+            <AlertTriangle className="w-7 h-7 text-[var(--ksl-warn-text)]" aria-hidden="true" />
           </div>
           <div className="space-y-1.5 min-w-0">
-            <h1 className="text-xl font-extrabold text-[#231B15] break-words">
+            <h1 className="text-xl font-extrabold text-[var(--ksl-text)] break-words">
               Run database update first
             </h1>
-            <p className="text-sm text-[#5C4B3E] leading-relaxed break-words">
+            <p className="text-sm text-[var(--ksl-text-muted)] leading-relaxed break-words">
               Paste and run <code>supabase/migrations/004_admin_extras.sql</code>{' '}
               in your Supabase SQL Editor, then tap Retry.
             </p>
@@ -138,12 +146,12 @@ function AdminCodeGate({ children }) {
           <button
             type="button"
             onClick={checkUnlockStatus}
-            className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] text-white font-bold text-base inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className={getButtonClasses({ variant: 'primary', fullWidth: true })}
           >
             <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Retry</span>
           </button>
-        </div>
+        </Card>
       </section>
     );
   }
@@ -204,15 +212,15 @@ function SetAdminCodeScreen({ onDone }) {
 
   return (
     <section className="max-w-md mx-auto py-4 sm:py-8">
-      <div className="rounded-3xl bg-white/95 border border-[#EADFD2] p-5 sm:p-7 shadow-xs space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-[#FDE8DC] flex items-center justify-center">
-          <Key className="w-7 h-7 text-[#E86A33]" aria-hidden="true" />
+      <Card variant="elevated" padding="p-5 sm:p-7" className="space-y-5">
+        <div className="w-14 h-14 rounded-2xl bg-[var(--ksl-saffron-soft)] flex items-center justify-center">
+          <Key className="w-7 h-7 text-[var(--ksl-saffron-text)]" aria-hidden="true" />
         </div>
         <div className="space-y-1.5 min-w-0">
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#231B15] break-words">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--ksl-text)] break-words">
             Set your admin code
           </h1>
-          <p className="text-sm text-[#5C4B3E] break-words leading-relaxed">
+          <p className="text-sm text-[var(--ksl-text-muted)] break-words leading-relaxed">
             This adds a second layer of protection beyond your email OTP. You
             will need to enter this code to unlock the admin panel.
           </p>
@@ -220,7 +228,7 @@ function SetAdminCodeScreen({ onDone }) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="new-admin-code" className="block text-sm font-semibold text-[#231B15]">
+            <label htmlFor="new-admin-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
               Admin code (at least 8 characters)
             </label>
             <div className="relative">
@@ -235,13 +243,13 @@ function SetAdminCodeScreen({ onDone }) {
                 }}
                 onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
                 placeholder="Enter a strong code"
-                className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+                className={`${CONTROL_INPUT_CLASSES} pr-12`}
               />
               <button
                 type="button"
                 onClick={() => setShowCode((v) => !v)}
                 aria-label={showCode ? 'Hide code' : 'Show code'}
-                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#7A5438] hover:bg-[#F7EFE4] cursor-pointer"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] cursor-pointer"
               >
                 {showCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -249,7 +257,7 @@ function SetAdminCodeScreen({ onDone }) {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="confirm-admin-code" className="block text-sm font-semibold text-[#231B15]">
+            <label htmlFor="confirm-admin-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
               Confirm code
             </label>
             <input
@@ -263,14 +271,14 @@ function SetAdminCodeScreen({ onDone }) {
               }}
               onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
               placeholder="Re-enter the code"
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+              className={CONTROL_INPUT_CLASSES}
             />
           </div>
 
           {error ? (
             <p
               role="alert"
-              className="text-sm font-medium text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-2.5 break-words"
+              className="text-sm font-semibold text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] rounded-xl px-3.5 py-2.5 break-words"
             >
               {error}
             </p>
@@ -279,12 +287,12 @@ function SetAdminCodeScreen({ onDone }) {
           <button
             type="submit"
             disabled={submitting || code.trim().length < 8}
-            className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-base transition-colors cursor-pointer"
+            className={getButtonClasses({ variant: 'primary', fullWidth: true })}
           >
             {submitting ? 'Setting code...' : 'Set admin code'}
           </button>
         </form>
-      </div>
+      </Card>
     </section>
   );
 }
@@ -344,15 +352,15 @@ function EnterAdminCodeScreen({ onUnlocked }) {
 
   return (
     <section className="max-w-md mx-auto py-4 sm:py-8">
-      <div className="rounded-3xl bg-white/95 border border-[#EADFD2] p-5 sm:p-7 shadow-xs space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-[#FDE8DC] flex items-center justify-center">
-          <Lock className="w-7 h-7 text-[#E86A33]" aria-hidden="true" />
+      <Card variant="elevated" padding="p-5 sm:p-7" className="space-y-5">
+        <div className="w-14 h-14 rounded-2xl bg-[var(--ksl-saffron-soft)] flex items-center justify-center">
+          <Lock className="w-7 h-7 text-[var(--ksl-saffron-text)]" aria-hidden="true" />
         </div>
         <div className="space-y-1.5 min-w-0">
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#231B15] break-words">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--ksl-text)] break-words">
             Enter admin code
           </h1>
-          <p className="text-sm text-[#5C4B3E] break-words leading-relaxed">
+          <p className="text-sm text-[var(--ksl-text-muted)] break-words leading-relaxed">
             You are logged in as an admin. Enter your admin code to unlock the
             admin panel for this session (8 hours).
           </p>
@@ -360,7 +368,7 @@ function EnterAdminCodeScreen({ onUnlocked }) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="unlock-admin-code" className="block text-sm font-semibold text-[#231B15]">
+            <label htmlFor="unlock-admin-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
               Admin code
             </label>
             <div className="relative">
@@ -375,13 +383,13 @@ function EnterAdminCodeScreen({ onUnlocked }) {
                 }}
                 onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
                 placeholder="Enter your admin code"
-                className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+                className={`${CONTROL_INPUT_CLASSES} pr-12`}
               />
               <button
                 type="button"
                 onClick={() => setShowCode((v) => !v)}
                 aria-label={showCode ? 'Hide code' : 'Show code'}
-                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#7A5438] hover:bg-[#F7EFE4] cursor-pointer"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] cursor-pointer"
               >
                 {showCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -391,7 +399,7 @@ function EnterAdminCodeScreen({ onUnlocked }) {
           {error ? (
             <p
               role="alert"
-              className="text-sm font-medium text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-2.5 break-words"
+              className="text-sm font-semibold text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] rounded-xl px-3.5 py-2.5 break-words"
             >
               {error}
             </p>
@@ -400,12 +408,12 @@ function EnterAdminCodeScreen({ onUnlocked }) {
           <button
             type="submit"
             disabled={submitting || !code}
-            className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-base transition-colors cursor-pointer"
+            className={getButtonClasses({ variant: 'primary', fullWidth: true })}
           >
             {submitting ? 'Verifying...' : 'Unlock admin panel'}
           </button>
         </form>
-      </div>
+      </Card>
     </section>
   );
 }
@@ -473,12 +481,11 @@ function AdminPanelInner({ lockSession }) {
     <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
-        <div className="space-y-1 min-w-0">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#DCF2E6] text-[#2D6A4F] text-xs font-bold">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Admin Panel</span>
-          </div>
-          <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] font-extrabold text-[#231B15] tracking-tight break-words">
+        <div className="space-y-1.5 min-w-0">
+          <Badge variant="teal" icon={ShieldCheck}>
+            Admin Panel
+          </Badge>
+          <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] font-extrabold text-[var(--ksl-text)] tracking-tight break-words">
             Manage KSL Kutumba
           </h1>
         </div>
@@ -487,7 +494,11 @@ function AdminPanelInner({ lockSession }) {
           type="button"
           onClick={handleLockAdmin}
           disabled={locking}
-          className="min-h-[44px] px-4 py-2 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] disabled:opacity-60 text-sm font-semibold text-[#231B15] inline-flex items-center justify-center gap-2 self-start sm:self-auto shrink-0 transition-colors cursor-pointer"
+          className={getButtonClasses({
+            variant: 'secondary',
+            size: 'sm',
+            className: 'self-start sm:self-auto shrink-0',
+          })}
         >
           <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{locking ? 'Locking...' : 'Lock admin'}</span>
@@ -495,16 +506,16 @@ function AdminPanelInner({ lockSession }) {
       </div>
 
       {/* Desktop / >= 420px Tab Bar */}
-      <div className="hidden min-[420px]:flex items-center gap-2 flex-wrap">
+      <div className="hidden min-[420px]:flex items-center gap-2 flex-wrap p-1.5 rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] w-fit max-w-full">
         {ADMIN_TABS.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             type="button"
             onClick={() => selectTab(key)}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-2 shrink-0 transition-colors cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-2 shrink-0 transition-colors cursor-pointer ${
               activeTab === key
-                ? 'bg-[#E86A33] text-white shadow-xs'
-                : 'bg-white border border-[#D8C7B6] text-[#4A3A2E] hover:bg-[#F7EFE4]'
+                ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
+                : 'text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface)]/80 hover:text-[var(--ksl-text)]'
             }`}
           >
             <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -519,10 +530,10 @@ function AdminPanelInner({ lockSession }) {
           <button
             type="button"
             onClick={() => selectTab('emails')}
-            className={`flex-1 min-h-[44px] px-2.5 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`flex-1 min-h-[44px] px-2.5 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'emails'
-                ? 'bg-[#E86A33] text-white shadow-xs'
-                : 'bg-white border border-[#D8C7B6] text-[#4A3A2E] hover:bg-[#F7EFE4]'
+                ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
+                : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
             }`}
           >
             <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -532,10 +543,10 @@ function AdminPanelInner({ lockSession }) {
           <button
             type="button"
             onClick={() => selectTab('visitors')}
-            className={`flex-1 min-h-[44px] px-2.5 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`flex-1 min-h-[44px] px-2.5 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'visitors'
-                ? 'bg-[#E86A33] text-white shadow-xs'
-                : 'bg-white border border-[#D8C7B6] text-[#4A3A2E] hover:bg-[#F7EFE4]'
+                ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
+                : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
             }`}
           >
             <Eye className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -547,10 +558,10 @@ function AdminPanelInner({ lockSession }) {
             aria-expanded={moreOpen}
             aria-haspopup="menu"
             onClick={() => setMoreOpen((v) => !v)}
-            className={`min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
+            className={`min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
               activeTab === 'settings' || moreOpen
-                ? 'bg-[#E86A33] text-white shadow-xs'
-                : 'bg-white border border-[#D8C7B6] text-[#4A3A2E] hover:bg-[#F7EFE4]'
+                ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
+                : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
             }`}
           >
             <MoreHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -561,16 +572,16 @@ function AdminPanelInner({ lockSession }) {
         {moreOpen ? (
           <div
             role="menu"
-            className="mt-2 rounded-2xl bg-white border border-[#EADFD2] shadow-md p-2 space-y-1.5"
+            className="mt-2 rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-md p-2 space-y-1.5"
           >
             <button
               type="button"
               role="menuitem"
               onClick={() => selectTab('settings')}
-              className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2.5 cursor-pointer ${
+              className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2.5 cursor-pointer ${
                 activeTab === 'settings'
-                  ? 'bg-[#FDE8DC] text-[#C94F1D]'
-                  : 'text-[#231B15] hover:bg-[#FFF7EC]'
+                  ? 'bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)]'
+                  : 'text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
               }`}
             >
               <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -584,7 +595,7 @@ function AdminPanelInner({ lockSession }) {
       {actionError ? (
         <div
           role="alert"
-          className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-4 text-sm font-medium text-[#DC2626] break-words"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 text-sm font-semibold text-[var(--ksl-danger-text)] break-words"
         >
           {actionError}
         </div>
@@ -592,7 +603,7 @@ function AdminPanelInner({ lockSession }) {
       {actionSuccess ? (
         <div
           role="status"
-          className="rounded-2xl bg-[#F1F8F4] border border-[#B7DEC7] p-4 text-sm font-medium text-[#2D6A4F] flex items-start gap-2.5 break-words"
+          className="rounded-2xl bg-[var(--ksl-teal-soft)] border border-[var(--ksl-border)] p-4 text-sm font-semibold text-[var(--ksl-teal-text)] flex items-start gap-2.5 break-words"
         >
           <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <span className="min-w-0">{actionSuccess}</span>
@@ -904,13 +915,13 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
   return (
     <div className="space-y-6">
       {/* Open Visitor Login Toggle */}
-      <section className="rounded-3xl bg-white border border-[#EADFD2] p-5 sm:p-6 shadow-xs space-y-3">
+      <Card as="section" className="space-y-3">
         <div className="flex items-start justify-between gap-4 min-w-0">
           <div className="space-y-1 min-w-0">
-            <h2 className="text-base sm:text-lg font-extrabold text-[#231B15] break-words">
+            <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] break-words">
               Let anyone log in as a visitor
             </h2>
-            <p className="text-sm text-[#5C4B3E] break-words">
+            <p className="text-sm text-[var(--ksl-text-muted)] break-words">
               Off by default (invite-only). Only people on the allowed list below
               can sign up when this switch is off.
             </p>
@@ -922,12 +933,12 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
             aria-label="Let anyone log in as a visitor"
             disabled={togglingVisitor || loading}
             onClick={handleToggleOpenVisitor}
-            className={`min-w-[56px] min-h-[44px] px-1.5 rounded-full flex items-center shrink-0 transition-colors cursor-pointer disabled:opacity-60 ${
-              openVisitorLogin ? 'bg-[#E86A33]' : 'bg-[#D8C7B6]'
+            className={`min-w-[56px] min-h-[44px] px-1.5 rounded-full flex items-center shrink-0 transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-saffron)] ${
+              openVisitorLogin ? 'bg-[var(--ksl-saffron)]' : 'bg-[var(--ksl-border-strong)]'
             }`}
           >
             <span
-              className={`w-7 h-7 rounded-full bg-white shadow-sm transform transition-transform ${
+              className={`w-7 h-7 rounded-full bg-white shadow-ksl-sm transform transition-transform ${
                 openVisitorLogin ? 'translate-x-5' : 'translate-x-0'
               }`}
             />
@@ -936,8 +947,8 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
         <div
           className={`rounded-2xl p-3.5 text-xs sm:text-sm flex items-start gap-2.5 border ${
             openVisitorLogin
-              ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#92400E]'
-              : 'bg-[#FFFBF5] border-[#EADFD2] text-[#6A5749]'
+              ? 'bg-[var(--ksl-warn-soft)] border-[var(--ksl-border)] text-[var(--ksl-warn-text)]'
+              : 'bg-[var(--ksl-surface-subtle)] border-[var(--ksl-border)] text-[var(--ksl-text-muted)]'
           }`}
         >
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -947,22 +958,22 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
               : 'Warning: If you turn this on, anyone with any email can log in as a Visitor without being on your list first.'}
           </p>
         </div>
-      </section>
+      </Card>
 
       {/* Add Emails Batch Form */}
-      <section className="rounded-3xl bg-white border border-[#EADFD2] p-5 sm:p-6 shadow-xs space-y-4">
+      <Card as="section" className="space-y-4">
         <div className="space-y-1 min-w-0">
-          <h2 className="text-base sm:text-lg font-extrabold text-[#231B15] flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-[#E86A33] shrink-0" aria-hidden="true" />
+          <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] flex items-center gap-2">
+            <UserPlus className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
             <span>Add emails</span>
           </h2>
-          <p className="text-sm text-[#5C4B3E] break-words">
+          <p className="text-sm text-[var(--ksl-text-muted)] break-words">
             Paste one or more emails separated by commas, spaces, or new lines.
           </p>
         </div>
         <form onSubmit={handleAddEmails} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="batch-emails" className="block text-sm font-semibold text-[#231B15]">
+            <label htmlFor="batch-emails" className="block text-sm font-semibold text-[var(--ksl-text)]">
               Email addresses
             </label>
             <textarea
@@ -972,19 +983,19 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
               onChange={(e) => setEmailsText(e.target.value)}
               onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
               placeholder={'friend1@gmail.com, friend2@gmail.com\nfriend3@outlook.com'}
-              className="w-full min-h-[88px] p-3.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+              className={`${CONTROL_INPUT_CLASSES} min-h-[88px] py-3`}
             />
           </div>
           <div className="flex flex-col sm:flex-row sm:items-end gap-3">
             <div className="space-y-1.5 sm:w-48">
-              <label htmlFor="batch-role" className="block text-sm font-semibold text-[#231B15]">
+              <label htmlFor="batch-role" className="block text-sm font-semibold text-[var(--ksl-text)]">
                 Role for this batch
               </label>
               <select
                 id="batch-role"
                 value={batchRole}
                 onChange={(e) => setBatchRole(e.target.value)}
-                className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] text-base text-[#231B15]"
+                className={CONTROL_INPUT_CLASSES}
               >
                 <option value="member">Member</option>
                 <option value="visitor">Visitor</option>
@@ -994,23 +1005,23 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
             <button
               type="submit"
               disabled={addingEmails || !emailsText.trim()}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className={getButtonClasses({ variant: 'primary', size: 'md' })}
             >
               <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{addingEmails ? 'Adding...' : 'Add emails'}</span>
             </button>
           </div>
         </form>
-      </section>
+      </Card>
 
       {/* Allowed Emails List */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <h2 className="text-base sm:text-lg font-extrabold text-[#231B15]">
+          <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
             Allowed emails ({counts.total})
           </h2>
           <div className="flex items-center gap-3">
-            <p className="text-xs sm:text-sm text-[#6A5749]">
+            <p className="text-xs sm:text-sm text-[var(--ksl-text-muted)] ksl-num">
               {counts.active} active &bull; {counts.blocked} blocked
             </p>
             <button
@@ -1018,7 +1029,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
               onClick={fetchAdminData}
               disabled={loading}
               aria-label="Refresh allowed emails"
-              className="min-h-[44px] min-w-[44px] px-2.5 py-2 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-sm font-semibold text-[#231B15] inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+              className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
             >
               <RefreshCw className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span className="hidden sm:inline">Refresh</span>
@@ -1029,19 +1040,18 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
         {loadError ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-4 text-sm font-medium text-[#DC2626] break-words"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 text-sm font-medium text-[var(--ksl-danger-text)] break-words"
           >
             {loadError}
           </div>
         ) : loading ? (
-          <div className="rounded-3xl bg-white border border-[#EADFD2] p-8 flex items-center justify-center gap-3 text-[#5C4B3E]">
-            <Loader2 className="w-5 h-5 animate-spin text-[#E86A33]" aria-hidden="true" />
-            <span className="text-sm font-medium">Loading allowed list...</span>
-          </div>
+          <CardListSkeleton count={3} />
         ) : entries.length === 0 ? (
-          <div className="rounded-3xl bg-white border border-[#EADFD2] p-6 text-center text-sm text-[#5C4B3E]">
-            No emails on the allowed list yet.
-          </div>
+          <EmptyState
+            illustration="members"
+            title="No emails on the allowed list yet"
+            description="Add friends' email addresses above to invite them to the hub."
+          />
         ) : (
           <>
             {/* Mobile & Tablet Cards (< 1024px so sidebar + table never clip at 768px) */}
@@ -1053,42 +1063,36 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                 const isBusy = busyEmail === entry.email;
                 const isBlocked = entry.status === 'blocked';
                 return (
-                  <article
+                  <Card
+                    as="article"
                     key={entry.email}
-                    className="rounded-2xl bg-white border border-[#EADFD2] p-4 shadow-xs space-y-3 min-w-0"
+                    padding="p-4"
+                    className="rounded-2xl space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2 min-w-0">
                       <div className="min-w-0 space-y-0.5">
-                        <p className="font-bold text-sm text-[#231B15] break-all">{entry.email}</p>
+                        <p className="font-bold text-sm text-[var(--ksl-text)] break-all">{entry.email}</p>
                         {matchedProfile?.display_name ? (
-                          <p className="text-xs text-[#6A5749] break-words">{matchedProfile.display_name}</p>
+                          <p className="text-xs text-[var(--ksl-text-muted)] break-words">{matchedProfile.display_name}</p>
                         ) : null}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                         {isSelf ? (
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#E5ECFA] text-[#2B54A3]">
-                            You
-                          </span>
+                          <Badge variant="info">You</Badge>
                         ) : null}
-                        <span
-                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                            isBlocked
-                              ? 'bg-[#FEF2F2] text-[#DC2626]'
-                              : 'bg-[#DCF2E6] text-[#2D6A4F]'
-                          }`}
-                        >
+                        <Badge variant={isBlocked ? 'danger' : 'teal'}>
                           {isBlocked ? 'Blocked' : 'Active'}
-                        </span>
+                        </Badge>
                       </div>
                     </div>
-                    <p className="text-xs text-[#6A5749] break-words">
-                      <span className="font-semibold text-[#4A3A2E]">Last seen: </span>
+                    <p className="text-xs text-[var(--ksl-text-muted)] break-words ksl-num">
+                      <span className="font-semibold text-[var(--ksl-text)]">Last seen: </span>
                       {formatLastSeen(matchedProfile)}
                     </p>
                     <div className="space-y-1.5">
                       <label
                         htmlFor={`mobile-role-${entry.email}`}
-                        className="block text-xs font-semibold text-[#4A3A2E]"
+                        className="block text-xs font-semibold text-[var(--ksl-text)]"
                       >
                         Role
                       </label>
@@ -1097,7 +1101,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                         value={entry.role}
                         disabled={isSelf || isBusy}
                         onChange={(e) => handleRoleChange(entry, e.target.value)}
-                        className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] disabled:opacity-60 text-base text-[#231B15]"
+                        className={`${CONTROL_INPUT_CLASSES} disabled:opacity-60`}
                       >
                         <option value="member">Member</option>
                         <option value="visitor">Visitor</option>
@@ -1106,7 +1110,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                     </div>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       {isSelf ? (
-                        <span className="text-xs text-[#7A5438]">
+                        <span className="text-xs text-[var(--ksl-text-muted)]">
                           Your admin account cannot be blocked or demoted.
                         </span>
                       ) : (
@@ -1116,7 +1120,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleUnblock(entry)}
-                              className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#2D6A4F] hover:bg-[#24553F] disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                              className={getButtonClasses({ variant: 'teal', size: 'sm', className: 'flex-1' })}
                             >
                               <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                               <span>Unblock</span>
@@ -1126,7 +1130,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                               type="button"
                               disabled={isBusy}
                               onClick={() => openBlockConfirm(entry)}
-                              className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#FECACA] disabled:opacity-60 text-[#DC2626] font-semibold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                              className={getButtonClasses({ variant: 'dangerSoft', size: 'sm', className: 'flex-1' })}
                             >
                               <Ban className="w-4 h-4 shrink-0" aria-hidden="true" />
                               <span>Block</span>
@@ -1136,7 +1140,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                             <button
                               type="button"
                               onClick={() => openRemoveConfirm(entry)}
-                              className="min-h-[44px] px-3 py-2 rounded-xl bg-[#F7EFE4] text-[#7A5438] font-medium text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                              className={getButtonClasses({ variant: 'subtle', size: 'sm', className: 'text-xs' })}
                             >
                               <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                               <span>Block instead</span>
@@ -1146,7 +1150,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                               type="button"
                               disabled={isBusy}
                               onClick={() => openRemoveConfirm(entry)}
-                              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-[#F7EFE4] border border-[#D8C7B6] disabled:opacity-60 text-[#4A3A2E] font-semibold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
                             >
                               <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                               <span>Remove</span>
@@ -1155,16 +1159,16 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                         </>
                       )}
                     </div>
-                  </article>
+                  </Card>
                 );
               })}
             </div>
 
             {/* Desktop Table (>= 1024px) */}
-            <div className="hidden lg:block rounded-3xl bg-white border border-[#EADFD2] shadow-xs overflow-x-auto">
+            <Card padding="p-0" className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#EADFD2] bg-[#FFF7EC] text-xs font-bold uppercase tracking-wider text-[#6A5749]">
+                  <tr className="border-b border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-muted)]">
                     <th className="py-3.5 px-4">Email</th>
                     <th className="py-3.5 px-4">Role</th>
                     <th className="py-3.5 px-4">Status</th>
@@ -1172,7 +1176,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                     <th className="py-3.5 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F2E9DF] text-sm">
+                <tbody className="divide-y divide-[var(--ksl-border)] text-sm">
                   {entries.map((entry) => {
                     const matchedProfile = profilesByEmail[entry.email] || null;
                     const isSelf = entry.email === myEmail;
@@ -1180,18 +1184,16 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                     const isBusy = busyEmail === entry.email;
                     const isBlocked = entry.status === 'blocked';
                     return (
-                      <tr key={entry.email} className="hover:bg-[#FFFBF5]">
+                      <tr key={entry.email} className="hover:bg-[var(--ksl-surface-subtle)]/50 transition-colors">
                         <td className="py-3.5 px-4 align-middle min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-[#231B15] break-all">{entry.email}</span>
+                            <span className="font-semibold text-[var(--ksl-text)] break-all">{entry.email}</span>
                             {isSelf ? (
-                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#E5ECFA] text-[#2B54A3]">
-                                You
-                              </span>
+                              <Badge variant="info">You</Badge>
                             ) : null}
                           </div>
                           {matchedProfile?.display_name ? (
-                            <p className="text-xs text-[#6A5749]">{matchedProfile.display_name}</p>
+                            <p className="text-xs text-[var(--ksl-text-muted)]">{matchedProfile.display_name}</p>
                           ) : null}
                         </td>
                         <td className="py-3.5 px-4 align-middle">
@@ -1200,7 +1202,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                             value={entry.role}
                             disabled={isSelf || isBusy}
                             onChange={(e) => handleRoleChange(entry, e.target.value)}
-                            className="min-h-[44px] px-2.5 py-1.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] disabled:opacity-60 text-base text-[#231B15]"
+                            className={`${CONTROL_INPUT_CLASSES} disabled:opacity-60`}
                           >
                             <option value="member">Member</option>
                             <option value="visitor">Visitor</option>
@@ -1208,23 +1210,17 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                           </select>
                         </td>
                         <td className="py-3.5 px-4 align-middle">
-                          <span
-                            className={`inline-block text-xs font-bold px-2.5 py-1 rounded-full ${
-                              isBlocked
-                                ? 'bg-[#FEF2F2] text-[#DC2626]'
-                                : 'bg-[#DCF2E6] text-[#2D6A4F]'
-                            }`}
-                          >
+                          <Badge variant={isBlocked ? 'danger' : 'teal'}>
                             {isBlocked ? 'Blocked' : 'Active'}
-                          </span>
+                          </Badge>
                         </td>
-                        <td className="py-3.5 px-4 align-middle text-xs text-[#5C4B3E]">
+                        <td className="py-3.5 px-4 align-middle text-xs text-[var(--ksl-text-muted)] ksl-num">
                           {formatLastSeen(matchedProfile)}
                         </td>
                         <td className="py-3.5 px-4 align-middle">
                           <div className="flex items-center justify-end gap-2">
                             {isSelf ? (
-                              <span className="text-xs text-[#7A5438]">Protected (You)</span>
+                              <span className="text-xs text-[var(--ksl-text-muted)]">Protected (You)</span>
                             ) : (
                               <>
                                 {isBlocked ? (
@@ -1232,7 +1228,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => handleUnblock(entry)}
-                                    className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#2D6A4F] hover:bg-[#24553F] disabled:opacity-60 text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                                    className={getButtonClasses({ variant: 'teal', size: 'sm' })}
                                   >
                                     <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                                     <span>Unblock</span>
@@ -1242,7 +1238,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => openBlockConfirm(entry)}
-                                    className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#FECACA] disabled:opacity-60 text-[#DC2626] font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                                    className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
                                   >
                                     <Ban className="w-4 h-4 shrink-0" aria-hidden="true" />
                                     <span>Block</span>
@@ -1253,7 +1249,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                                     type="button"
                                     onClick={() => openRemoveConfirm(entry)}
                                     title="Already logged in — block instead of removing"
-                                    className="min-h-[44px] px-3 py-2 rounded-xl bg-[#F7EFE4] text-[#7A5438] font-medium text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                                    className={getButtonClasses({ variant: 'subtle', size: 'sm', className: 'text-xs' })}
                                   >
                                     <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                                     <span>Block instead</span>
@@ -1263,7 +1259,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => openRemoveConfirm(entry)}
-                                    className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-[#F7EFE4] border border-[#D8C7B6] disabled:opacity-60 text-[#4A3A2E] font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                                    className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
                                   >
                                     <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                                     <span>Remove</span>
@@ -1278,7 +1274,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                   })}
                 </tbody>
               </table>
-            </div>
+            </Card>
           </>
         )}
       </section>
@@ -1401,7 +1397,7 @@ function VisitorsTab({ onError, onSuccess }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <h2 className="text-base sm:text-lg font-extrabold text-[#231B15]">
+        <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
           Visitor Log ({totalCount})
         </h2>
         <div className="flex items-center gap-2 flex-wrap">
@@ -1410,7 +1406,7 @@ function VisitorsTab({ onError, onSuccess }) {
             onClick={() => fetchVisitors(page, searchQuery)}
             disabled={loading}
             aria-label="Refresh visitor log"
-            className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+            className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span className="hidden sm:inline">Refresh</span>
@@ -1419,7 +1415,7 @@ function VisitorsTab({ onError, onSuccess }) {
             type="button"
             onClick={() => setPurgeConfirm(true)}
             disabled={purgeBusy}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#FECACA] text-[#DC2626] font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+            className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
           >
             <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Delete entries older than 90 days</span>
@@ -1430,7 +1426,7 @@ function VisitorsTab({ onError, onSuccess }) {
       {/* Search */}
       <div className="relative">
         <Search
-          className="w-4 h-4 text-[#8C7461] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
           aria-hidden="true"
         />
         <input
@@ -1440,67 +1436,72 @@ function VisitorsTab({ onError, onSuccess }) {
           value={searchInput}
           onChange={handleSearchChange}
           onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
-          className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+          className={`${CONTROL_INPUT_CLASSES} pl-10`}
         />
       </div>
 
       {loading ? (
-        <div className="rounded-3xl bg-white border border-[#EADFD2] p-8 flex items-center justify-center gap-3 text-[#5C4B3E]">
-          <Loader2 className="w-5 h-5 animate-spin text-[#E86A33]" aria-hidden="true" />
-          <span className="text-sm font-medium">Loading visitor log...</span>
-        </div>
+        <CardListSkeleton count={3} />
       ) : rows.length === 0 ? (
-        <div className="rounded-3xl bg-white border border-[#EADFD2] p-6 text-center text-sm text-[#5C4B3E]">
-          {searchQuery ? 'No visitor logins match that search.' : 'No visitor logins recorded yet.'}
-        </div>
+        <EmptyState
+          illustration="members"
+          title={searchQuery ? 'No matching visitor logins' : 'No visitor logins yet'}
+          description={
+            searchQuery
+              ? 'Try clearing or changing your email search filter.'
+              : 'Visitor sign-ins will show up here once guests log in.'
+          }
+        />
       ) : (
         <>
           {/* Mobile & Tablet Cards (< 1024px) */}
           <div className="lg:hidden space-y-3">
             {rows.map((row) => (
-              <article
+              <Card
+                as="article"
                 key={row.id}
-                className="rounded-2xl bg-white border border-[#EADFD2] p-4 shadow-xs space-y-2 min-w-0"
+                padding="p-4"
+                className="rounded-2xl space-y-2"
               >
-                <p className="font-bold text-sm text-[#231B15] break-all">{row.email}</p>
-                <p className="text-xs text-[#6A5749]">
-                  <span className="font-semibold text-[#4A3A2E]">When (IST): </span>
+                <p className="font-bold text-sm text-[var(--ksl-text)] break-all">{row.email}</p>
+                <p className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+                  <span className="font-semibold text-[var(--ksl-text)]">When (IST): </span>
                   {formatDateIST(row.logged_in_at)}
                 </p>
                 {row.user_agent ? (
-                  <p className="text-xs text-[#8C7461] break-words">
+                  <p className="text-xs text-[var(--ksl-text-subtle)] break-words">
                     {row.user_agent.slice(0, 150)}
                   </p>
                 ) : null}
-              </article>
+              </Card>
             ))}
           </div>
 
           {/* Desktop Table (>= 1024px) */}
-          <div className="hidden lg:block rounded-3xl bg-white border border-[#EADFD2] shadow-xs overflow-x-auto">
+          <Card padding="p-0" className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#EADFD2] bg-[#FFF7EC] text-xs font-bold uppercase tracking-wider text-[#6A5749]">
+                <tr className="border-b border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-muted)]">
                   <th className="py-3.5 px-4">Email</th>
                   <th className="py-3.5 px-4">Time (IST)</th>
                   <th className="py-3.5 px-4">Device / Browser</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F2E9DF] text-sm">
+              <tbody className="divide-y divide-[var(--ksl-border)] text-sm">
                 {rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#FFFBF5]">
-                    <td className="py-3.5 px-4 font-semibold text-[#231B15] break-all">{row.email}</td>
-                    <td className="py-3.5 px-4 text-[#5C4B3E] whitespace-nowrap">
+                  <tr key={row.id} className="hover:bg-[var(--ksl-surface-subtle)]/50 transition-colors">
+                    <td className="py-3.5 px-4 font-semibold text-[var(--ksl-text)] break-all">{row.email}</td>
+                    <td className="py-3.5 px-4 text-[var(--ksl-text-muted)] whitespace-nowrap ksl-num">
                       {formatDateIST(row.logged_in_at)}
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-[#8C7461] break-words max-w-xs">
+                    <td className="py-3.5 px-4 text-xs text-[var(--ksl-text-subtle)] break-words max-w-xs">
                       {(row.user_agent || '—').slice(0, 200)}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </Card>
 
           {/* Pagination */}
           {totalPages > 1 && (
@@ -1509,19 +1510,19 @@ function VisitorsTab({ onError, onSuccess }) {
                 type="button"
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] disabled:opacity-40 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                 <span>Prev</span>
               </button>
-              <span className="text-sm text-[#5C4B3E] font-medium">
+              <span className="text-sm text-[var(--ksl-text-muted)] font-medium ksl-num">
                 {page + 1} / {totalPages}
               </span>
               <button
                 type="button"
                 disabled={page >= totalPages - 1}
                 onClick={() => setPage((p) => p + 1)}
-                className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] disabled:opacity-40 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
               >
                 <span>Next</span>
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -1606,16 +1607,16 @@ function SettingsTab({ onError, onSuccess }) {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl bg-white border border-[#EADFD2] p-5 sm:p-6 shadow-xs space-y-5">
+      <Card as="section" className="space-y-5">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#FDE8DC] flex items-center justify-center shrink-0">
-            <Key className="w-5 h-5 text-[#E86A33]" aria-hidden="true" />
+          <div className="w-11 h-11 rounded-xl bg-[var(--ksl-saffron-soft)] flex items-center justify-center shrink-0">
+            <Key className="w-5 h-5 text-[var(--ksl-saffron-text)]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-extrabold text-[#231B15] break-words">
+            <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] break-words">
               Change admin code
             </h2>
-            <p className="text-xs sm:text-sm text-[#5C4B3E] break-words">
+            <p className="text-xs sm:text-sm text-[var(--ksl-text-muted)] break-words">
               Update the code you use to unlock the admin panel.
             </p>
           </div>
@@ -1623,7 +1624,7 @@ function SettingsTab({ onError, onSuccess }) {
 
         <form onSubmit={handleChangeCode} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="settings-old-code" className="block text-sm font-semibold text-[#231B15]">
+            <label htmlFor="settings-old-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
               Current admin code
             </label>
             <div className="relative">
@@ -1635,13 +1636,13 @@ function SettingsTab({ onError, onSuccess }) {
                 onChange={(e) => setOldCode(e.target.value)}
                 onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
                 placeholder="Enter current code"
-                className="w-full min-h-[44px] pl-3.5 pr-12 py-2.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+                className={`${CONTROL_INPUT_CLASSES} pr-12`}
               />
               <button
                 type="button"
                 onClick={() => setShowCodes((v) => !v)}
                 aria-label={showCodes ? 'Hide codes' : 'Show codes'}
-                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#7A5438] hover:bg-[#F7EFE4] cursor-pointer"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--ksl-saffron)]"
               >
                 {showCodes ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -1649,7 +1650,7 @@ function SettingsTab({ onError, onSuccess }) {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="settings-new-code" className="block text-sm font-semibold text-[#231B15]">
+            <label htmlFor="settings-new-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
               New admin code (at least 8 characters)
             </label>
             <input
@@ -1660,12 +1661,12 @@ function SettingsTab({ onError, onSuccess }) {
               onChange={(e) => setNewCode(e.target.value)}
               onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
               placeholder="Enter new code"
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+              className={CONTROL_INPUT_CLASSES}
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="settings-confirm-code" className="block text-sm font-semibold text-[#231B15]">
+            <label htmlFor="settings-confirm-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
               Confirm new code
             </label>
             <input
@@ -1676,19 +1677,19 @@ function SettingsTab({ onError, onSuccess }) {
               onChange={(e) => setConfirmCode(e.target.value)}
               onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
               placeholder="Re-enter new code"
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+              className={CONTROL_INPUT_CLASSES}
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting || !oldCode || newCode.trim().length < 8}
-            className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-base transition-colors cursor-pointer"
+            className={getButtonClasses({ variant: 'primary', size: 'md', fullWidth: true })}
           >
             {submitting ? 'Changing...' : 'Change admin code'}
           </button>
         </form>
-      </section>
+      </Card>
     </div>
   );
 }

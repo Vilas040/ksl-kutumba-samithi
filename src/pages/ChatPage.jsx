@@ -7,7 +7,6 @@ import {
   ChevronUp,
   Info,
   Loader2,
-  MessageCircle,
   Paperclip,
   Phone,
   Send,
@@ -21,6 +20,7 @@ import ChatConversationList from '../components/ChatConversationList';
 import ChatMessageBubble from '../components/ChatMessageBubble';
 import ConfirmDialog from '../components/ConfirmDialog';
 import StickerPickerPanel from '../components/StickerPickerPanel';
+import { Badge, EmptyState, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { emitChatUpdated } from '../hooks/useChatUnread';
 import {
@@ -1073,47 +1073,46 @@ export default function ChatPage() {
       <div
         className={`${
           activeConversationId ? 'flex' : 'hidden lg:flex'
-        } lg:col-span-8 xl:col-span-8 flex-col h-full min-h-0 min-w-0 bg-white lg:rounded-3xl border-0 lg:border border-[#EADFD2] shadow-xs overflow-hidden`}
+        } lg:col-span-8 xl:col-span-8 flex-col h-full min-h-0 min-w-0 bg-[var(--ksl-surface)] lg:rounded-3xl border-0 lg:border border-[var(--ksl-border)] shadow-ksl-sm overflow-hidden`}
       >
         {!activeConversationId ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-[#FFFBF5]">
-            <div className="w-16 h-16 rounded-3xl bg-[#FDE8DC] text-[#E86A33] flex items-center justify-center">
-              <MessageCircle className="w-8 h-8" aria-hidden="true" />
-            </div>
-            <div className="max-w-sm space-y-1.5">
-              <h2 className="text-xl font-extrabold text-[#231B15]">
-                Pick a conversation
-              </h2>
-              <p className="text-sm text-[#5C4B3E]">
-                Open the KSL Kutumba Samithi group chat or start a private 1:1
-                chat with any active member.
-              </p>
-            </div>
-            {conversations[0]?.id ? (
-              <button
-                type="button"
-                onClick={() => navigate(`/chat/${conversations[0].id}`)}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] text-white text-sm font-bold cursor-pointer"
-              >
-                Open {conversations[0].type === 'group' ? 'KSL Kutumba Samithi' : conversations[0].other_display_name}
-              </button>
-            ) : null}
+          <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--ksl-bg)]">
+            <EmptyState
+              illustration="chat"
+              title="Pick a conversation"
+              description="Open the KSL Kutumba Samithi group chat or start a private 1:1 chat with any active member."
+              className="border-none bg-transparent shadow-none"
+              action={
+                conversations[0]?.id ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/chat/${conversations[0].id}`)}
+                    className={getButtonClasses({ variant: 'primary' })}
+                  >
+                    Open{' '}
+                    {conversations[0].type === 'group'
+                      ? 'KSL Kutumba Samithi'
+                      : conversations[0].other_display_name}
+                  </button>
+                ) : null
+              }
+            />
           </div>
         ) : (
           <>
             {/* Thread Header */}
-            <header className="shrink-0 px-3 sm:px-5 py-2.5 border-b border-[#EADFD2] bg-[#FFF7EC] flex items-center justify-between gap-2 min-w-0">
+            <header className="shrink-0 px-3 sm:px-5 py-2.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-2 min-w-0">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <Link
                   to="/chat"
                   aria-label="Back to chats"
-                  className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#231B15] hover:bg-[#F7EAD9] shrink-0"
+                  className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)] shrink-0 transition-colors"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </Link>
 
                 {isGroup ? (
-                  <div className="w-10 h-10 rounded-full bg-[#E86A33] text-white flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-[var(--ksl-saffron)] text-white flex items-center justify-center shrink-0 shadow-ksl-sm">
                     <Users className="w-5 h-5" aria-hidden="true" />
                   </div>
                 ) : (
@@ -1126,11 +1125,11 @@ export default function ChatPage() {
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 min-w-0">
-                    <h2 className="font-extrabold text-sm sm:text-base text-[#231B15] truncate">
+                    <h2 className="font-extrabold text-sm sm:text-base text-[var(--ksl-text)] truncate">
                       {activeTitle}
                     </h2>
                   </div>
-                  <p className="text-[11px] text-[#7A5438] truncate">
+                  <p className="text-[11px] text-[var(--ksl-text-subtle)] truncate">
                     {isGroup
                       ? 'Everyone in KSL'
                       : 'Private 1:1 chat • Media kept 30 days'}
@@ -1140,13 +1139,9 @@ export default function ChatPage() {
 
               <div className="flex items-center gap-2 shrink-0">
                 {realtimeState === 'RECONNECTING' ? (
-                  <span
-                    role="status"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] text-[11px] font-bold"
-                  >
-                    <WifiOff className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>Reconnecting...</span>
-                  </span>
+                  <Badge variant="warn" icon={WifiOff}>
+                    <span role="status">Reconnecting...</span>
+                  </Badge>
                 ) : null}
 
                 {!isGroup && directWhatsappUrl ? (
@@ -1155,7 +1150,7 @@ export default function ChatPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Call on WhatsApp"
-                    className="min-w-[44px] min-h-[44px] px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EB956] text-[#0B2E19] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 shadow-xs transition-colors"
+                    className="min-w-[44px] min-h-[44px] px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EB956] text-[#082914] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 shadow-ksl-sm transition-colors"
                   >
                     <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span className="hidden min-[380px]:inline">Call</span>
@@ -1165,7 +1160,7 @@ export default function ChatPage() {
             </header>
 
             {/* Message History Area */}
-            <div className="relative flex-1 min-h-0 flex flex-col bg-[#FFFBF5]">
+            <div className="relative flex-1 min-h-0 flex flex-col bg-[var(--ksl-bg)]">
               <div
                 ref={threadContainerRef}
                 onScroll={() => {
@@ -1181,11 +1176,11 @@ export default function ChatPage() {
                       type="button"
                       disabled={loadingOlder}
                       onClick={handleLoadOlder}
-                      className="min-h-[44px] px-4 py-2 rounded-full bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-xs font-bold text-[#231B15] inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                      className="min-h-[44px] px-4 py-2 rounded-full bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-subtle)] text-xs font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5 shadow-ksl-sm cursor-pointer transition-colors"
                     >
                       {loadingOlder ? (
                         <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E86A33]" aria-hidden="true" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
                           <span>Loading older...</span>
                         </>
                       ) : (
@@ -1199,14 +1194,14 @@ export default function ChatPage() {
                 ) : null}
 
                 {threadLoading && combinedMessages.length === 0 ? (
-                  <div className="py-16 flex items-center justify-center gap-2.5 text-sm text-[#5C4B3E]">
-                    <Loader2 className="w-5 h-5 animate-spin text-[#E86A33]" aria-hidden="true" />
+                  <div className="py-16 flex items-center justify-center gap-2.5 text-sm text-[var(--ksl-text-muted)]">
+                    <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
                     <span>Loading messages...</span>
                   </div>
                 ) : threadError ? (
                   <div
                     role="alert"
-                    className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-5 text-center space-y-3 text-sm text-[#DC2626]"
+                    className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 text-center space-y-3 text-sm text-[var(--ksl-danger-text)]"
                   >
                     <p className="font-semibold break-words">{threadError.message}</p>
                     {threadError.code ? (
@@ -1215,17 +1210,17 @@ export default function ChatPage() {
                     <button
                       type="button"
                       onClick={() => loadLatestMessages(activeConversationId)}
-                      className="min-h-[44px] px-4 py-2 rounded-xl bg-[#231B15] text-white text-xs font-bold cursor-pointer"
+                      className={getButtonClasses({ variant: 'danger', size: 'sm' })}
                     >
                       Try again
                     </button>
                   </div>
                 ) : combinedMessages.length === 0 ? (
                   <div className="py-12 px-4 text-center space-y-2">
-                    <p className="text-sm font-bold text-[#231B15]">
+                    <p className="text-sm font-bold text-[var(--ksl-text)]">
                       No messages here yet
                     </p>
-                    <p className="text-xs text-[#6A5749]">
+                    <p className="text-xs text-[var(--ksl-text-muted)]">
                       Say Namaskara or drop a KSL sticker below!
                     </p>
                   </div>
@@ -1264,7 +1259,7 @@ export default function ChatPage() {
                       <div key={msg.id || msg._localId} className="space-y-2.5 min-w-0">
                         {showDateDivider ? (
                           <div className="flex justify-center py-1">
-                            <span className="px-3 py-1 rounded-full bg-[#EFE5D8] text-[11px] font-bold text-[#5C4B3E]">
+                            <span className="px-3 py-1 rounded-full bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] text-[11px] font-bold text-[var(--ksl-text-muted)] ksl-num">
                               {formatChatDateDivider(msg.created_at)}
                             </span>
                           </div>
@@ -1300,7 +1295,7 @@ export default function ChatPage() {
                     scrollToBottom('smooth');
                     if (activeConversationId) markRead(activeConversationId);
                   }}
-                  className="absolute bottom-3 left-1/2 -translate-x-1/2 min-h-[44px] px-4 py-2 rounded-full bg-[#231B15] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-lg cursor-pointer"
+                  className="absolute bottom-3 left-1/2 -translate-x-1/2 min-h-[44px] px-4 py-2 rounded-full bg-[var(--ksl-teal)] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-ksl-md cursor-pointer"
                 >
                   <ArrowDown className="w-4 h-4" aria-hidden="true" />
                   <span>New messages</span>
@@ -1325,7 +1320,7 @@ export default function ChatPage() {
             {composerError ? (
               <div
                 role="alert"
-                className="shrink-0 mx-3 mb-2 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 flex items-start justify-between gap-2 text-xs text-[#DC2626]"
+                className="shrink-0 mx-3 mb-2 rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] px-3.5 py-2.5 flex items-start justify-between gap-2 text-xs text-[var(--ksl-danger-text)]"
               >
                 <div className="flex items-start gap-2 min-w-0">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -1340,7 +1335,7 @@ export default function ChatPage() {
                   type="button"
                   onClick={() => setComposerError(null)}
                   aria-label="Dismiss error"
-                  className="min-w-[44px] min-h-[44px] -my-1 -mr-1 rounded-xl flex items-center justify-center text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer shrink-0"
+                  className="min-w-[44px] min-h-[44px] -my-1 -mr-1 rounded-xl flex items-center justify-center text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-border)]/40 cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1350,7 +1345,7 @@ export default function ChatPage() {
             {/* Keyboard-Safe Bottom Composer */}
             <form
               onSubmit={handleSendText}
-              className="shrink-0 border-t border-[#EADFD2] bg-white px-2.5 sm:px-4 py-2 safe-bottom"
+              className="shrink-0 border-t border-[var(--ksl-border)] bg-[var(--ksl-surface)] px-2.5 sm:px-4 py-2 safe-bottom"
             >
               <input
                 ref={mediaInputRef}
@@ -1367,10 +1362,10 @@ export default function ChatPage() {
                   disabled={uploadingMedia}
                   aria-label="Attach photo or video"
                   title="Attach photo or video (kept for 30 days)"
-                  className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#FFF7EC] border border-[#EADFD2] hover:bg-[#F7EAD9] text-[#4A3A2E] flex items-center justify-center shrink-0 cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-hover)] text-[var(--ksl-text)] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                 >
                   {uploadingMedia ? (
-                    <Loader2 className="w-5 h-5 animate-spin text-[#E86A33]" />
+                    <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-saffron-text)]" />
                   ) : (
                     <Paperclip className="w-5 h-5" />
                   )}
@@ -1383,8 +1378,8 @@ export default function ChatPage() {
                   aria-expanded={stickerPickerOpen}
                   className={`min-w-[44px] min-h-[44px] rounded-2xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                     stickerPickerOpen
-                      ? 'bg-[#E86A33] border-[#E86A33] text-white'
-                      : 'bg-[#FFF7EC] border-[#EADFD2] hover:bg-[#F7EAD9] text-[#4A3A2E]'
+                      ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white shadow-ksl-sm'
+                      : 'bg-[var(--ksl-surface-subtle)] border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-hover)] text-[var(--ksl-text)]'
                   }`}
                 >
                   <Smile className="w-5 h-5" />
@@ -1415,14 +1410,14 @@ export default function ChatPage() {
                       handleSendText();
                     }
                   }}
-                  className="flex-1 min-w-0 min-h-[44px] max-h-28 px-3.5 py-2.5 rounded-2xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base text-[#231B15] resize-none leading-snug"
+                  className="flex-1 min-w-0 min-h-[44px] max-h-28 px-3.5 py-2.5 rounded-2xl bg-[var(--ksl-bg)] border border-[var(--ksl-border-strong)] focus:border-[var(--ksl-saffron)] focus:ring-2 focus:ring-[var(--ksl-saffron-glow)] focus:outline-none text-base text-[var(--ksl-text)] placeholder:text-[var(--ksl-text-subtle)] resize-none leading-snug transition-colors"
                 />
 
                 <button
                   type="submit"
                   disabled={!draftText.trim()}
                   aria-label="Send message"
-                  className="min-w-[44px] min-h-[44px] px-3.5 rounded-2xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-45 text-white font-bold inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] px-3.5 rounded-2xl bg-[var(--ksl-saffron)] hover:bg-[var(--ksl-saffron-hover)] disabled:opacity-45 text-white font-bold inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer shadow-ksl-sm"
                 >
                   <Send className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -1435,24 +1430,24 @@ export default function ChatPage() {
       {/* First-Time 30-Day Media Expiry Notice Dialog */}
       {show30DayModal ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="chat-media-notice-title"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-white border border-[#EADFD2] shadow-xl p-5 sm:p-6 space-y-4">
+          <div className="w-full max-w-sm rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-[#FFF2DF] text-[#D97706] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-[var(--ksl-warn-soft)] text-[var(--ksl-warn-text)] flex items-center justify-center shrink-0">
                 <Info className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="space-y-1 min-w-0">
                 <h3
                   id="chat-media-notice-title"
-                  className="text-base font-extrabold text-[#231B15]"
+                  className="text-base font-extrabold text-[var(--ksl-text)]"
                 >
                   Chat media note
                 </h3>
-                <p className="text-sm text-[#4A3A2E] leading-relaxed">
+                <p className="text-sm text-[var(--ksl-text-muted)] leading-relaxed">
                   Chat photos and videos are deleted after 30 days to keep storage
                   free for everyone. (Videos max 30s &amp; 8 MB.)
                 </p>
@@ -1463,14 +1458,14 @@ export default function ChatPage() {
               <button
                 type="button"
                 onClick={() => setShow30DayModal(false)}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-white border border-[#D8C7B6] text-sm font-semibold text-[#231B15] cursor-pointer"
+                className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirm30DayNotice}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#E86A33] hover:bg-[#D55924] text-white text-sm font-bold cursor-pointer"
+                className={getButtonClasses({ variant: 'primary', size: 'sm' })}
               >
                 Choose photo or video
               </button>

@@ -10,6 +10,12 @@ import {
   Shield,
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
+import {
+  Badge,
+  Card,
+  CONTROL_INPUT_CLASSES,
+  getButtonClasses,
+} from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel } from '../lib/authHelpers';
 import {
@@ -192,29 +198,21 @@ export default function NewEventPage() {
   return (
     <section className="max-w-2xl mx-auto space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <Link
-          to="/expenses"
-          className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-sm font-semibold text-[#231B15] inline-flex items-center gap-2"
-        >
+        <Link to="/expenses" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
           <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>Back to Expenses</span>
         </Link>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="rounded-3xl bg-white/95 border border-[#EADFD2] p-5 sm:p-7 shadow-xs space-y-6"
-      >
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDE8DC] text-[#C94F1D] text-xs font-bold">
-            <CalendarPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Step 1 of 2 &bull; Trip &amp; Members</span>
-          </div>
-          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-extrabold text-[#231B15]">
+      <Card as="form" onSubmit={handleSubmit} noValidate variant="elevated" padding="p-5 sm:p-7" className="space-y-6">
+        <div className="space-y-2">
+          <Badge variant="saffron" icon={CalendarPlus}>
+            Step 1 of 2 &bull; Trip &amp; Members
+          </Badge>
+          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-extrabold text-[var(--ksl-text)]">
             Add a trip or group expense
           </h1>
-          <p className="text-sm text-[#5C4B3E]">
+          <p className="text-sm text-[var(--ksl-text-muted)]">
             Enter the trip name and pick everyone involved. Next, you&apos;ll add individual bills with how much each person paid.
           </p>
         </div>
@@ -222,7 +220,7 @@ export default function NewEventPage() {
         {submitError ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-4 flex items-start gap-2.5 text-sm text-[#DC2626]"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
           >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
@@ -239,11 +237,11 @@ export default function NewEventPage() {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="event-name"
-                className="text-sm font-bold text-[#231B15]"
+                className="text-sm font-bold text-[var(--ksl-text)]"
               >
                 Name of the trip or outing
               </label>
-              <span className="text-xs text-[#7A5438]">
+              <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
                 {name.length}/{MAX_EVENT_NAME_LENGTH}
               </span>
             </div>
@@ -255,14 +253,14 @@ export default function NewEventPage() {
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Gokarna Trip or Sunday Breakfast"
               required
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base text-[#231B15]"
+              className={CONTROL_INPUT_CLASSES}
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="event-date"
-              className="block text-sm font-bold text-[#231B15]"
+              className="block text-sm font-bold text-[var(--ksl-text)]"
             >
               Date
             </label>
@@ -272,7 +270,7 @@ export default function NewEventPage() {
               value={eventDate}
               onChange={(e) => setEventDate(e.target.value)}
               required
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base text-[#231B15]"
+              className={CONTROL_INPUT_CLASSES}
             />
           </div>
         </div>
@@ -281,10 +279,10 @@ export default function NewEventPage() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-[#231B15]">
+              <h2 className="text-sm font-bold text-[var(--ksl-text)] ksl-num">
                 Total members involved ({selectedIds.length} selected)
               </h2>
-              <p className="text-xs text-[#7A5438]">
+              <p className="text-xs text-[var(--ksl-text-muted)]">
                 Pick everyone in this trip or hangout. You are included automatically.
               </p>
             </div>
@@ -292,7 +290,7 @@ export default function NewEventPage() {
 
           <div className="relative">
             <Search
-              className="w-4 h-4 text-[#7A5438] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -301,28 +299,28 @@ export default function NewEventPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search friends by name..."
-              className="w-full min-h-[44px] pl-10 pr-3.5 py-2 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base text-[#231B15]"
+              className={`${CONTROL_INPUT_CLASSES} pl-10`}
             />
           </div>
 
           {loadingMembers ? (
-            <div className="rounded-2xl border border-[#EADFD2] p-6 flex items-center justify-center gap-2.5 text-sm text-[#5C4B3E]">
-              <Loader2 className="w-4 h-4 animate-spin text-[#E86A33]" aria-hidden="true" />
+            <div className="rounded-2xl border border-[var(--ksl-border)] p-6 flex items-center justify-center gap-2.5 text-sm text-[var(--ksl-text-muted)]">
+              <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
               <span>Loading friends list...</span>
             </div>
           ) : membersError ? (
-            <div className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-4 space-y-2 text-sm text-[#DC2626]">
+            <div className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 space-y-2 text-sm text-[var(--ksl-danger-text)]">
               <p className="font-semibold">{membersError.message}</p>
               <button
                 type="button"
                 onClick={loadMembers}
-                className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#231B15] text-white text-xs font-semibold cursor-pointer"
+                className={getButtonClasses({ variant: 'danger', size: 'sm' })}
               >
                 Retry
               </button>
             </div>
           ) : filteredMembers.length === 0 ? (
-            <div className="rounded-2xl border border-[#EADFD2] p-5 text-center text-sm text-[#5C4B3E]">
+            <div className="rounded-2xl border border-[var(--ksl-border)] p-5 text-center text-sm text-[var(--ksl-text-muted)]">
               No friends matched "{search}".
             </div>
           ) : (
@@ -340,16 +338,16 @@ export default function NewEventPage() {
                     onClick={() => toggleMember(member.id)}
                     className={`w-full min-h-[54px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-colors ${
                       checked
-                        ? 'bg-[#FFF7EC] border-[#E86A33]'
-                        : 'bg-white border-[#EADFD2] hover:border-[#D8C7B6]'
+                        ? 'bg-[var(--ksl-saffron-soft)]/60 border-[var(--ksl-saffron)]'
+                        : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] hover:border-[var(--ksl-border-strong)]'
                     } ${isCreator ? 'cursor-default' : 'cursor-pointer'}`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span
                         className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${
                           checked
-                            ? 'bg-[#E86A33] border-[#E86A33] text-white'
-                            : 'bg-white border-[#C8B5A2] text-transparent'
+                            ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white'
+                            : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-transparent'
                         }`}
                         aria-hidden="true"
                       >
@@ -361,11 +359,11 @@ export default function NewEventPage() {
                         sizeClass="w-9 h-9 text-xs"
                       />
                       <div className="min-w-0">
-                        <p className="font-bold text-sm text-[#231B15] truncate">
+                        <p className="font-bold text-sm text-[var(--ksl-text)] truncate">
                           {displayName}
                           {isCreator ? ' (You)' : ''}
                         </p>
-                        <p className="text-[11px] text-[#7A5438] inline-flex items-center gap-1">
+                        <p className="text-[11px] text-[var(--ksl-text-muted)] inline-flex items-center gap-1">
                           <Shield className="w-3 h-3 shrink-0" aria-hidden="true" />
                           <span>
                             {isCreator ? 'Creator' : formatRoleLabel(member.role)}
@@ -374,11 +372,7 @@ export default function NewEventPage() {
                       </div>
                     </div>
 
-                    {isCreator ? (
-                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#E5ECFA] text-[#2B54A3] shrink-0">
-                        Required
-                      </span>
-                    ) : null}
+                    {isCreator ? <Badge variant="info">Required</Badge> : null}
                   </button>
                 );
               })}
@@ -386,18 +380,15 @@ export default function NewEventPage() {
           )}
         </div>
 
-        <div className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-          <Link
-            to="/expenses"
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-[#231B15] font-semibold text-sm inline-flex items-center justify-center"
-          >
+        <div className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+          <Link to="/expenses" className={getButtonClasses({ variant: 'secondary' })}>
             Cancel
           </Link>
 
           <button
             type="submit"
             disabled={submitting || loadingMembers}
-            className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            className={getButtonClasses({ variant: 'primary' })}
           >
             {submitting ? (
               <>
@@ -409,8 +400,7 @@ export default function NewEventPage() {
             )}
           </button>
         </div>
-      </form>
+      </Card>
     </section>
   );
 }
-

@@ -6,6 +6,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { getButtonClasses } from './ui';
 import {
   CHAT_MAX_CUSTOM_STICKERS,
   formatChatError,
@@ -167,11 +168,11 @@ export default function StickerPickerPanel({
 
   return (
     <div
-      className="border-t border-[#EADFD2] bg-[#FFFBF5] px-3 sm:px-4 py-3 space-y-2.5 shrink-0"
+      className="border-t border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] px-3 sm:px-4 py-3 space-y-2.5 shrink-0"
       aria-label="Sticker picker"
     >
       <div className="flex items-center justify-between gap-2 min-w-0">
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 min-w-0 flex-1">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 min-w-0 flex-1">
           {tabs.map((tab) => {
             const active = currentTab?.key === tab.key;
             return (
@@ -185,8 +186,8 @@ export default function StickerPickerPanel({
                 }}
                 className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   active
-                    ? 'bg-[#E86A33] text-white'
-                    : 'bg-white border border-[#D8C7B6] text-[#4A3A2E] hover:bg-[#F7EFE4]'
+                    ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
+                    : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-hover)]'
                 }`}
               >
                 {tab.label}
@@ -199,7 +200,7 @@ export default function StickerPickerPanel({
           type="button"
           onClick={onClose}
           aria-label="Close sticker picker"
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-white border border-[#D8C7B6] text-[#5C4B3E] hover:bg-[#F7EFE4] flex items-center justify-center shrink-0 cursor-pointer"
+          className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-hover)] hover:text-[var(--ksl-text)] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
@@ -208,7 +209,7 @@ export default function StickerPickerPanel({
       {error ? (
         <div
           role="alert"
-          className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 flex items-start gap-2 text-xs text-[#DC2626]"
+          className="rounded-xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] px-3 py-2 flex items-start gap-2 text-xs text-[var(--ksl-danger-text)]"
         >
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0">
@@ -222,7 +223,7 @@ export default function StickerPickerPanel({
 
       {currentTab?.isMine ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               ref={fileInputRef}
               type="file"
@@ -234,7 +235,7 @@ export default function StickerPickerPanel({
               type="button"
               disabled={uploading || myCustomStickers.length >= CHAT_MAX_CUSTOM_STICKERS}
               onClick={() => fileInputRef.current?.click()}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#2D6A4F] hover:bg-[#23543E] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className={getButtonClasses({ variant: 'teal', size: 'sm' })}
             >
               {uploading ? (
                 <>
@@ -253,11 +254,10 @@ export default function StickerPickerPanel({
               <button
                 type="button"
                 onClick={() => setManageMode((v) => !v)}
-                className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-                  manageMode
-                    ? 'bg-[#DC2626] border-[#DC2626] text-white'
-                    : 'bg-white border-[#D8C7B6] text-[#231B15] hover:bg-[#F7EFE4]'
-                }`}
+                className={getButtonClasses({
+                  variant: manageMode ? 'danger' : 'secondary',
+                  size: 'sm',
+                })}
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{manageMode ? 'Done deleting' : 'Delete a sticker'}</span>
@@ -265,23 +265,23 @@ export default function StickerPickerPanel({
             ) : null}
           </div>
 
-          <p className="text-[11px] text-[#7A5438]">
+          <p className="text-[11px] text-[var(--ksl-text-subtle)] ksl-num">
             Auto-resized to 256&times;256 WebP (&le; 100 KB)
           </p>
         </div>
       ) : null}
 
       {loading && visibleStickers.length === 0 ? (
-        <div className="py-6 flex items-center justify-center gap-2 text-xs text-[#5C4B3E]">
-          <Loader2 className="w-4 h-4 animate-spin text-[#E86A33]" aria-hidden="true" />
+        <div className="py-6 flex items-center justify-center gap-2 text-xs text-[var(--ksl-text-muted)]">
+          <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
           <span>Loading stickers...</span>
         </div>
       ) : visibleStickers.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#D8C7B6] bg-white p-5 text-center space-y-1">
-          <p className="text-sm font-bold text-[#231B15]">
+        <div className="rounded-2xl border border-dashed border-[var(--ksl-border-strong)] bg-[var(--ksl-surface)] p-5 text-center space-y-1">
+          <p className="text-sm font-bold text-[var(--ksl-text)]">
             {currentTab?.isMine ? 'No custom stickers yet' : 'No stickers in this pack'}
           </p>
-          <p className="text-xs text-[#6A5749]">
+          <p className="text-xs text-[var(--ksl-text-muted)]">
             {currentTab?.isMine
               ? 'Tap "Upload sticker" above to add your own transparent PNG or photo (up to 30).'
               : 'Pick another tab to browse KSL stickers.'}
@@ -317,8 +317,8 @@ export default function StickerPickerPanel({
                 }
                 className={`relative min-h-[68px] p-1.5 rounded-2xl border flex items-center justify-center transition-colors cursor-pointer ${
                   manageMode && currentTab?.isMine
-                    ? 'bg-[#FEF2F2] border-[#FECACA] hover:bg-[#FEE2E2]'
-                    : 'bg-white border-[#EADFD2] hover:bg-[#FFF7EC] hover:border-[#E86A33]/60'
+                    ? 'bg-[var(--ksl-danger-soft)] border-[var(--ksl-danger-border)]'
+                    : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] hover:bg-[var(--ksl-saffron-soft)]/50 hover:border-[var(--ksl-saffron)]'
                 }`}
               >
                 {url ? (
@@ -329,12 +329,12 @@ export default function StickerPickerPanel({
                     className="w-14 h-14 object-contain pointer-events-none"
                   />
                 ) : (
-                  <Loader2 className="w-5 h-5 animate-spin text-[#C8B5A2]" aria-hidden="true" />
+                  <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-text-subtle)]" aria-hidden="true" />
                 )}
 
                 {manageMode && currentTab?.isMine ? (
                   <span
-                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[#DC2626] text-white flex items-center justify-center"
+                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[var(--ksl-danger)] text-white flex items-center justify-center"
                     aria-hidden="true"
                   >
                     {isDeleting ? (

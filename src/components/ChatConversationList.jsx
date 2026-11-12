@@ -4,9 +4,14 @@ import {
   MessageSquarePlus,
   Search,
   Users,
-  X,
 } from 'lucide-react';
 import Avatar from './Avatar';
+import {
+  CONTROL_INPUT_CLASSES,
+  EmptyState,
+  SheetModal,
+  getButtonClasses,
+} from './ui';
 import {
   formatChatError,
   formatChatListTime,
@@ -110,115 +115,94 @@ function NewDirectChatModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-black/50 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="new-chat-title"
+    <SheetModal
+      open={open}
+      titleId="new-chat-title"
+      title="Start a 1:1 chat"
+      subtitle="Private between you and that KSL friend"
+      onClose={onClose}
+      closeLabel="Close new chat dialog"
+      closeDisabled={Boolean(startingId)}
+      maxWidthClass="sm:max-w-md"
     >
-      <div className="w-full sm:max-w-md min-h-dvh max-h-dvh sm:min-h-0 sm:max-h-[85dvh] bg-[#FFFBF5] sm:bg-white sm:rounded-3xl border-0 sm:border border-[#EADFD2] shadow-xl flex flex-col overflow-hidden">
-        <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-[#EADFD2] bg-[#FFF7EC] sm:bg-white flex items-center justify-between gap-3 safe-top safe-x">
-          <div className="min-w-0">
-            <h2
-              id="new-chat-title"
-              className="text-lg font-extrabold text-[#231B15] truncate"
-            >
-              Start a 1:1 chat
-            </h2>
-            <p className="text-xs text-[#7A5438] truncate">
-              Private between you and that KSL friend
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={Boolean(startingId)}
-            aria-label="Close new chat dialog"
-            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#5C4B3E] hover:bg-[#F7EFE4] cursor-pointer shrink-0"
+      <div className="space-y-4">
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 text-sm text-[var(--ksl-danger-text)]"
           >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4 safe-x safe-bottom">
-          {error ? (
-            <div
-              role="alert"
-              className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-3.5 text-sm text-[#DC2626]"
-            >
-              <p className="font-semibold break-words">{error.message}</p>
-              {error.code ? (
-                <p className="text-[11px] opacity-80">Code: {error.code}</p>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className="relative">
-            <Search
-              className="w-4 h-4 text-[#7A5438] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              aria-label="Search KSL friends"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search KSL friends..."
-              className="w-full min-h-[44px] pl-10 pr-3.5 py-2 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base text-[#231B15]"
-            />
+            <p className="font-semibold break-words">{error.message}</p>
+            {error.code ? (
+              <p className="text-[11px] opacity-80">Code: {error.code}</p>
+            ) : null}
           </div>
+        ) : null}
 
-          {loading ? (
-            <div className="py-8 flex items-center justify-center gap-2.5 text-sm text-[#5C4B3E]">
-              <Loader2 className="w-5 h-5 animate-spin text-[#E86A33]" aria-hidden="true" />
-              <span>Loading friends...</span>
-            </div>
-          ) : members.length === 0 ? (
-            <div className="rounded-2xl border border-[#EADFD2] bg-white p-6 text-center text-sm text-[#5C4B3E]">
-              No other active KSL members yet.
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="rounded-2xl border border-[#EADFD2] bg-white p-6 text-center text-sm text-[#5C4B3E]">
-              No friends matched &ldquo;{search}&rdquo;.
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {filtered.map((friend) => {
-                const name = friend.display_name?.trim() || 'KSL Friend';
-                const busy = startingId === friend.id;
-                return (
-                  <button
-                    key={friend.id}
-                    type="button"
-                    disabled={Boolean(startingId)}
-                    onClick={() => handleStartChat(friend.id)}
-                    className="w-full min-h-[56px] px-3.5 py-2 rounded-2xl border border-[#EADFD2] bg-white hover:bg-[#FFF7EC] hover:border-[#E86A33]/60 disabled:opacity-60 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <Avatar src={friend.avatar_url} name={name} sizeClass="w-10 h-10 text-sm" />
-                      <div className="min-w-0">
-                        <p className="font-bold text-sm text-[#231B15] truncate">{name}</p>
-                        <p className="text-[11px] text-[#7A5438]">
-                          {formatRoleLabel(friend.role)}
-                        </p>
-                      </div>
-                    </div>
-
-                    {busy ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-[#E86A33] shrink-0" aria-hidden="true" />
-                    ) : (
-                      <span className="text-xs font-bold text-[#C94F1D] shrink-0">
-                        Message
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+        <div className="relative">
+          <Search
+            className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            aria-label="Search KSL friends"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search KSL friends..."
+            className={`${CONTROL_INPUT_CLASSES} pl-10`}
+          />
         </div>
+
+        {loading ? (
+          <div className="py-8 flex items-center justify-center gap-2.5 text-sm text-[var(--ksl-text-muted)]">
+            <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+            <span>Loading friends...</span>
+          </div>
+        ) : members.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] p-6 text-center text-sm text-[var(--ksl-text-muted)]">
+            No other active KSL members yet.
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] p-6 text-center text-sm text-[var(--ksl-text-muted)]">
+            No friends matched &ldquo;{search}&rdquo;.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {filtered.map((friend) => {
+              const name = friend.display_name?.trim() || 'KSL Friend';
+              const busy = startingId === friend.id;
+              return (
+                <button
+                  key={friend.id}
+                  type="button"
+                  disabled={Boolean(startingId)}
+                  onClick={() => handleStartChat(friend.id)}
+                  className="w-full min-h-[56px] px-3.5 py-2 rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] hover:bg-[var(--ksl-saffron-soft)]/50 hover:border-[var(--ksl-saffron)] disabled:opacity-60 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar src={friend.avatar_url} name={name} sizeClass="w-10 h-10 text-sm" />
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-[var(--ksl-text)] truncate">{name}</p>
+                      <p className="text-[11px] text-[var(--ksl-text-subtle)]">
+                        {formatRoleLabel(friend.role)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {busy ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+                  ) : (
+                    <span className="text-xs font-bold text-[var(--ksl-saffron-text)] shrink-0">
+                      Message
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
-    </div>
+    </SheetModal>
   );
 }
 
@@ -234,13 +218,13 @@ export default function ChatConversationList({
   const [newChatOpen, setNewChatOpen] = useState(false);
 
   return (
-    <div className="flex flex-col h-full min-w-0 bg-white lg:rounded-3xl border border-[#EADFD2] shadow-xs overflow-hidden rounded-3xl">
-      <div className="shrink-0 px-4 py-3.5 border-b border-[#EADFD2] bg-[#FFF7EC] flex items-center justify-between gap-2 min-w-0">
+    <div className="flex flex-col h-full min-w-0 bg-[var(--ksl-surface)] rounded-3xl border border-[var(--ksl-border)] shadow-ksl-sm overflow-hidden">
+      <div className="shrink-0 px-4 py-3.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-2 min-w-0">
         <div className="min-w-0">
-          <h1 className="text-lg font-extrabold text-[#231B15] truncate">
+          <h1 className="text-lg font-extrabold text-[var(--ksl-text)] truncate">
             Chats
           </h1>
-          <p className="text-xs text-[#7A5438] truncate">
+          <p className="text-xs text-[var(--ksl-text-subtle)] truncate">
             Group &amp; private 1:1 messages
           </p>
         </div>
@@ -248,23 +232,23 @@ export default function ChatConversationList({
         <button
           type="button"
           onClick={() => setNewChatOpen(true)}
-          className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#E86A33] hover:bg-[#D55924] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shrink-0 shadow-xs transition-colors cursor-pointer"
+          className={getButtonClasses({ variant: 'primary', size: 'sm', className: 'shrink-0' })}
         >
           <MessageSquarePlus className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>New chat</span>
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
         {loading && conversations.length === 0 ? (
-          <div className="py-12 flex items-center justify-center gap-2.5 text-sm text-[#5C4B3E]">
-            <Loader2 className="w-5 h-5 animate-spin text-[#E86A33]" aria-hidden="true" />
+          <div className="py-12 flex items-center justify-center gap-2.5 text-sm text-[var(--ksl-text-muted)]">
+            <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
             <span>Loading chats...</span>
           </div>
         ) : error ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-4 space-y-2.5 text-sm text-[#DC2626]"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 space-y-2.5 text-sm text-[var(--ksl-danger-text)]"
           >
             <p className="font-semibold break-words">{error.message}</p>
             {error.code ? (
@@ -274,19 +258,18 @@ export default function ChatConversationList({
               <button
                 type="button"
                 onClick={onRetry}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#231B15] text-white text-xs font-bold cursor-pointer"
+                className={getButtonClasses({ variant: 'danger', size: 'sm' })}
               >
                 Try again
               </button>
             ) : null}
           </div>
         ) : conversations.length === 0 ? (
-          <div className="rounded-2xl border border-[#EADFD2] bg-[#FFFBF5] p-6 text-center space-y-2">
-            <p className="text-sm font-bold text-[#231B15]">No chats yet</p>
-            <p className="text-xs text-[#6A5749]">
-              Tap &ldquo;New chat&rdquo; to start a private 1:1 conversation.
-            </p>
-          </div>
+          <EmptyState
+            illustration="chat"
+            title="No chats yet"
+            description='Tap "New chat" to start a private 1:1 conversation.'
+          />
         ) : (
           conversations.map((conv) => {
             const isGroup = conv.type === 'group';
@@ -320,12 +303,12 @@ export default function ChatConversationList({
                 onClick={() => onSelectConversation(conv.id)}
                 className={`w-full min-h-[68px] p-3 rounded-2xl border flex items-center gap-3 text-left transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-[#FFF2DF] border-[#E86A33]'
-                    : 'bg-white border-transparent hover:bg-[#FFFBF5] hover:border-[#EADFD2]'
+                    ? 'bg-[var(--ksl-saffron-soft)] border-[var(--ksl-saffron)]'
+                    : 'bg-transparent border-transparent hover:bg-[var(--ksl-surface-subtle)] hover:border-[var(--ksl-border)]'
                 }`}
               >
                 {isGroup ? (
-                  <div className="w-11 h-11 rounded-full bg-[#E86A33] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <div className="w-11 h-11 rounded-full bg-[var(--ksl-saffron)] text-white flex items-center justify-center shrink-0 shadow-ksl-sm">
                     <Users className="w-5 h-5" aria-hidden="true" />
                   </div>
                 ) : (
@@ -338,15 +321,15 @@ export default function ChatConversationList({
 
                 <div className="flex-1 min-w-0 space-y-0.5">
                   <div className="flex items-center justify-between gap-2 min-w-0">
-                    <p className="font-extrabold text-sm text-[#231B15] truncate">
+                    <p className="font-extrabold text-sm text-[var(--ksl-text)] truncate">
                       {title}
                     </p>
                     {conv.last_message_at ? (
                       <span
-                        className={`text-[11px] shrink-0 ${
+                        className={`text-[11px] shrink-0 ksl-num ${
                           unread > 0
-                            ? 'font-extrabold text-[#C94F1D]'
-                            : 'text-[#8C7461]'
+                            ? 'font-extrabold text-[var(--ksl-saffron-text)]'
+                            : 'text-[var(--ksl-text-subtle)]'
                         }`}
                       >
                         {formatChatListTime(conv.last_message_at)}
@@ -358,10 +341,10 @@ export default function ChatConversationList({
                     <p
                       className={`text-xs truncate ${
                         conv.last_message_deleted
-                          ? 'italic text-[#8C7461]'
+                          ? 'italic text-[var(--ksl-text-subtle)]'
                           : unread > 0
-                            ? 'font-semibold text-[#231B15]'
-                            : 'text-[#6A5749]'
+                            ? 'font-semibold text-[var(--ksl-text)]'
+                            : 'text-[var(--ksl-text-muted)]'
                       }`}
                     >
                       {previewText}
@@ -370,7 +353,7 @@ export default function ChatConversationList({
                     {unread > 0 ? (
                       <span
                         aria-label={`${unread} unread messages`}
-                        className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#E86A33] text-white text-[11px] font-extrabold inline-flex items-center justify-center shrink-0"
+                        className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[var(--ksl-saffron)] text-white text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 ksl-num"
                       >
                         {unread > 99 ? '99+' : unread}
                       </span>

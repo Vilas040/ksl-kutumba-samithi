@@ -8,9 +8,9 @@ import {
   Loader2,
   QrCode,
   ShieldAlert,
-  X,
 } from 'lucide-react';
 import QrCodeBox from './QrCodeBox';
+import { CONTROL_INPUT_CLASSES, SheetModal, getButtonClasses } from './ui';
 import {
   MAX_EXPENSE_PAISE,
   formatPaise,
@@ -253,264 +253,30 @@ export default function SettleUpSheet({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-black/50 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="settle-sheet-title"
-    >
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="w-full sm:max-w-lg min-h-dvh max-h-dvh sm:min-h-0 sm:max-h-[90dvh] bg-[#FFFBF5] sm:bg-white sm:rounded-3xl border-0 sm:border border-[#EADFD2] shadow-xl flex flex-col overflow-hidden"
-      >
-        <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-[#EADFD2] bg-[#FFF7EC] sm:bg-white flex items-center justify-between gap-3 safe-top safe-x">
-          <div className="min-w-0">
-            <h2
-              id="settle-sheet-title"
-              className="text-lg sm:text-xl font-extrabold text-[#231B15] truncate"
-            >
-              Settle up with {receiverName}
-            </h2>
-            <p className="text-xs text-[#7A5438] truncate">
-              Pay via UPI or cash, then tap &ldquo;I&apos;ve paid&rdquo;
-            </p>
-          </div>
+    <SheetModal
+      open={open}
+      titleId="settle-sheet-title"
+      title={`Settle up with ${receiverName}`}
+      subtitle={'Pay via UPI or cash, then tap "I\'ve paid"'}
+      onClose={onClose}
+      closeLabel="Close settle up sheet"
+      closeDisabled={submitting}
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            aria-label="Close settle up sheet"
-            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#5C4B3E] hover:bg-[#F7EFE4] cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-5 safe-x">
-          {formError ? (
-            <div
-              role="alert"
-              className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-3.5 flex items-start gap-2.5 text-sm text-[#DC2626]"
-            >
-              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="min-w-0 space-y-0.5">
-                <p className="font-semibold break-words">{formError.message}</p>
-                {formError.code ? (
-                  <p className="text-[11px] opacity-80">Code: {formError.code}</p>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-
-          {/* Receiver + Amount */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="settle-receiver"
-                className="block text-sm font-bold text-[#231B15]"
-              >
-                Paying to
-              </label>
-              <select
-                id="settle-receiver"
-                value={receiverId}
-                onChange={(e) => setReceiverId(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base font-bold text-[#231B15]"
-              >
-                {receiverChoices.map((p) => (
-                  <option key={p.user_id} value={p.user_id}>
-                    {p.display_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="settle-amount"
-                className="block text-sm font-bold text-[#231B15]"
-              >
-                Amount (₹)
-              </label>
-              <input
-                id="settle-amount"
-                type="text"
-                inputMode="decimal"
-                value={amountText}
-                onChange={(e) => setAmountText(e.target.value)}
-                onFocus={scrollInputIntoView}
-                placeholder="e.g., 250"
-                required
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base font-bold text-[#231B15]"
-              />
-              {parsedAmount.error && amountText.trim() ? (
-                <p className="text-xs font-medium text-[#DC2626]">
-                  {parsedAmount.error}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          {/* UPI Pay Section (link on phones, QR on desktop >= 768px) */}
-          <div className="rounded-2xl bg-[#FFF7EC] border border-[#EADFD2] p-4 space-y-3">
-            {contactLoading ? (
-              <div className="py-3 flex items-center gap-2 text-sm text-[#5C4B3E]">
-                <Loader2 className="w-4 h-4 animate-spin text-[#E86A33]" aria-hidden="true" />
-                <span>Checking {receiverName}&apos;s UPI details...</span>
-              </div>
-            ) : receiverUpiId && upiLink ? (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-wide text-[#7A5438]">
-                      UPI ID
-                    </p>
-                    <p className="text-sm font-extrabold text-[#231B15] break-all">
-                      {receiverUpiId}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleCopyUpi}
-                    className="min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-xs font-bold text-[#231B15] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    {copiedUpi ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-[#2D6A4F]" aria-hidden="true" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Copy UPI</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {/* Phones (< 768px): Pay via installed UPI app */}
-                <div className="md:hidden">
-                  <a
-                    href={upiLink}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#2D6A4F] hover:bg-[#24553F] text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-xs"
-                  >
-                    <span>
-                      Pay{' '}
-                      {parsedAmount.paise !== null
-                        ? formatPaise(parsedAmount.paise)
-                        : ''}{' '}
-                      with UPI
-                    </span>
-                    <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  </a>
-                </div>
-
-                {/* Desktop (>= 768px): Locally generated QR code */}
-                <div className="hidden md:flex flex-col items-center gap-2 pt-1">
-                  <QrCodeBox
-                    value={upiLink}
-                    size={200}
-                    label={`UPI QR code to pay ${receiverName} ${parsedAmount.paise !== null ? formatPaise(parsedAmount.paise) : ''}`}
-                  />
-                  <p className="text-xs font-bold text-[#4A3A2E] inline-flex items-center gap-1.5">
-                    <QrCode className="w-3.5 h-3.5 text-[#7A5438]" aria-hidden="true" />
-                    <span>Scan with any UPI app on your phone</span>
-                  </p>
-                </div>
-
-                <div className="rounded-xl bg-white/80 border border-[#EADFD2] p-3 flex items-start gap-2 text-xs text-[#5C4B3E]">
-                  <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-[#B45309]" aria-hidden="true" />
-                  <p>
-                    This app cannot verify UPI transfers automatically. After completing payment in your UPI app, tap{' '}
-                    <strong className="text-[#231B15]">I&apos;ve paid</strong> below — {receiverName} will confirm receipt.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-start gap-2.5 text-sm text-[#4A3A2E]">
-                <Info className="w-5 h-5 shrink-0 mt-0.5 text-[#7A5438]" aria-hidden="true" />
-                <div className="space-y-1">
-                  <p className="font-bold text-[#231B15]">
-                    Ask {receiverName} for their UPI ID, or pay by cash.
-                  </p>
-                  <p className="text-xs text-[#5C4B3E]">
-                    {receiverName} hasn&apos;t shared a UPI ID on their profile yet. Once you pay, record it below so balances update when they confirm.
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Payment method */}
-          <div className="space-y-2">
-            <span className="block text-sm font-bold text-[#231B15]">
-              How did you pay?
-            </span>
-            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Payment method">
-              {METHODS.map((m) => {
-                const active = method === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setMethod(m.id)}
-                    className={`min-h-[44px] px-3 py-2 rounded-xl border text-sm font-bold cursor-pointer transition-colors ${
-                      active
-                        ? 'bg-[#E86A33] border-[#E86A33] text-white'
-                        : 'bg-white border-[#D8C7B6] text-[#231B15] hover:bg-[#F7EFE4]'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Optional UPI/payment reference */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="settle-reference"
-                className="text-sm font-bold text-[#231B15]"
-              >
-                UPI ref / note (optional)
-              </label>
-              <span className="text-xs text-[#7A5438]">
-                {reference.length}/{MAX_SETTLEMENT_REF_LENGTH}
-              </span>
-            </div>
-            <input
-              id="settle-reference"
-              type="text"
-              maxLength={MAX_SETTLEMENT_REF_LENGTH}
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              onFocus={scrollInputIntoView}
-              placeholder="e.g., GPay last 4 digits 4821 or Paid in cash"
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base text-[#231B15]"
-            />
-          </div>
-        </div>
-
-        <div className="shrink-0 px-4 sm:px-6 py-3 border-t border-[#EADFD2] bg-[#FFF7EC] sm:bg-white flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 safe-bottom safe-x">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-[#231B15] font-semibold text-sm cursor-pointer"
+            className={getButtonClasses({ variant: 'secondary' })}
           >
             Cancel
           </button>
 
           <button
             type="submit"
+            form="settle-up-form"
             disabled={submitting || receiverChoices.length === 0}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            className={getButtonClasses({ variant: 'primary' })}
           >
             {submitting ? (
               <>
@@ -522,8 +288,217 @@ export default function SettleUpSheet({
             )}
           </button>
         </div>
+      }
+    >
+      <form id="settle-up-form" onSubmit={handleSubmit} noValidate className="space-y-5">
+        {formError ? (
+          <div
+            role="alert"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+          >
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-semibold break-words">{formError.message}</p>
+              {formError.code ? (
+                <p className="text-[11px] opacity-80">Code: {formError.code}</p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Receiver + Amount */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="settle-receiver"
+              className="block text-sm font-bold text-[var(--ksl-text)]"
+            >
+              Paying to
+            </label>
+            <select
+              id="settle-receiver"
+              value={receiverId}
+              onChange={(e) => setReceiverId(e.target.value)}
+              className={`${CONTROL_INPUT_CLASSES} font-bold cursor-pointer`}
+            >
+              {receiverChoices.map((p) => (
+                <option key={p.user_id} value={p.user_id}>
+                  {p.display_name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="settle-amount"
+              className="block text-sm font-bold text-[var(--ksl-text)]"
+            >
+              Amount (₹)
+            </label>
+            <input
+              id="settle-amount"
+              type="text"
+              inputMode="decimal"
+              value={amountText}
+              onChange={(e) => setAmountText(e.target.value)}
+              onFocus={scrollInputIntoView}
+              placeholder="e.g., 250"
+              required
+              className={`${CONTROL_INPUT_CLASSES} font-bold ksl-num`}
+            />
+            {parsedAmount.error && amountText.trim() ? (
+              <p className="text-xs font-semibold text-[var(--ksl-danger-text)]">
+                {parsedAmount.error}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        {/* UPI Pay Section (link on phones, QR on desktop >= 768px) */}
+        <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-4 space-y-3">
+          {contactLoading ? (
+            <div className="py-3 flex items-center gap-2 text-sm text-[var(--ksl-text-muted)]">
+              <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+              <span>Checking {receiverName}&apos;s UPI details...</span>
+            </div>
+          ) : receiverUpiId && upiLink ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+                    UPI ID
+                  </p>
+                  <p className="text-sm font-extrabold text-[var(--ksl-text)] break-all">
+                    {receiverUpiId}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCopyUpi}
+                  className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
+                >
+                  {copiedUpi ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[var(--ksl-teal-text)]" aria-hidden="true" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Copy UPI</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Phones (< 768px): Pay via installed UPI app */}
+              <div className="md:hidden">
+                <a
+                  href={upiLink}
+                  className={getButtonClasses({ variant: 'teal', fullWidth: true })}
+                >
+                  <span className="ksl-num">
+                    Pay{' '}
+                    {parsedAmount.paise !== null
+                      ? formatPaise(parsedAmount.paise)
+                      : ''}{' '}
+                    with UPI
+                  </span>
+                  <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </a>
+              </div>
+
+              {/* Desktop (>= 768px): Locally generated QR code on crisp white card */}
+              <div className="hidden md:flex flex-col items-center gap-2 pt-1">
+                <QrCodeBox
+                  value={upiLink}
+                  size={200}
+                  label={`UPI QR code to pay ${receiverName} ${parsedAmount.paise !== null ? formatPaise(parsedAmount.paise) : ''}`}
+                />
+                <p className="text-xs font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5">
+                  <QrCode className="w-3.5 h-3.5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
+                  <span>Scan with any UPI app on your phone</span>
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-3 flex items-start gap-2 text-xs text-[var(--ksl-text-muted)]">
+                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-[var(--ksl-warn-text)]" aria-hidden="true" />
+                <p>
+                  This app cannot verify UPI transfers automatically. After completing payment in your UPI app, tap{' '}
+                  <strong className="text-[var(--ksl-text)]">I&apos;ve paid</strong> below &mdash; {receiverName} will confirm receipt.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2.5 text-sm text-[var(--ksl-text-muted)]">
+              <Info className="w-5 h-5 shrink-0 mt-0.5 text-[var(--ksl-text-subtle)]" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="font-bold text-[var(--ksl-text)]">
+                  Ask {receiverName} for their UPI ID, or pay by cash.
+                </p>
+                <p className="text-xs text-[var(--ksl-text-muted)]">
+                  {receiverName} hasn&apos;t shared a UPI ID on their profile yet. Once you pay, record it below so balances update when they confirm.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Payment method */}
+        <div className="space-y-2">
+          <span className="block text-sm font-bold text-[var(--ksl-text)]">
+            How did you pay?
+          </span>
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Payment method">
+            {METHODS.map((m) => {
+              const active = method === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setMethod(m.id)}
+                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-sm font-bold cursor-pointer transition-colors ${
+                    active
+                      ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white shadow-ksl-sm'
+                      : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Optional UPI/payment reference */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="settle-reference"
+              className="text-sm font-bold text-[var(--ksl-text)]"
+            >
+              UPI ref / note (optional)
+            </label>
+            <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+              {reference.length}/{MAX_SETTLEMENT_REF_LENGTH}
+            </span>
+          </div>
+          <input
+            id="settle-reference"
+            type="text"
+            maxLength={MAX_SETTLEMENT_REF_LENGTH}
+            value={reference}
+            onChange={(e) => setReference(e.target.value)}
+            onFocus={scrollInputIntoView}
+            placeholder="e.g., GPay last 4 digits 4821 or Paid in cash"
+            className={CONTROL_INPUT_CLASSES}
+          />
+        </div>
       </form>
-    </div>
+    </SheetModal>
   );
 }
-

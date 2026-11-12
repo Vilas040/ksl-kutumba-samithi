@@ -10,9 +10,14 @@ import {
   Sparkles,
   Trash2,
   Users,
-  X,
 } from 'lucide-react';
 import Avatar from './Avatar';
+import {
+  Badge,
+  CONTROL_INPUT_CLASSES,
+  SheetModal,
+  getButtonClasses,
+} from './ui';
 import {
   MAX_EXPENSE_PAISE,
   bpsToPercentString,
@@ -863,856 +868,31 @@ export default function ExpenseSheet({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-black/50 sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="expense-sheet-title"
-    >
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="w-full sm:max-w-xl min-h-dvh max-h-dvh sm:min-h-0 sm:max-h-[92dvh] bg-[#FFFBF5] sm:bg-white sm:rounded-3xl border-0 sm:border border-[#EADFD2] shadow-xl flex flex-col overflow-hidden"
-      >
-        {/* Sticky Top Header */}
-        <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-[#EADFD2] bg-[#FFF7EC] sm:bg-white flex items-center justify-between gap-3 safe-top safe-x">
-          <div className="min-w-0">
-            <h2
-              id="expense-sheet-title"
-              className="text-lg sm:text-xl font-extrabold text-[#231B15] truncate"
-            >
-              {isEditing ? 'Edit bill / expense' : 'Add bill / expense'}
-            </h2>
-            <p className="text-xs text-[#7A5438] truncate">
-              Exact integer paise math &bull; equal, custom, %, or by item
-            </p>
-          </div>
-
+    <SheetModal
+      open={open}
+      titleId="expense-sheet-title"
+      title={isEditing ? 'Edit bill / expense' : 'Add bill / expense'}
+      subtitle="Exact integer paise math • equal, custom, %, or by item"
+      onClose={onClose}
+      closeLabel="Close expense sheet"
+      closeDisabled={submitting}
+      maxWidthClass="sm:max-w-xl"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            aria-label="Close expense sheet"
-            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#5C4B3E] hover:bg-[#F7EFE4] transition-colors cursor-pointer shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-5 safe-x">
-          {formError ? (
-            <div
-              role="alert"
-              className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-3.5 flex items-start gap-2.5 text-sm text-[#DC2626]"
-            >
-              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="min-w-0 space-y-0.5">
-                <p className="font-semibold break-words">{formError.message}</p>
-                {formError.code ? (
-                  <p className="text-[11px] opacity-80">Code: {formError.code}</p>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-
-          {/* Title */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="expense-title"
-                className="text-sm font-bold text-[#231B15]"
-              >
-                Expense / bill name
-              </label>
-              <span className="text-xs text-[#7A5438]">
-                {title.length}/{MAX_EXPENSE_TITLE_LENGTH}
-              </span>
-            </div>
-            <input
-              id="expense-title"
-              type="text"
-              maxLength={MAX_EXPENSE_TITLE_LENGTH}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              onFocus={scrollInputIntoView}
-              placeholder="e.g., Tea, Auto, Hotel dinner"
-              required
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base text-[#231B15]"
-            />
-          </div>
-
-          {/* Amount + Date */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="expense-amount"
-                className="block text-sm font-bold text-[#231B15]"
-              >
-                Total money (₹)
-              </label>
-              <input
-                id="expense-amount"
-                type="text"
-                inputMode="decimal"
-                value={amountText}
-                onChange={(e) => handleAmountChange(e.target.value)}
-                onFocus={scrollInputIntoView}
-                placeholder="e.g., 1,250.50"
-                required
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base font-bold text-[#231B15]"
-              />
-              {parsedTotal.error && amountText.trim() ? (
-                <p className="text-xs font-medium text-[#DC2626]">
-                  {parsedTotal.error}
-                </p>
-              ) : parsedTotal.paise !== null ? (
-                <p className="text-xs font-semibold text-[#2D6A4F]">
-                  Total: {formatPaise(parsedTotal.paise)}
-                </p>
-              ) : (
-                <p className="text-xs text-[#7A5438]">Up to 2 decimals, max ₹10,00,000</p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="expense-date"
-                className="block text-sm font-bold text-[#231B15]"
-              >
-                Date
-              </label>
-              <input
-                id="expense-date"
-                type="date"
-                value={expenseDate}
-                onChange={(e) => setExpenseDate(e.target.value)}
-                onFocus={scrollInputIntoView}
-                required
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base text-[#231B15]"
-              />
-            </div>
-          </div>
-
-          {/* Paid by */}
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-bold text-[#231B15]">Who paid?</h3>
-                <p className="text-xs text-[#7A5438]">
-                  Tap everyone who paid. If multiple paid, enter each person&apos;s amount.
-                </p>
-              </div>
-
-              {parsedTotal.paise !== null ? (
-                <span
-                  aria-live="polite"
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
-                    payerAnalysis.remainingPaise === 0 &&
-                    payerAnalysis.invalidIds.size === 0 &&
-                    selectedPayerIds.length > 0
-                      ? 'bg-[#DCF2E6] text-[#2D6A4F]'
-                      : payerAnalysis.remainingPaise !== null &&
-                          payerAnalysis.remainingPaise < 0
-                        ? 'bg-[#FEF2F2] text-[#DC2626]'
-                        : 'bg-[#FFF2DF] text-[#B45309]'
-                  }`}
-                >
-                  {payerAnalysis.remainingPaise === 0 &&
-                  payerAnalysis.invalidIds.size === 0 &&
-                  selectedPayerIds.length > 0 ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Matches total</span>
-                    </>
-                  ) : payerAnalysis.remainingPaise !== null &&
-                    payerAnalysis.remainingPaise < 0 ? (
-                    <span>Over by {formatPaise(-payerAnalysis.remainingPaise)}</span>
-                  ) : (
-                    <span>
-                      Remaining:{' '}
-                      {formatPaise(
-                        payerAnalysis.remainingPaise !== null
-                          ? payerAnalysis.remainingPaise
-                          : parsedTotal.paise
-                      )}
-                    </span>
-                  )}
-                </span>
-              ) : null}
-            </div>
-
-            {selectedPayerIds.length >= 2 ? (
-              <div className="rounded-2xl bg-[#FFF2DF] border border-[#F3D2A2] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#8A4B08]">
-                  {selectedPayerIds.length} people paid &mdash; enter how much each person paid below
-                  {parsedTotal.paise !== null
-                    ? ` (total ${formatPaise(parsedTotal.paise)})`
-                    : ''}
-                  .
-                </p>
-                {parsedTotal.paise !== null ? (
-                  <button
-                    type="button"
-                    onClick={handleSplitPayersEvenly}
-                    className="min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#FFFBF5] text-xs font-bold text-[#231B15] cursor-pointer"
-                  >
-                    Split paid evenly
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-
-            <div className="space-y-2">
-              {participants.map((person) => {
-                const isSelected = Object.prototype.hasOwnProperty.call(
-                  payerAmounts,
-                  person.user_id
-                );
-                const val = payerAmounts[person.user_id] ?? '';
-                const isMe = person.user_id === currentUserId;
-                const canFillRest =
-                  isSelected &&
-                  parsedTotal.paise !== null &&
-                  payerAnalysis.remainingPaise !== null &&
-                  payerAnalysis.remainingPaise > 0;
-
-                return (
-                  <div
-                    key={person.user_id}
-                    className={`rounded-2xl border p-3 transition-colors ${
-                      isSelected
-                        ? 'bg-[#FFF7EC] border-[#E86A33]'
-                        : 'bg-white border-[#EADFD2]'
-                    }`}
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => handleTogglePayer(person.user_id)}
-                        className="min-h-[44px] flex items-center gap-3 text-left min-w-0 flex-1 cursor-pointer"
-                      >
-                        <span
-                          className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
-                            isSelected
-                              ? 'bg-[#E86A33] border-[#E86A33] text-white'
-                              : 'bg-white border-[#C8B5A2] text-transparent'
-                          }`}
-                          aria-hidden="true"
-                        >
-                          <Check className="w-4 h-4" />
-                        </span>
-                        <Avatar
-                          src={person.avatar_url}
-                          name={person.display_name}
-                          sizeClass="w-9 h-9 text-xs"
-                        />
-                        <span className="font-bold text-sm text-[#231B15] truncate">
-                          {person.display_name}
-                          {isMe ? ' (You)' : ''}
-                        </span>
-                      </button>
-
-                      {isSelected ? (
-                        <div className="flex items-center gap-2 pl-9 sm:pl-0 shrink-0">
-                          <div className="relative w-32">
-                            <span
-                              className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[#7A5438]"
-                              aria-hidden="true"
-                            >
-                              ₹
-                            </span>
-                            <input
-                              type="text"
-                              inputMode="decimal"
-                              aria-label={`Amount paid by ${person.display_name}`}
-                              value={val}
-                              onChange={(e) =>
-                                handlePayerInputChange(person.user_id, e.target.value)
-                              }
-                              onFocus={scrollInputIntoView}
-                              placeholder="0"
-                              className="w-full min-h-[44px] pl-7 pr-2.5 py-2 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base font-bold text-[#231B15]"
-                            />
-                          </div>
-
-                          {canFillRest ? (
-                            <button
-                              type="button"
-                              onClick={() => handleFillRemainingPayer(person.user_id)}
-                              className="min-h-[44px] px-2.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-xs font-bold text-[#C94F1D] whitespace-nowrap cursor-pointer"
-                            >
-                              Fill rest
-                            </button>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* How should it split? (4 Split Modes) */}
-          <div className="space-y-3 pt-1 border-t border-[#F2E9DF]">
-            <div className="space-y-1">
-              <h3 className="text-sm font-bold text-[#231B15]">How should this split?</h3>
-              <p className="text-xs text-[#7A5438]">
-                Choose equal split, exact rupee amounts, percentages, or bill items.
-              </p>
-            </div>
-
-            <div
-              role="radiogroup"
-              aria-label="Split mode"
-              className="grid grid-cols-2 sm:grid-cols-4 gap-2"
-            >
-              {SPLIT_MODES.map((mode) => {
-                const active = splitType === mode.id;
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setSplitType(mode.id)}
-                    className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#E86A33] border-[#E86A33] text-white shadow-xs'
-                        : 'bg-white border-[#D8C7B6] text-[#4A3A2E] hover:bg-[#F7EFE4]'
-                    }`}
-                  >
-                    {mode.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* MODE 1: EQUAL */}
-            {splitType === 'equal' ? (
-              <div className="space-y-2.5 pt-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-bold text-[#231B15]">
-                      Divide equally among ({splitUserIds.length}/{participants.length})
-                    </p>
-                    {equalPreview ? (
-                      <p className="text-xs font-semibold text-[#2D6A4F]">
-                        {equalPreview.minShare === equalPreview.maxShare
-                          ? `${formatPaise(equalPreview.minShare)} each`
-                          : `${formatPaise(equalPreview.minShare)} – ${formatPaise(equalPreview.maxShare)} each (exact paise split)`}
-                      </p>
-                    ) : (
-                      <p className="text-xs text-[#7A5438]">
-                        Select who shares this bill
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSplitUserIds(participants.map((p) => p.user_id))}
-                      className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-xs font-bold text-[#231B15] cursor-pointer"
-                    >
-                      All
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSplitUserIds([])}
-                      className="min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-xs font-bold text-[#5C4B3E] cursor-pointer"
-                    >
-                      Clear
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {participants.map((person) => {
-                    const checked = splitUserIds.includes(person.user_id);
-                    const sharePaise = equalPreview?.shareMap?.[person.user_id];
-                    const isMe = person.user_id === currentUserId;
-
-                    return (
-                      <button
-                        key={person.user_id}
-                        type="button"
-                        onClick={() => handleToggleSplitUser(person.user_id)}
-                        className={`min-h-[52px] px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
-                          checked
-                            ? 'bg-[#FFF7EC] border-[#E86A33]'
-                            : 'bg-white border-[#EADFD2] opacity-80'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${
-                              checked
-                                ? 'bg-[#E86A33] border-[#E86A33] text-white'
-                                : 'bg-white border-[#C8B5A2] text-transparent'
-                            }`}
-                            aria-hidden="true"
-                          >
-                            <Check className="w-4 h-4" />
-                          </span>
-                          <span className="font-semibold text-sm text-[#231B15] truncate">
-                            {person.display_name}
-                            {isMe ? ' (You)' : ''}
-                          </span>
-                        </span>
-
-                        {checked && sharePaise !== undefined ? (
-                          <span className="text-xs font-bold text-[#C94F1D] shrink-0">
-                            {formatPaise(sharePaise)}
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            {/* MODE 2: EXACT AMOUNTS (CUSTOM) */}
-            {splitType === 'custom' ? (
-              <div className="space-y-2.5 pt-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-[#231B15]">
-                      Enter exact ₹ per person
-                    </span>
-                    {parsedTotal.paise !== null ? (
-                      <span
-                        aria-live="polite"
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
-                          customAnalysis.remainingPaise === 0 &&
-                          customAnalysis.invalidIds.size === 0
-                            ? 'bg-[#DCF2E6] text-[#2D6A4F]'
-                            : customAnalysis.remainingPaise !== null &&
-                                customAnalysis.remainingPaise < 0
-                              ? 'bg-[#FEF2F2] text-[#DC2626]'
-                              : 'bg-[#FFF2DF] text-[#B45309]'
-                        }`}
-                      >
-                        {customAnalysis.remainingPaise === 0 &&
-                        customAnalysis.invalidIds.size === 0 ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span>Matches total</span>
-                          </>
-                        ) : customAnalysis.remainingPaise !== null &&
-                          customAnalysis.remainingPaise < 0 ? (
-                          <span>Over by {formatPaise(-customAnalysis.remainingPaise)}</span>
-                        ) : (
-                          <span>
-                            Remaining:{' '}
-                            {formatPaise(
-                              customAnalysis.remainingPaise !== null
-                                ? customAnalysis.remainingPaise
-                                : parsedTotal.paise
-                            )}
-                          </span>
-                        )}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  {parsedTotal.paise !== null ? (
-                    <button
-                      type="button"
-                      onClick={handleFillCustomEvenly}
-                      className="min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-xs font-bold text-[#231B15] cursor-pointer"
-                    >
-                      Fill evenly
-                    </button>
-                  ) : null}
-                </div>
-
-                <div className="space-y-2">
-                  {participants.map((person) => {
-                    const isMe = person.user_id === currentUserId;
-                    const val = customTexts[person.user_id] ?? '';
-                    const canFill =
-                      parsedTotal.paise !== null &&
-                      customAnalysis.remainingPaise !== null &&
-                      customAnalysis.remainingPaise > 0;
-
-                    return (
-                      <div
-                        key={person.user_id}
-                        className="rounded-2xl border border-[#EADFD2] bg-white p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <Avatar
-                            src={person.avatar_url}
-                            name={person.display_name}
-                            sizeClass="w-9 h-9 text-xs"
-                          />
-                          <span className="font-bold text-sm text-[#231B15] truncate">
-                            {person.display_name}
-                            {isMe ? ' (You)' : ''}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="relative w-32">
-                            <span
-                              className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[#7A5438]"
-                              aria-hidden="true"
-                            >
-                              ₹
-                            </span>
-                            <input
-                              type="text"
-                              inputMode="decimal"
-                              aria-label={`Exact share for ${person.display_name}`}
-                              value={val}
-                              onChange={(e) =>
-                                setCustomTexts((prev) => ({
-                                  ...prev,
-                                  [person.user_id]: e.target.value,
-                                }))
-                              }
-                              onFocus={scrollInputIntoView}
-                              placeholder="0"
-                              className="w-full min-h-[44px] pl-7 pr-2.5 py-2 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base font-bold text-[#231B15]"
-                            />
-                          </div>
-
-                          {canFill ? (
-                            <button
-                              type="button"
-                              onClick={() => handleFillRemainingCustom(person.user_id)}
-                              className="min-h-[44px] px-2.5 rounded-xl bg-[#FFF7EC] border border-[#D8C7B6] hover:bg-[#F7EFE4] text-xs font-bold text-[#C94F1D] whitespace-nowrap cursor-pointer"
-                            >
-                              Fill rest
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            {/* MODE 3: PERCENTAGE */}
-            {splitType === 'percentage' ? (
-              <div className="space-y-2.5 pt-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-[#231B15]">
-                      Enter % per person (up to 2 decimals)
-                    </span>
-                    <span
-                      aria-live="polite"
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
-                        percentAnalysis.remainingBps === 0 &&
-                        percentAnalysis.invalidIds.size === 0
-                          ? 'bg-[#DCF2E6] text-[#2D6A4F]'
-                          : percentAnalysis.remainingBps < 0
-                            ? 'bg-[#FEF2F2] text-[#DC2626]'
-                            : 'bg-[#FFF2DF] text-[#B45309]'
-                      }`}
-                    >
-                      {percentAnalysis.remainingBps === 0 &&
-                      percentAnalysis.invalidIds.size === 0 ? (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          <span>Total: 100%</span>
-                        </>
-                      ) : percentAnalysis.remainingBps < 0 ? (
-                        <span>
-                          Over by{' '}
-                          {percentAnalysis.remainingBps < -10000
-                            ? `${((Math.abs(percentAnalysis.remainingBps)) / 100).toFixed(2)}%`
-                            : `${bpsToPercentString(-percentAnalysis.remainingBps)}%`}
-                        </span>
-                      ) : (
-                        <span>
-                          Remaining: {bpsToPercentString(percentAnalysis.remainingBps)}%
-                        </span>
-                      )}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleFillPercentEvenly}
-                    className="min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-xs font-bold text-[#231B15] cursor-pointer"
-                  >
-                    Split 100% evenly
-                  </button>
-                </div>
-
-                <div className="space-y-2">
-                  {participants.map((person) => {
-                    const isMe = person.user_id === currentUserId;
-                    const val = percentTexts[person.user_id] ?? '';
-                    const computedPaise = percentAnalysis.previewMap?.[person.user_id];
-
-                    return (
-                      <div
-                        key={person.user_id}
-                        className="rounded-2xl border border-[#EADFD2] bg-white p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <Avatar
-                            src={person.avatar_url}
-                            name={person.display_name}
-                            sizeClass="w-9 h-9 text-xs"
-                          />
-                          <div className="min-w-0">
-                            <p className="font-bold text-sm text-[#231B15] truncate">
-                              {person.display_name}
-                              {isMe ? ' (You)' : ''}
-                            </p>
-                            {computedPaise !== undefined ? (
-                              <p className="text-xs font-semibold text-[#2D6A4F]">
-                                Share: {formatPaise(computedPaise)}
-                              </p>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="relative w-32">
-                            <input
-                              type="text"
-                              inputMode="decimal"
-                              aria-label={`Percentage for ${person.display_name}`}
-                              value={val}
-                              onChange={(e) =>
-                                setPercentTexts((prev) => ({
-                                  ...prev,
-                                  [person.user_id]: e.target.value,
-                                }))
-                              }
-                              onFocus={scrollInputIntoView}
-                              placeholder="0"
-                              className="w-full min-h-[44px] pl-3 pr-8 py-2 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base font-bold text-[#231B15]"
-                            />
-                            <Percent
-                              className="w-4 h-4 text-[#7A5438] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                              aria-hidden="true"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            {/* MODE 4: BY ITEM */}
-            {splitType === 'by_item' ? (
-              <div className="space-y-3 pt-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-[#231B15]">
-                      Items ({itemRows.length})
-                    </span>
-                    {parsedTotal.paise !== null ? (
-                      <span
-                        aria-live="polite"
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
-                          itemAnalysis.remainingPaise === 0 && !itemAnalysis.hasInvalid
-                            ? 'bg-[#DCF2E6] text-[#2D6A4F]'
-                            : itemAnalysis.remainingPaise !== null &&
-                                itemAnalysis.remainingPaise < 0
-                              ? 'bg-[#FEF2F2] text-[#DC2626]'
-                              : 'bg-[#FFF2DF] text-[#B45309]'
-                        }`}
-                      >
-                        {itemAnalysis.remainingPaise === 0 && !itemAnalysis.hasInvalid ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span>Items match total</span>
-                          </>
-                        ) : itemAnalysis.remainingPaise !== null &&
-                          itemAnalysis.remainingPaise < 0 ? (
-                          <span>Over by {formatPaise(-itemAnalysis.remainingPaise)}</span>
-                        ) : (
-                          <span>
-                            Remaining:{' '}
-                            {formatPaise(
-                              itemAnalysis.remainingPaise !== null
-                                ? itemAnalysis.remainingPaise
-                                : parsedTotal.paise
-                            )}
-                          </span>
-                        )}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleAddItemRow(false)}
-                      className="min-h-[44px] px-3 py-1.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-xs font-bold text-[#231B15] inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Add item</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAddItemRow(true)}
-                      className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[#FFF7EC] border border-[#E86A33]/50 hover:bg-[#FDE8DC] text-xs font-bold text-[#C94F1D] inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>+ Extras (tax/tip)</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {itemRows.map((row, idx) => (
-                    <div
-                      key={row.key}
-                      className="rounded-2xl border border-[#EADFD2] bg-white p-3.5 space-y-3"
-                    >
-                      <div className="flex items-start gap-2">
-                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2 min-w-0">
-                          <input
-                            type="text"
-                            maxLength={80}
-                            aria-label={`Item ${idx + 1} name`}
-                            value={row.name}
-                            onChange={(e) =>
-                              handleUpdateItemRow(row.key, { name: e.target.value })
-                            }
-                            onFocus={scrollInputIntoView}
-                            placeholder="Item (e.g. Dosa, Tax)"
-                            className="sm:col-span-2 min-h-[44px] px-3 py-2 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base text-[#231B15]"
-                          />
-
-                          <div className="relative">
-                            <span
-                              className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[#7A5438]"
-                              aria-hidden="true"
-                            >
-                              ₹
-                            </span>
-                            <input
-                              type="text"
-                              inputMode="decimal"
-                              aria-label={`Item ${idx + 1} amount`}
-                              value={row.amountText}
-                              onChange={(e) =>
-                                handleUpdateItemRow(row.key, { amountText: e.target.value })
-                              }
-                              onFocus={scrollInputIntoView}
-                              placeholder="0"
-                              className="w-full min-h-[44px] pl-7 pr-2.5 py-2 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base font-bold text-[#231B15]"
-                            />
-                          </div>
-                        </div>
-
-                        {itemRows.length > 1 ? (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveItemRow(row.key)}
-                            aria-label={`Remove item ${idx + 1}`}
-                            className="min-w-[44px] min-h-[44px] rounded-xl border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center shrink-0 cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        ) : null}
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wide text-[#7A5438] inline-flex items-center gap-1">
-                            <Users className="w-3 h-3" aria-hidden="true" />
-                            <span>Shared by ({row.assignedUserIds.length})</span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleUpdateItemRow(row.key, {
-                                assignedUserIds: participants.map((p) => p.user_id),
-                              })
-                            }
-                            className="min-h-[44px] px-2.5 text-xs font-bold text-[#C94F1D] hover:underline cursor-pointer"
-                          >
-                            Select all
-                          </button>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
-                          {participants.map((person) => {
-                            const selected = row.assignedUserIds.includes(person.user_id);
-                            return (
-                              <button
-                                key={person.user_id}
-                                type="button"
-                                onClick={() => handleToggleItemAssignee(row.key, person.user_id)}
-                                className={`min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-                                  selected
-                                    ? 'bg-[#FFF7EC] border-[#E86A33] text-[#231B15]'
-                                    : 'bg-[#FAF5EE] border-[#EADFD2] text-[#7A5438]'
-                                }`}
-                              >
-                                <Check
-                                  className={`w-3.5 h-3.5 shrink-0 ${
-                                    selected ? 'text-[#E86A33]' : 'opacity-20'
-                                  }`}
-                                  aria-hidden="true"
-                                />
-                                <span className="truncate max-w-[140px]">
-                                  {person.display_name}
-                                  {person.user_id === currentUserId ? ' (You)' : ''}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {itemAnalysis.previewShares ? (
-                  <div className="rounded-2xl bg-[#DCF2E6]/60 border border-[#B7E1CA] p-3 space-y-1.5">
-                    <p className="text-xs font-extrabold text-[#2D6A4F] inline-flex items-center gap-1.5">
-                      <Receipt className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Per-person total from items</span>
-                    </p>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[#231B15]">
-                      {itemAnalysis.previewShares.map((s) => {
-                        const person = participants.find((p) => p.user_id === s.user_id);
-                        return (
-                          <span key={s.user_id}>
-                            {person?.display_name || 'Member'}: {formatPaise(s.share_paise)}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Sticky Footer Actions */}
-        <div className="shrink-0 px-4 sm:px-6 py-3 border-t border-[#EADFD2] bg-[#FFF7EC] sm:bg-white flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 safe-bottom safe-x">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-[#231B15] font-semibold text-sm cursor-pointer"
+            className={getButtonClasses({ variant: 'secondary' })}
           >
             Cancel
           </button>
 
           <button
             type="submit"
+            form="expense-sheet-form"
             disabled={submitting}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+            className={getButtonClasses({ variant: 'primary' })}
           >
             {submitting ? (
               <>
@@ -1724,7 +904,820 @@ export default function ExpenseSheet({
             )}
           </button>
         </div>
+      }
+    >
+      <form
+        id="expense-sheet-form"
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-5"
+      >
+        {formError ? (
+          <div
+            role="alert"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+          >
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-semibold break-words">{formError.message}</p>
+              {formError.code ? (
+                <p className="text-[11px] opacity-80">Code: {formError.code}</p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Title */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="expense-title"
+              className="text-sm font-bold text-[var(--ksl-text)]"
+            >
+              Expense / bill name
+            </label>
+            <span className="text-xs text-[var(--ksl-text-subtle)] ksl-num">
+              {title.length}/{MAX_EXPENSE_TITLE_LENGTH}
+            </span>
+          </div>
+          <input
+            id="expense-title"
+            type="text"
+            maxLength={MAX_EXPENSE_TITLE_LENGTH}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onFocus={scrollInputIntoView}
+            placeholder="e.g., Tea, Auto, Hotel dinner"
+            required
+            className={CONTROL_INPUT_CLASSES}
+          />
+        </div>
+
+        {/* Amount + Date */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="expense-amount"
+              className="block text-sm font-bold text-[var(--ksl-text)]"
+            >
+              Total money (₹)
+            </label>
+            <input
+              id="expense-amount"
+              type="text"
+              inputMode="decimal"
+              value={amountText}
+              onChange={(e) => handleAmountChange(e.target.value)}
+              onFocus={scrollInputIntoView}
+              placeholder="e.g., 1,250.50"
+              required
+              className={`${CONTROL_INPUT_CLASSES} font-bold ksl-num`}
+            />
+            {parsedTotal.error && amountText.trim() ? (
+              <p className="text-xs font-semibold text-[var(--ksl-danger-text)]">
+                {parsedTotal.error}
+              </p>
+            ) : parsedTotal.paise !== null ? (
+              <p className="text-xs font-bold text-[var(--ksl-teal-text)] ksl-num">
+                Total: {formatPaise(parsedTotal.paise)}
+              </p>
+            ) : (
+              <p className="text-xs text-[var(--ksl-text-subtle)] ksl-num">
+                Up to 2 decimals, max ₹10,00,000
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="expense-date"
+              className="block text-sm font-bold text-[var(--ksl-text)]"
+            >
+              Date
+            </label>
+            <input
+              id="expense-date"
+              type="date"
+              value={expenseDate}
+              onChange={(e) => setExpenseDate(e.target.value)}
+              onFocus={scrollInputIntoView}
+              required
+              className={`${CONTROL_INPUT_CLASSES} ksl-num`}
+            />
+          </div>
+        </div>
+
+        {/* Paid by */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-[var(--ksl-text)]">Who paid?</h3>
+              <p className="text-xs text-[var(--ksl-text-muted)]">
+                Tap everyone who paid. If multiple paid, enter each person&apos;s amount.
+              </p>
+            </div>
+
+            {parsedTotal.paise !== null ? (
+              <Badge
+                variant={
+                  payerAnalysis.remainingPaise === 0 &&
+                  payerAnalysis.invalidIds.size === 0 &&
+                  selectedPayerIds.length > 0
+                    ? 'teal'
+                    : payerAnalysis.remainingPaise !== null &&
+                        payerAnalysis.remainingPaise < 0
+                      ? 'danger'
+                      : 'warn'
+                }
+                icon={
+                  payerAnalysis.remainingPaise === 0 &&
+                  payerAnalysis.invalidIds.size === 0 &&
+                  selectedPayerIds.length > 0
+                    ? CheckCircle2
+                    : null
+                }
+                className="ksl-num"
+              >
+                <span aria-live="polite">
+                  {payerAnalysis.remainingPaise === 0 &&
+                  payerAnalysis.invalidIds.size === 0 &&
+                  selectedPayerIds.length > 0
+                    ? 'Matches total'
+                    : payerAnalysis.remainingPaise !== null &&
+                        payerAnalysis.remainingPaise < 0
+                      ? `Over by ${formatPaise(-payerAnalysis.remainingPaise)}`
+                      : `Remaining: ${formatPaise(
+                          payerAnalysis.remainingPaise !== null
+                            ? payerAnalysis.remainingPaise
+                            : parsedTotal.paise
+                        )}`}
+                </span>
+              </Badge>
+            ) : null}
+          </div>
+
+          {selectedPayerIds.length >= 2 ? (
+            <div className="rounded-2xl bg-[var(--ksl-warn-soft)] border border-[var(--ksl-border)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-[var(--ksl-warn-text)] ksl-num">
+                {selectedPayerIds.length} people paid &mdash; enter how much each person paid below
+                {parsedTotal.paise !== null
+                  ? ` (total ${formatPaise(parsedTotal.paise)})`
+                  : ''}
+                .
+              </p>
+              {parsedTotal.paise !== null ? (
+                <button
+                  type="button"
+                  onClick={handleSplitPayersEvenly}
+                  className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                >
+                  Split paid evenly
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="space-y-2">
+            {participants.map((person) => {
+              const isSelected = Object.prototype.hasOwnProperty.call(
+                payerAmounts,
+                person.user_id
+              );
+              const val = payerAmounts[person.user_id] ?? '';
+              const isMe = person.user_id === currentUserId;
+              const canFillRest =
+                isSelected &&
+                parsedTotal.paise !== null &&
+                payerAnalysis.remainingPaise !== null &&
+                payerAnalysis.remainingPaise > 0;
+
+              return (
+                <div
+                  key={person.user_id}
+                  className={`rounded-2xl border p-3 transition-colors ${
+                    isSelected
+                      ? 'bg-[var(--ksl-saffron-soft)]/55 border-[var(--ksl-saffron)]'
+                      : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)]'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePayer(person.user_id)}
+                      className="min-h-[44px] flex items-center gap-3 text-left min-w-0 flex-1 cursor-pointer"
+                    >
+                      <span
+                        className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                          isSelected
+                            ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white'
+                            : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-transparent'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <Check className="w-4 h-4" />
+                      </span>
+                      <Avatar
+                        src={person.avatar_url}
+                        name={person.display_name}
+                        sizeClass="w-9 h-9 text-xs"
+                      />
+                      <span className="font-bold text-sm text-[var(--ksl-text)] truncate">
+                        {person.display_name}
+                        {isMe ? ' (You)' : ''}
+                      </span>
+                    </button>
+
+                    {isSelected ? (
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <div className="relative w-32">
+                          <span
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-muted)]"
+                            aria-hidden="true"
+                          >
+                            ₹
+                          </span>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            aria-label={`Amount paid by ${person.display_name}`}
+                            value={val}
+                            onChange={(e) =>
+                              handlePayerInputChange(person.user_id, e.target.value)
+                            }
+                            onFocus={scrollInputIntoView}
+                            placeholder="0"
+                            className={`${CONTROL_INPUT_CLASSES} pl-7 pr-2.5 font-bold ksl-num`}
+                          />
+                        </div>
+
+                        {canFillRest ? (
+                          <button
+                            type="button"
+                            onClick={() => handleFillRemainingPayer(person.user_id)}
+                            className={getButtonClasses({
+                              variant: 'secondary',
+                              size: 'sm',
+                              className: 'text-[var(--ksl-saffron-text)] whitespace-nowrap',
+                            })}
+                          >
+                            Fill rest
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* How should it split? (4 Split Modes) */}
+        <div className="space-y-3 pt-3 border-t border-[var(--ksl-border)]">
+          <div className="space-y-0.5">
+            <h3 className="text-sm font-bold text-[var(--ksl-text)]">How should this split?</h3>
+            <p className="text-xs text-[var(--ksl-text-muted)]">
+              Choose equal split, exact rupee amounts, percentages, or bill items.
+            </p>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Split mode"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+          >
+            {SPLIT_MODES.map((mode) => {
+              const active = splitType === mode.id;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setSplitType(mode.id)}
+                  className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white shadow-ksl-sm'
+                      : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* MODE 1: EQUAL */}
+          {splitType === 'equal' ? (
+            <div className="space-y-2.5 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-[var(--ksl-text)] ksl-num">
+                    Divide equally among ({splitUserIds.length}/{participants.length})
+                  </p>
+                  {equalPreview ? (
+                    <p className="text-xs font-bold text-[var(--ksl-teal-text)] ksl-num">
+                      {equalPreview.minShare === equalPreview.maxShare
+                        ? `${formatPaise(equalPreview.minShare)} each`
+                        : `${formatPaise(equalPreview.minShare)} – ${formatPaise(equalPreview.maxShare)} each (exact paise split)`}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-[var(--ksl-text-subtle)]">
+                      Select who shares this bill
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSplitUserIds(participants.map((p) => p.user_id))}
+                    className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSplitUserIds([])}
+                    className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {participants.map((person) => {
+                  const checked = splitUserIds.includes(person.user_id);
+                  const sharePaise = equalPreview?.shareMap?.[person.user_id];
+                  const isMe = person.user_id === currentUserId;
+
+                  return (
+                    <button
+                      key={person.user_id}
+                      type="button"
+                      onClick={() => handleToggleSplitUser(person.user_id)}
+                      className={`min-h-[52px] px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                        checked
+                          ? 'bg-[var(--ksl-saffron-soft)]/55 border-[var(--ksl-saffron)]'
+                          : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] opacity-85'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                            checked
+                              ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white'
+                              : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-transparent'
+                          }`}
+                          aria-hidden="true"
+                        >
+                          <Check className="w-4 h-4" />
+                        </span>
+                        <span className="font-semibold text-sm text-[var(--ksl-text)] truncate">
+                          {person.display_name}
+                          {isMe ? ' (You)' : ''}
+                        </span>
+                      </span>
+
+                      {checked && sharePaise !== undefined ? (
+                        <span className="text-xs font-extrabold text-[var(--ksl-saffron-text)] shrink-0 ksl-num">
+                          {formatPaise(sharePaise)}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {/* MODE 2: EXACT AMOUNTS (CUSTOM) */}
+          {splitType === 'custom' ? (
+            <div className="space-y-2.5 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-[var(--ksl-text)]">
+                    Enter exact ₹ per person
+                  </span>
+                  {parsedTotal.paise !== null ? (
+                    <Badge
+                      variant={
+                        customAnalysis.remainingPaise === 0 &&
+                        customAnalysis.invalidIds.size === 0
+                          ? 'teal'
+                          : customAnalysis.remainingPaise !== null &&
+                              customAnalysis.remainingPaise < 0
+                            ? 'danger'
+                            : 'warn'
+                      }
+                      icon={
+                        customAnalysis.remainingPaise === 0 &&
+                        customAnalysis.invalidIds.size === 0
+                          ? CheckCircle2
+                          : null
+                      }
+                      className="ksl-num"
+                    >
+                      <span aria-live="polite">
+                        {customAnalysis.remainingPaise === 0 &&
+                        customAnalysis.invalidIds.size === 0
+                          ? 'Matches total'
+                          : customAnalysis.remainingPaise !== null &&
+                              customAnalysis.remainingPaise < 0
+                            ? `Over by ${formatPaise(-customAnalysis.remainingPaise)}`
+                            : `Remaining: ${formatPaise(
+                                customAnalysis.remainingPaise !== null
+                                  ? customAnalysis.remainingPaise
+                                  : parsedTotal.paise
+                              )}`}
+                      </span>
+                    </Badge>
+                  ) : null}
+                </div>
+
+                {parsedTotal.paise !== null ? (
+                  <button
+                    type="button"
+                    onClick={handleFillCustomEvenly}
+                    className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                  >
+                    Fill evenly
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="space-y-2">
+                {participants.map((person) => {
+                  const isMe = person.user_id === currentUserId;
+                  const val = customTexts[person.user_id] ?? '';
+                  const canFill =
+                    parsedTotal.paise !== null &&
+                    customAnalysis.remainingPaise !== null &&
+                    customAnalysis.remainingPaise > 0;
+
+                  return (
+                    <div
+                      key={person.user_id}
+                      className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Avatar
+                          src={person.avatar_url}
+                          name={person.display_name}
+                          sizeClass="w-9 h-9 text-xs"
+                        />
+                        <span className="font-bold text-sm text-[var(--ksl-text)] truncate">
+                          {person.display_name}
+                          {isMe ? ' (You)' : ''}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <div className="relative w-32">
+                          <span
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-muted)]"
+                            aria-hidden="true"
+                          >
+                            ₹
+                          </span>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            aria-label={`Exact share for ${person.display_name}`}
+                            value={val}
+                            onChange={(e) =>
+                              setCustomTexts((prev) => ({
+                                ...prev,
+                                [person.user_id]: e.target.value,
+                              }))
+                            }
+                            onFocus={scrollInputIntoView}
+                            placeholder="0"
+                            className={`${CONTROL_INPUT_CLASSES} pl-7 pr-2.5 font-bold ksl-num`}
+                          />
+                        </div>
+
+                        {canFill ? (
+                          <button
+                            type="button"
+                            onClick={() => handleFillRemainingCustom(person.user_id)}
+                            className={getButtonClasses({
+                              variant: 'secondary',
+                              size: 'sm',
+                              className: 'text-[var(--ksl-saffron-text)] whitespace-nowrap',
+                            })}
+                          >
+                            Fill rest
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {/* MODE 3: PERCENTAGE */}
+          {splitType === 'percentage' ? (
+            <div className="space-y-2.5 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-[var(--ksl-text)]">
+                    Enter % per person (up to 2 decimals)
+                  </span>
+                  <Badge
+                    variant={
+                      percentAnalysis.remainingBps === 0 &&
+                      percentAnalysis.invalidIds.size === 0
+                        ? 'teal'
+                        : percentAnalysis.remainingBps < 0
+                          ? 'danger'
+                          : 'warn'
+                    }
+                    icon={
+                      percentAnalysis.remainingBps === 0 &&
+                      percentAnalysis.invalidIds.size === 0
+                        ? CheckCircle2
+                        : null
+                    }
+                    className="ksl-num"
+                  >
+                    <span aria-live="polite">
+                      {percentAnalysis.remainingBps === 0 &&
+                      percentAnalysis.invalidIds.size === 0
+                        ? 'Total: 100%'
+                        : percentAnalysis.remainingBps < 0
+                          ? `Over by ${
+                              percentAnalysis.remainingBps < -10000
+                                ? `${(Math.abs(percentAnalysis.remainingBps) / 100).toFixed(2)}%`
+                                : `${bpsToPercentString(-percentAnalysis.remainingBps)}%`
+                            }`
+                          : `Remaining: ${bpsToPercentString(percentAnalysis.remainingBps)}%`}
+                    </span>
+                  </Badge>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleFillPercentEvenly}
+                  className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                >
+                  Split 100% evenly
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {participants.map((person) => {
+                  const isMe = person.user_id === currentUserId;
+                  const val = percentTexts[person.user_id] ?? '';
+                  const computedPaise = percentAnalysis.previewMap?.[person.user_id];
+
+                  return (
+                    <div
+                      key={person.user_id}
+                      className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Avatar
+                          src={person.avatar_url}
+                          name={person.display_name}
+                          sizeClass="w-9 h-9 text-xs"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-bold text-sm text-[var(--ksl-text)] truncate">
+                            {person.display_name}
+                            {isMe ? ' (You)' : ''}
+                          </p>
+                          {computedPaise !== undefined ? (
+                            <p className="text-xs font-bold text-[var(--ksl-teal-text)] ksl-num">
+                              Share: {formatPaise(computedPaise)}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="relative w-32">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            aria-label={`Percentage for ${person.display_name}`}
+                            value={val}
+                            onChange={(e) =>
+                              setPercentTexts((prev) => ({
+                                ...prev,
+                                [person.user_id]: e.target.value,
+                              }))
+                            }
+                            onFocus={scrollInputIntoView}
+                            placeholder="0"
+                            className={`${CONTROL_INPUT_CLASSES} pr-8 font-bold ksl-num`}
+                          />
+                          <Percent
+                            className="w-4 h-4 text-[var(--ksl-text-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {/* MODE 4: BY ITEM */}
+          {splitType === 'by_item' ? (
+            <div className="space-y-3 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-[var(--ksl-text)] ksl-num">
+                    Items ({itemRows.length})
+                  </span>
+                  {parsedTotal.paise !== null ? (
+                    <Badge
+                      variant={
+                        itemAnalysis.remainingPaise === 0 && !itemAnalysis.hasInvalid
+                          ? 'teal'
+                          : itemAnalysis.remainingPaise !== null &&
+                              itemAnalysis.remainingPaise < 0
+                            ? 'danger'
+                            : 'warn'
+                      }
+                      icon={
+                        itemAnalysis.remainingPaise === 0 && !itemAnalysis.hasInvalid
+                          ? CheckCircle2
+                          : null
+                      }
+                      className="ksl-num"
+                    >
+                      <span aria-live="polite">
+                        {itemAnalysis.remainingPaise === 0 && !itemAnalysis.hasInvalid
+                          ? 'Items match total'
+                          : itemAnalysis.remainingPaise !== null &&
+                              itemAnalysis.remainingPaise < 0
+                            ? `Over by ${formatPaise(-itemAnalysis.remainingPaise)}`
+                            : `Remaining: ${formatPaise(
+                                itemAnalysis.remainingPaise !== null
+                                  ? itemAnalysis.remainingPaise
+                                  : parsedTotal.paise
+                              )}`}
+                      </span>
+                    </Badge>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleAddItemRow(false)}
+                    className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                  >
+                    <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Add item</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAddItemRow(true)}
+                    className={getButtonClasses({ variant: 'soft', size: 'sm' })}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>+ Extras (tax/tip)</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {itemRows.map((row, idx) => (
+                  <div
+                    key={row.key}
+                    className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-3.5 space-y-3"
+                  >
+                    <div className="flex items-start gap-2">
+                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2 min-w-0">
+                        <input
+                          type="text"
+                          maxLength={80}
+                          aria-label={`Item ${idx + 1} name`}
+                          value={row.name}
+                          onChange={(e) =>
+                            handleUpdateItemRow(row.key, { name: e.target.value })
+                          }
+                          onFocus={scrollInputIntoView}
+                          placeholder="Item (e.g. Dosa, Tax)"
+                          className={`sm:col-span-2 ${CONTROL_INPUT_CLASSES}`}
+                        />
+
+                        <div className="relative">
+                          <span
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-muted)]"
+                            aria-hidden="true"
+                          >
+                            ₹
+                          </span>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            aria-label={`Item ${idx + 1} amount`}
+                            value={row.amountText}
+                            onChange={(e) =>
+                              handleUpdateItemRow(row.key, { amountText: e.target.value })
+                            }
+                            onFocus={scrollInputIntoView}
+                            placeholder="0"
+                            className={`${CONTROL_INPUT_CLASSES} pl-7 pr-2.5 font-bold ksl-num`}
+                          />
+                        </div>
+                      </div>
+
+                      {itemRows.length > 1 ? (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveItemRow(row.key)}
+                          aria-label={`Remove item ${idx + 1}`}
+                          className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--ksl-danger-border)] bg-[var(--ksl-danger-soft)] hover:opacity-90 text-[var(--ksl-danger-text)] flex items-center justify-center shrink-0 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      ) : null}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)] inline-flex items-center gap-1 ksl-num">
+                          <Users className="w-3 h-3" aria-hidden="true" />
+                          <span>Shared by ({row.assignedUserIds.length})</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleUpdateItemRow(row.key, {
+                              assignedUserIds: participants.map((p) => p.user_id),
+                            })
+                          }
+                          className="min-h-[44px] px-2.5 text-xs font-bold text-[var(--ksl-saffron-text)] hover:underline cursor-pointer"
+                        >
+                          Select all
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        {participants.map((person) => {
+                          const selected = row.assignedUserIds.includes(person.user_id);
+                          return (
+                            <button
+                              key={person.user_id}
+                              type="button"
+                              onClick={() => handleToggleItemAssignee(row.key, person.user_id)}
+                              className={`min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                                selected
+                                  ? 'bg-[var(--ksl-saffron-soft)]/70 border-[var(--ksl-saffron)] text-[var(--ksl-text)]'
+                                  : 'bg-[var(--ksl-surface-subtle)] border-[var(--ksl-border)] text-[var(--ksl-text-muted)]'
+                              }`}
+                            >
+                              <Check
+                                className={`w-3.5 h-3.5 shrink-0 ${
+                                  selected ? 'text-[var(--ksl-saffron-text)]' : 'opacity-25'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span className="truncate max-w-[140px]">
+                                {person.display_name}
+                                {person.user_id === currentUserId ? ' (You)' : ''}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {itemAnalysis.previewShares ? (
+                <div className="rounded-2xl bg-[var(--ksl-teal-soft)] border border-[var(--ksl-border)] p-3.5 space-y-1.5">
+                  <p className="text-xs font-extrabold text-[var(--ksl-teal-text)] inline-flex items-center gap-1.5">
+                    <Receipt className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Per-person total from items</span>
+                  </p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[var(--ksl-text)] ksl-num">
+                    {itemAnalysis.previewShares.map((s) => {
+                      const person = participants.find((p) => p.user_id === s.user_id);
+                      return (
+                        <span key={s.user_id}>
+                          {person?.display_name || 'Member'}: {formatPaise(s.share_paise)}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </form>
-    </div>
+    </SheetModal>
   );
 }

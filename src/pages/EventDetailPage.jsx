@@ -371,7 +371,7 @@ export default function EventDetailPage() {
     try {
       const { data: ev, error: evErr } = await supabase
         .from('events')
-        .select('id, name, event_date, created_by, status, created_at')
+        .select('id, name, event_date, created_by, status, kind, created_at')
         .eq('id', eventId)
         .maybeSingle();
 
@@ -595,6 +595,7 @@ export default function EventDetailPage() {
   );
 
   const isCreator = Boolean(event && user?.id && event.created_by === user.id);
+  const isDailyMiniEvent = event?.kind === 'daily';
   const isOpen = event?.status === 'open';
 
   const closeBlockersCount = openDisputes.length + pendingSettlements.length;
@@ -820,12 +821,15 @@ export default function EventDetailPage() {
     <section className="space-y-5">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link to="/expenses" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
+        <Link
+          to={isDailyMiniEvent ? '/daily' : '/expenses'}
+          className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+        >
           <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>All Expenses</span>
+          <span>{isDailyMiniEvent ? 'Back to Daily' : 'All Expenses'}</span>
         </Link>
 
-        {isCreator ? (
+        {isCreator && !isDailyMiniEvent ? (
           <div className="flex flex-wrap items-center gap-2">
             {!renaming ? (
               <button
@@ -1873,15 +1877,20 @@ export default function EventDetailPage() {
                   currentUserId: user?.id,
                   nameMap: allKnownNameMap,
                 });
+                const isDailyAct =
+                  isDailyMiniEvent || act.details?.event_kind === 'daily';
 
                 return (
                   <div
                     key={act.id}
                     className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0 shadow-ksl-sm"
                   >
-                    <p className="text-sm font-semibold text-[var(--ksl-text)] break-words min-w-0">
-                      {summary}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      {isDailyAct ? <Badge variant="teal">Daily</Badge> : null}
+                      <p className="text-sm font-semibold text-[var(--ksl-text)] break-words min-w-0">
+                        {summary}
+                      </p>
+                    </div>
 
                     <button
                       type="button"

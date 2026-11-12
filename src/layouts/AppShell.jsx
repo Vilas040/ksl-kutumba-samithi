@@ -113,7 +113,7 @@ export default function AppShell() {
               {
                 to: '/daily',
                 label: 'Daily expense',
-                subtitle: 'Quick daily snacks & hangout tracking (soon)',
+                subtitle: 'Quick everyday tea, meals & bills',
                 icon: Receipt,
               },
               {

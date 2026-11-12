@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { HandCoins, Loader2, Receipt } from 'lucide-react';
+import { HandCoins, Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { needsCircleChoice } from './lib/circleHelpers';
 import AppShell from './layouts/AppShell';
@@ -9,6 +9,7 @@ import AccessRemovedPage from './pages/AccessRemovedPage';
 import AccountLoadErrorPage from './pages/AccountLoadErrorPage';
 import AdminPage from './pages/AdminPage';
 import ChatPage from './pages/ChatPage';
+import DailyPage from './pages/DailyPage';
 import EventDetailPage from './pages/EventDetailPage';
 import EventsPage from './pages/EventsPage';
 import FriendOfPage from './pages/FriendOfPage';
@@ -124,18 +125,7 @@ function AppRoutes() {
           <Route path="/events/new" element={<Navigate to="/expenses/new" replace />} />
           <Route path="/events/:id" element={<RedirectEventDetail />} />
           <Route path="/organise" element={<OrganiseEventPage />} />
-          <Route
-            path="/daily"
-            element={
-              <ComingSoonPage
-                title="Daily expense"
-                description="Coming soon — a quick spot for logging everyday chai, auto fares, and small daily group expenses."
-                milestoneLabel="Coming soon"
-                icon={Receipt}
-                illustration="daily"
-              />
-            }
-          />
+          <Route path="/daily" element={<DailyPage />} />
           <Route
             path="/saala"
             element={

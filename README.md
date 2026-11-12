@@ -515,6 +515,37 @@ Confirm these permissions across participants, non-participants, and visitors:
 
 ---
 
+## 16. Milestone 11 Setup: Daily Expense (`/daily`, IST Timeline & Mini-Events)
+
+### 16.1 Run the Daily Expense SQL migration
+
+1. Make sure Milestones 6–10 migrations (`007` through `012`) have already been run in **Supabase Dashboard -> SQL Editor**.
+2. Open **Supabase Dashboard** -> **SQL Editor** -> **New query**.
+3. Open `supabase/migrations/013_daily_expense.sql`, copy the entire file, and paste it into the SQL Editor.
+4. Click **Run**.
+   - Adds `events.kind` (`'occasion' | 'daily'`, defaulting existing rows to `'occasion'`) and filters `get_my_events()` to `kind = 'occasion'` so daily entries never appear under `/expenses`.
+   - Adds `expenses.category`, `expenses.spent_at`, and optional `expenses.note`.
+   - Adds `create_daily_expense(...)` and `update_daily_expense(...)`, creating/updating hidden `'daily'` mini-events (max 15 participants, `spent_at` at most 1 day in the future) in one transaction and delegating straight to existing `create_expense` / `update_expense` server logic.
+   - Enforces max **50 daily entries per user per IST calendar day** via trigger and tags daily mini-event logs with `event_kind: 'daily'`.
+   - Adds `get_daily_timeline(day)`, `get_daily_summary(day)`, and `get_daily_recent_people()` computing day boundaries strictly in `Asia/Kolkata` (`IST`).
+
+### 16.2 Customizing quick templates (optional)
+
+1. Open `src/lib/dailyTemplates.js`.
+2. Add, reorder, or rename templates (`key`, `label`, `icon`) as needed — no database migration is required for new lowercase slug keys (e.g. `coffee`).
+
+### 16.3 Milestone 11 Role & Privacy Checklist
+
+| Account / Role | See entry on `/daily`? | Visible on `/expenses`? | Settle / UPI / Raise Concern | Edit / Delete Entry |
+| --- | --- | --- | --- | --- |
+| **Entry Creator (Member/Admin)** | Yes (for that IST day) | **No** (hidden from `/expenses`) | Yes (`SettleUpSheet` & `DisputeSheet`), plus resolve disputes | Yes (no Close/Reopen buttons) |
+| **Involved Member (in `"With"`)** | Yes (exact share & payers shown) | **No** | Yes (`Settle / Pay`, confirm/reject, flag concern) | No (creator only) |
+| **Non-involved Member** | **No** (excluded by participant RLS) | **No** | No access | No |
+| **Admin (NOT in `"With"`)** | **No** (**NO admin override**) | **No** | No access | No |
+| **Visitor / Blocked / Logged-out** | **No** (`Members only` / zero rows) | No | No | No |
+
+---
+
 ## Tech Stack
 
 - React + Vite (JavaScript)

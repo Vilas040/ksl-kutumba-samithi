@@ -25,7 +25,7 @@ export default function SheetModal({
       <div
         className={`w-full ${maxWidthClass} min-h-dvh max-h-dvh sm:min-h-0 sm:max-h-[88dvh] bg-[var(--ksl-surface)] sm:rounded-3xl border-0 sm:border border-[var(--ksl-border)] shadow-ksl-sheet flex flex-col overflow-hidden`}
       >
-        <div className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-3 safe-top safe-x">
+        <div className="shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2
               id={titleId}
@@ -56,12 +56,12 @@ export default function SheetModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4 safe-x">
+        <div className="flex-1 overflow-y-auto pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] py-4 space-y-4">
           {children}
         </div>
 
         {footer ? (
-          <div className="shrink-0 px-4 sm:px-6 py-3.5 border-t border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)]/70 safe-bottom safe-x">
+          <div className="shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)]/70">
             {footer}
           </div>
         ) : null}

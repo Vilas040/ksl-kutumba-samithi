@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { getButtonClasses } from './ui/Button';
 
 export default function ConfirmDialog({
   open,
@@ -27,19 +28,19 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-black/50 sm:p-4"
+      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-black/55 backdrop-blur-[2px] sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full sm:max-w-md min-h-dvh sm:min-h-0 bg-[#FFFBF5] sm:bg-white sm:rounded-3xl border-0 sm:border border-[#EADFD2] shadow-xl flex flex-col justify-between p-5 sm:p-6 safe-top safe-bottom safe-x">
+      <div className="w-full sm:max-w-md min-h-dvh sm:min-h-0 bg-[var(--ksl-surface)] sm:rounded-3xl border-0 sm:border border-[var(--ksl-border)] shadow-ksl-sheet flex flex-col justify-between p-5 sm:p-6 safe-top safe-bottom safe-x">
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div
               className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center ${
                 destructive
-                  ? 'bg-[#FEF2F2] text-[#DC2626]'
-                  : 'bg-[#FFF2DF] text-[#B45309]'
+                  ? 'bg-[var(--ksl-danger-soft)] text-[var(--ksl-danger-text)]'
+                  : 'bg-[var(--ksl-warn-soft)] text-[var(--ksl-warn-text)]'
               }`}
               aria-hidden="true"
             >
@@ -51,7 +52,7 @@ export default function ConfirmDialog({
               onClick={onCancel}
               disabled={busy}
               aria-label="Close dialog"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#5C4B3E] hover:bg-[#F7EFE4] transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] hover:text-[var(--ksl-text)] transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -60,22 +61,22 @@ export default function ConfirmDialog({
           <div className="space-y-2 min-w-0">
             <h2
               id="confirm-dialog-title"
-              className="text-xl font-extrabold text-[#231B15] break-words"
+              className="text-xl font-extrabold text-[var(--ksl-text)] break-words"
             >
               {title}
             </h2>
-            <p className="text-sm sm:text-base text-[#5C4B3E] leading-relaxed break-words">
+            <p className="text-sm sm:text-base text-[var(--ksl-text-muted)] leading-relaxed break-words">
               {message}
             </p>
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+        <div className="pt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-[#231B15] font-semibold text-sm sm:text-base transition-colors cursor-pointer"
+            className={getButtonClasses({ variant: 'secondary' })}
           >
             {cancelLabel}
           </button>
@@ -84,11 +85,9 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={`min-h-[44px] px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base text-white disabled:opacity-60 transition-colors cursor-pointer ${
-              destructive
-                ? 'bg-[#DC2626] hover:bg-[#B91C1C]'
-                : 'bg-[#E86A33] hover:bg-[#D55924]'
-            }`}
+            className={getButtonClasses({
+              variant: destructive ? 'danger' : 'primary',
+            })}
           >
             {busy ? 'Working...' : confirmLabel}
           </button>
@@ -97,4 +96,3 @@ export default function ConfirmDialog({
     </div>
   );
 }
-

@@ -1,5 +1,22 @@
 import { useState } from 'react';
 
+const FALLBACK_GRADIENTS = [
+  'from-[#C24914] to-[#9E370D]',
+  'from-[#185E4C] to-[#114638]',
+  'from-[#8C4505] to-[#6E3503]',
+  'from-[#23488C] to-[#1A376D]',
+  'from-[#9A3412] to-[#7C2D12]',
+];
+
+function pickGradient(name) {
+  const s = (name || 'K').trim();
+  let sum = 0;
+  for (let i = 0; i < s.length; i++) {
+    sum = (sum + s.charCodeAt(i)) % FALLBACK_GRADIENTS.length;
+  }
+  return FALLBACK_GRADIENTS[sum];
+}
+
 export default function Avatar({
   src,
   name,
@@ -17,14 +34,16 @@ export default function Avatar({
         alt={name ? `${name}'s avatar` : 'User avatar'}
         loading="lazy"
         onError={() => setImgError(true)}
-        className={`${sizeClass} ${roundedClass} shrink-0 aspect-square object-cover bg-[#F7EFE4] border border-[#EADFD2]`}
+        className={`${sizeClass} ${roundedClass} shrink-0 aspect-square object-cover bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)]`}
       />
     );
   }
 
   return (
     <div
-      className={`${sizeClass} ${roundedClass} shrink-0 aspect-square bg-gradient-to-br from-[#E86A33] to-[#D97706] text-white font-extrabold flex items-center justify-center shadow-xs select-none`}
+      className={`${sizeClass} ${roundedClass} shrink-0 aspect-square bg-gradient-to-br ${pickGradient(
+        name
+      )} text-white font-extrabold flex items-center justify-center shadow-ksl-sm ring-1 ring-black/10 select-none`}
       aria-hidden="true"
     >
       {initial}

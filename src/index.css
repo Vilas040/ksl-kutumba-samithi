@@ -1,17 +1,108 @@
 @import "tailwindcss";
+@config "../tailwind.config.js";
+
+:root {
+  color-scheme: light dark;
+  --ksl-bg: #fdf8f2;
+  --ksl-surface: #ffffff;
+  --ksl-surface-subtle: #f5ede3;
+  --ksl-surface-hover: #efe3d5;
+  --ksl-text: #211913;
+  --ksl-text-muted: #5e4c3e;
+  --ksl-text-subtle: #6b5748;
+  --ksl-border: #e3d4c3;
+  --ksl-border-strong: #c5b09a;
+
+  --ksl-saffron: #c24914;
+  --ksl-saffron-hover: #a83d0f;
+  --ksl-saffron-text: #a83a0b;
+  --ksl-saffron-soft: #fcebe0;
+  --ksl-saffron-glow: rgba(194, 73, 20, 0.16);
+
+  --ksl-teal: #185e4c;
+  --ksl-teal-hover: #124b3c;
+  --ksl-teal-text: #155847;
+  --ksl-teal-soft: #e1f3ec;
+
+  --ksl-warn-text: #8a4505;
+  --ksl-warn-soft: #fdf0dc;
+
+  --ksl-danger: #b91c1c;
+  --ksl-danger-hover: #991b1b;
+  --ksl-danger-text: #b41a1a;
+  --ksl-danger-soft: #feecec;
+  --ksl-danger-border: #f5bcbc;
+
+  --ksl-info-text: #1e4794;
+  --ksl-info-soft: #e8f0fe;
+
+  --ksl-hero-from: #fffdfb;
+  --ksl-hero-via: #fceee1;
+  --ksl-hero-to: #f7dfc9;
+
+  --ksl-shadow-sm: 0 1px 2px rgba(33, 25, 19, 0.06), 0 1px 3px rgba(33, 25, 19, 0.04);
+  --ksl-shadow-md: 0 8px 24px -6px rgba(33, 25, 19, 0.1), 0 2px 6px rgba(33, 25, 19, 0.05);
+  --ksl-shadow-sheet: 0 20px 50px -12px rgba(20, 16, 13, 0.28);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ksl-bg: #14100d;
+    --ksl-surface: #1e1814;
+    --ksl-surface-subtle: #28201b;
+    --ksl-surface-hover: #322821;
+    --ksl-text: #f6efe7;
+    --ksl-text-muted: #c9b8a8;
+    --ksl-text-subtle: #b4a292;
+    --ksl-border: #3e3229;
+    --ksl-border-strong: #5c4b3e;
+
+    --ksl-saffron: #c24914;
+    --ksl-saffron-hover: #a83d0f;
+    --ksl-saffron-text: #f7a178;
+    --ksl-saffron-soft: #392014;
+    --ksl-saffron-glow: rgba(247, 161, 120, 0.16);
+
+    --ksl-teal: #185e4c;
+    --ksl-teal-hover: #1e745e;
+    --ksl-teal-text: #6ad0b4;
+    --ksl-teal-soft: #132e27;
+
+    --ksl-warn-text: #f6ba6f;
+    --ksl-warn-soft: #362512;
+
+    --ksl-danger: #b91c1c;
+    --ksl-danger-hover: #dc2626;
+    --ksl-danger-text: #fca5a5;
+    --ksl-danger-soft: #361717;
+    --ksl-danger-border: #692828;
+
+    --ksl-info-text: #93b8fa;
+    --ksl-info-soft: #17253f;
+
+    --ksl-hero-from: #221a15;
+    --ksl-hero-via: #2b1f18;
+    --ksl-hero-to: #362319;
+
+    --ksl-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+    --ksl-shadow-md: 0 10px 26px -6px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+    --ksl-shadow-sheet: 0 24px 60px -12px rgba(0, 0, 0, 0.68);
+  }
+}
 
 @layer base {
   html {
     font-family:
+      "Plus Jakarta Sans",
+      "Noto Sans Kannada",
       ui-sans-serif,
       system-ui,
       -apple-system,
       "Segoe UI",
       Roboto,
-      "Noto Sans Kannada",
       sans-serif;
-    background-color: #fffbf5;
-    color: #231b15;
+    background-color: var(--ksl-bg);
+    color: var(--ksl-text);
     -webkit-text-size-adjust: 100%;
     overflow-x: clip;
   }
@@ -19,6 +110,8 @@
   body {
     margin: 0;
     min-height: 100dvh;
+    background-color: var(--ksl-bg);
+    color: var(--ksl-text);
     overflow-x: clip;
   }
 
@@ -33,6 +126,65 @@
   textarea,
   select {
     font-size: 1rem;
+  }
+
+  ::selection {
+    background-color: var(--ksl-saffron-soft);
+    color: var(--ksl-saffron-text);
+  }
+}
+
+.ksl-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.ksl-hero-surface {
+  background: linear-gradient(135deg, var(--ksl-hero-from) 0%, var(--ksl-hero-via) 55%, var(--ksl-hero-to) 100%);
+}
+
+@keyframes ksl-heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.24);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.ksl-heart-pop {
+  animation: ksl-heart-pop 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ksl-shimmer {
+  0% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0.55;
+  }
+}
+
+.ksl-skeleton {
+  background-color: var(--ksl-surface-subtle);
+  animation: ksl-shimmer 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ksl-heart-pop,
+  .ksl-skeleton {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -75,4 +227,3 @@ body:has(input:focus, textarea:focus, select:focus) .mobile-main-pad {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
-

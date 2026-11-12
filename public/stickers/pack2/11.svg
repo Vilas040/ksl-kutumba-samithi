@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 148" width="148" height="148">
+  <circle cx="74" cy="70" r="64" fill="#E0F2FE" stroke="#0369A1" stroke-width="5"/>
+  <rect x="44" y="48" width="60" height="44" rx="10" fill="#38BDF8" stroke="#231B15" stroke-width="4"/><path d="M62 48V38h24v10" fill="none" stroke="#231B15" stroke-width="4" stroke-linejoin="round"/><line x1="60" y1="54" x2="60" y2="86" stroke="#231B15" stroke-width="3"/><line x1="88" y1="54" x2="88" y2="86" stroke="#231B15" stroke-width="3"/>
+  <rect x="16" y="108" width="116" height="28" rx="14" fill="#231B15"/>
+  <text x="74" y="127" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="900" fill="#FFFBF5" letter-spacing="0.5">TRIP PLAN?</text>
+</svg>

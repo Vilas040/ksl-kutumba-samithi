@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 148" width="148" height="148">
+  <circle cx="74" cy="70" r="64" fill="#FCE7F3" stroke="#BE185D" stroke-width="5"/>
+  <circle cx="74" cy="64" r="32" fill="#FDBA74" stroke="#231B15" stroke-width="4"/><circle cx="62" cy="56" r="6" fill="#FFF" stroke="#231B15" stroke-width="3"/><circle cx="86" cy="56" r="6" fill="#FFF" stroke="#231B15" stroke-width="3"/><circle cx="62" cy="56" r="2.5" fill="#231B15"/><circle cx="86" cy="56" r="2.5" fill="#231B15"/><ellipse cx="74" cy="78" rx="8" ry="10" fill="#7F1D1D" stroke="#231B15" stroke-width="3"/>
+  <rect x="16" y="108" width="116" height="28" rx="14" fill="#231B15"/>
+  <text x="74" y="127" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="900" fill="#FFFBF5" letter-spacing="0.5">WHAT?!</text>
+</svg>

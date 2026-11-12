@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Check,
   Copy,
   Loader2,
   Lock,
+  MessageCircle,
   Phone,
   Shield,
   Wallet,
@@ -18,6 +19,7 @@ import { supabase } from '../lib/supabase';
 
 export default function MemberDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
 
   const [member, setMember] = useState(null);
@@ -25,6 +27,7 @@ export default function MemberDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [startingChat, setStartingChat] = useState(false);
 
   const loadMemberDetail = useCallback(async () => {
     if (!supabase || !id) return;
@@ -85,6 +88,26 @@ export default function MemberDetailPage() {
       setTimeout(() => setCopiedUpi(false), 2000);
     } catch {
       // Clipboard fallback not critical
+    }
+  }
+
+  async function handleStartDirectChat() {
+    if (!supabase || !member?.id || startingChat) return;
+    setStartingChat(true);
+    try {
+      const { data: convId, error: rpcErr } = await supabase.rpc(
+        'get_or_create_direct',
+        { p_other_user: member.id }
+      );
+      if (rpcErr || !convId) {
+        setError('Could not start a 1:1 chat right now.');
+        return;
+      }
+      navigate(`/chat/${convId}`);
+    } catch {
+      setError('Could not start a 1:1 chat right now.');
+    } finally {
+      setStartingChat(false);
     }
   }
 
@@ -151,16 +174,39 @@ export default function MemberDetailPage() {
                 ) : null}
               </div>
 
-              <span
-                className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${
-                  member.role === 'admin'
-                    ? 'bg-[#DCF2E6] text-[#2D6A4F]'
-                    : 'bg-[#FDE8DC] text-[#C94F1D]'
-                }`}
-              >
-                <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{formatRoleLabel(member.role)}</span>
-              </span>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span
+                  className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${
+                    member.role === 'admin'
+                      ? 'bg-[#DCF2E6] text-[#2D6A4F]'
+                      : 'bg-[#FDE8DC] text-[#C94F1D]'
+                  }`}
+                >
+                  <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{formatRoleLabel(member.role)}</span>
+                </span>
+
+                {member.id !== user?.id ? (
+                  <button
+                    type="button"
+                    disabled={startingChat}
+                    onClick={handleStartDirectChat}
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                  >
+                    {startingChat ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                        <span>Opening chat...</span>
+                      </>
+                    ) : (
+                      <>
+                        <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Message</span>
+                      </>
+                    )}
+                  </button>
+                ) : null}
+              </div>
             </div>
           </div>
 

@@ -342,6 +342,148 @@ Confirm all 6 rows below pass:
 
 ---
 
+## 12. Milestone 6 Setup: Expenses (Trips, Equal Split & Who Owes Whom)
+
+### 12.1 Run the expenses SQL migrations
+
+1. Open your **Supabase Dashboard** -> **SQL Editor** -> **New query**.
+2. If setting up fresh, run `supabase/migrations/007_events_expenses.sql`.
+3. If you already ran the earlier `007_events_expenses.sql`, run `supabase/migrations/008_fix_expense_triggers.sql` (fixes error `42703` by splitting the deferred totals `CONSTRAINT TRIGGER` functions per table cleanly without touching existing tables or policies).
+   - Creates/maintains `events`, `event_participants`, `expenses`, `expense_payers`, and `expense_splits` with strict RLS on every table.
+   - Money is stored strictly as integer `paise` (`bigint`, up to `100,000,000` paise = ₹10,00,000 per bill), with `DEFERRABLE INITIALLY DEFERRED` constraint triggers verifying payer sums and split sums match `amount_paise` at commit time.
+   - Direct `INSERT`/`UPDATE`/`DELETE` on `expenses`, `expense_payers`, and `expense_splits` are blocked — all expense writes run inside single-transaction `SECURITY DEFINER` RPCs (`create_expense`, `update_expense`, `delete_expense`).
+   - Only active (`member` or `admin`, not blocked) **participants** of a trip/event can read its bills or balances (`admin` has no override on trips they don't belong to).
+
+### 12.2 Verify automated money unit tests & production build
+
+1. In the `c:\KSL` terminal, run the Vitest suite for `src/lib/money.js` (zero-float rupee parsing, `en-IN` formatting, deterministic equal splits, and `BigInt` "who owes whom" breakdown):
+   ```bash
+   npm run test
+   ```
+2. Build the production bundle:
+   ```bash
+   npm run build
+   ```
+
+### 12.3 Milestone 6 Role Verification Matrix
+
+Confirm all 4 roles behave as expected:
+
+| Account | See `/expenses` | Read trip `/expenses/:id` | Add / edit / delete bills | Rename / Close / People |
+| --- | --- | --- | --- | --- |
+| **Trip creator (Member)** | Yes (trips joined) | Yes | Add & edit/delete own (while Open) | Yes (cannot remove anyone in a bill) |
+| **Another participant (Member)** | Yes (trips joined) | Yes | Add & edit/delete own only (not others') | No (read-only header & roster) |
+| **Non-participant Member / Admin** | Lists only their own trips | No ("Event not found or not part of this event") | No | No |
+| **Visitor** | No ("Members only" screen) | No ("Members only" screen) | No | No |
+
+---
+
+## 13. Milestone 7 Setup: Advanced Splits, Settle-Up, UPI/QR, Activity Log & Disputes
+
+### 13.1 Run the Milestone 7 SQL migration
+
+1. Make sure Milestone 6 migrations (`007_events_expenses.sql` and `008_fix_expense_triggers.sql`) have already been run in **Supabase Dashboard -> SQL Editor**.
+2. Open **Supabase Dashboard** -> **SQL Editor** -> **New query**.
+3. Open `supabase/migrations/009_advanced_splits_settle_disputes.sql`, copy the entire file, and paste it into the SQL Editor.
+4. Click **Run**.
+   - Adds `split_type` (`equal`, `custom`, `percentage`, `by_item`) and `split_input` to `expenses`, plus `expense_items`, `settlements`, `expense_disputes`, and append-only `event_activity` with strict participant-only RLS on every table.
+   - Replaces `create_expense` / `update_expense` so **all split math runs server-side in integer `bigint` paise** (largest-remainder method for percentages with ties broken ascending by `user_id`, and equal per-item splits summed for itemized bills).
+   - Adds settlement RPCs (`mark_settlement_paid`, `confirm_settlement`, `reject_settlement`, `cancel_settlement`) so **only `confirmed` settlements** update `get_event_balances` and `get_my_events`.
+   - Adds dispute RPCs (`raise_dispute`, `resolve_dispute`) and blocks closing a trip while any open dispute or pending settlement exists.
+
+### 13.2 Verify Vitest unit tests & production build
+
+1. Run the full integer money & UPI link test suite (`21` tests in `src/lib/money.test.js` and `src/lib/upi.test.js`):
+   ```bash
+   npm run test
+   ```
+2. Build the production bundle:
+   ```bash
+   npm run build
+   ```
+
+### 13.3 Milestone 7 Role Verification Matrix
+
+Confirm these permissions across participants, non-participants, and visitors:
+
+| Action | Trip creator | Expense creator | Receiver (Creditor) | Other participant | Non-participant / Visitor |
+| --- | --- | --- | --- | --- | --- |
+| **Add / use all 4 splits (`Equal`, `Exact`, `%`, `By item`)** | Yes | Yes | Yes | Yes | No |
+| **Edit / Delete an expense** | Own expenses only | Own expenses only | No (unless creator of expense) | No | No |
+| **Mark payment (`I've paid`) & Cancel while pending** | Yes (as payer) | Yes (as payer) | Yes (as payer) | Yes (as payer) | No |
+| **Confirm received / Not received (Reject)** | Receiver only | Receiver only | Yes | Receiver only | No |
+| **Raise a concern / dispute** | Yes | Yes | Yes | Yes | No |
+| **Resolve open dispute** | Yes | Expense disputes they created | No | No | No |
+| **Close trip (blocked if open dispute or pending payment)** | Yes (once clear) | No | No | No | No |
+| **Read Activity log (newest first, append-only)** | Yes | Yes | Yes | Yes | No |
+
+---
+
+## 14. Milestone 8 Setup: Group & 1:1 Chat, Stickers, Media & 30-Day Cleanup
+
+### 14.1 Run the Milestone 8 SQL migration
+
+1. Open **Supabase Dashboard** -> **SQL Editor** -> **New query**.
+2. Open `supabase/migrations/010_chat.sql`, copy the entire file, and paste it into the SQL Editor.
+3. Click **Run**.
+   - Creates `conversations`, `conversation_members`, `sticker_packs`, `stickers`, and `messages` with strict RLS on every table (**admin has zero special access** to private 1:1 chats).
+   - Seeds the `"KSL Kutumba Samithi"` group chat, auto-enrolls all active members/admins (plus adds a trigger on `profiles`), and seeds the 2 built-in sticker packs (`KSL Classics` and `Bengaluru Moods`).
+   - Enables Supabase Realtime on `public.messages` (respecting RLS).
+   - Creates private Storage buckets `chat-media` (8 MB limit) and `stickers` (100 KB limit) with conversation-member/owner RLS.
+
+### 14.2 Deploy the `purge-chat-media` Edge Function (30-Day Media Cleanup)
+
+1. Generate a long random purge secret (for example in PowerShell):
+   ```powershell
+   [Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
+   ```
+2. Set the secret in Supabase (built-in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are already provided automatically to Edge Functions):
+   ```bash
+   npx supabase secrets set CHAT_PURGE_SECRET="<YOUR_CHAT_PURGE_SECRET>"
+   ```
+3. Deploy the cleanup Edge Function (with JWT check off so `pg_cron` can call it using the shared `x-purge-secret` header):
+   ```bash
+   npx supabase functions deploy purge-chat-media --no-verify-jwt
+   ```
+4. Test cleanup safely using your secret (`?days=0` purges all current un-expired test chat media right away; without `?days=0` it only deletes media older than 30 days):
+   ```bash
+   curl -X POST "https://<YOUR_PROJECT_REF>.supabase.co/functions/v1/purge-chat-media?days=0" ^
+     -H "x-purge-secret: <YOUR_CHAT_PURGE_SECRET>" ^
+     -H "Content-Type: application/json"
+   ```
+
+### 14.3 Schedule daily 30-day cleanup with `pg_cron` + `pg_net`
+
+1. In **Supabase Dashboard** -> **Database** -> **Extensions**, enable **`pg_cron`** and **`pg_net`**.
+2. Open **SQL Editor** -> **New query**, replace `<YOUR_PROJECT_REF>` and `<YOUR_CHAT_PURGE_SECRET>`, and click **Run**:
+   ```sql
+   select cron.schedule(
+     'ksl-purge-expired-chat-media',
+     '15 21 * * *', -- 02:45 AM IST daily (21:15 UTC)
+     $$
+     select net.http_post(
+       url := 'https://<YOUR_PROJECT_REF>.supabase.co/functions/v1/purge-chat-media',
+       headers := jsonb_build_object(
+         'Content-Type', 'application/json',
+         'x-purge-secret', '<YOUR_CHAT_PURGE_SECRET>'
+       ),
+       body := '{}'::jsonb
+     );
+     $$
+   );
+   ```
+
+### 14.4 Milestone 8 Role & Security Checklist
+
+| Account / Role | Group Chat (`/chat`) | Private 1:1 (A & B) | Stickers & Media | Unlisted / Other Private 1:1 |
+| --- | --- | --- | --- | --- |
+| **Member A / Member B (in 1:1)** | Read, send text/stickers/media, delete own | Read & send messages, Call on WhatsApp (if phone shared) | Max 30 custom stickers, photos <= 1280px, video <= 8 MB & 30s | Zero access to others' 1:1 chats |
+| **Member C (not in A+B chat)** | Read & send in group | Cannot read or insert into A+B chat | Can upload own stickers (<= 30) | Zero rows returned |
+| **Admin (not in A+B chat)** | Read & send in group | **NO special access** to A+B private 1:1 chat | Standard member limits | Zero rows returned (`is_conversation_member` only) |
+| **Visitor / Blocked / Logged-out** | No (`Members only` / blocked screen) | No | No | Zero rows / storage objects |
+
+---
+
 ## Tech Stack
 
 - React + Vite (JavaScript)

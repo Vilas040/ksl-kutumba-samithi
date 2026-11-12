@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 148" width="148" height="148">
+  <circle cx="74" cy="70" r="64" fill="#FFE8D6" stroke="#E86A33" stroke-width="5"/>
+  <path d="M52 54h46l-5 44H57z" fill="#D97706" stroke="#231B15" stroke-width="4" stroke-linejoin="round"/><path d="M52 54h46v12H52z" fill="#FDE68A" stroke="#231B15" stroke-width="3"/><path d="M62 42c-3-6 4-10 1-16M75 40c-3-6 4-10 1-16M88 42c-3-6 4-10 1-16" fill="none" stroke="#9A3412" stroke-width="3.5" stroke-linecap="round"/>
+  <rect x="16" y="108" width="116" height="28" rx="14" fill="#231B15"/>
+  <text x="74" y="127" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="900" fill="#FFFBF5" letter-spacing="0.5">CHAI TIME!</text>
+</svg>

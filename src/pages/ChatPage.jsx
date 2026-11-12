@@ -1,0 +1,1523 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowLeft,
+  ChevronUp,
+  Info,
+  Loader2,
+  MessageCircle,
+  Paperclip,
+  Phone,
+  Send,
+  Smile,
+  Users,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import Avatar from '../components/Avatar';
+import ChatConversationList from '../components/ChatConversationList';
+import ChatMessageBubble from '../components/ChatMessageBubble';
+import ConfirmDialog from '../components/ConfirmDialog';
+import StickerPickerPanel from '../components/StickerPickerPanel';
+import { useAuth } from '../hooks/useAuth';
+import { emitChatUpdated } from '../hooks/useChatUnread';
+import {
+  CHAT_BODY_MAX_LENGTH,
+  CHAT_PAGE_SIZE,
+  formatChatDateDivider,
+  formatChatError,
+  getISTDateKey,
+  isNearBottom,
+  readVideoDurationSeconds,
+  validateChatMediaFile,
+  validateChatMessagePayload,
+  validateVideoDuration,
+} from '../lib/chatHelpers';
+import { buildWhatsAppUrl } from '../lib/contactHelpers';
+import { compressChatImage } from '../lib/imageCompression';
+import { supabase } from '../lib/supabase';
+
+const MEDIA_NOTICE_KEY = 'ksl_chat_media_30d_notice_seen';
+
+export default function ChatPage() {
+  const { id: activeConversationId } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  // Conversations & sender profiles cache
+  const [conversations, setConversations] = useState([]);
+  const [convsLoading, setConvsLoading] = useState(true);
+  const [convsError, setConvsError] = useState(null);
+  const [profileMap, setProfileMap] = useState({});
+
+  // Stickers catalog cache
+  const [stickerPacks, setStickerPacks] = useState([]);
+  const [stickers, setStickers] = useState([]);
+  const [stickerUrls, setStickerUrls] = useState({});
+  const [stickersLoading, setStickersLoading] = useState(true);
+
+  // Active thread messages + optimistic failed/pending messages
+  const [messages, setMessages] = useState([]);
+  const [pendingMessages, setPendingMessages] = useState([]);
+  const [threadLoading, setThreadLoading] = useState(false);
+  const [threadError, setThreadError] = useState(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [hasNewUnreadBelow, setHasNewUnreadBelow] = useState(false);
+
+  // Batch-signed chat media URLs: { [media_path]: url }
+  const [mediaUrls, setMediaUrls] = useState({});
+  const signedPathsRef = useRef(new Set());
+
+  // 1:1 WhatsApp contact
+  const [directWhatsappUrl, setDirectWhatsappUrl] = useState('');
+
+  // Composer state
+  const [draftText, setDraftText] = useState('');
+  const [composerError, setComposerError] = useState(null);
+  const [stickerPickerOpen, setStickerPickerOpen] = useState(false);
+  const [show30DayModal, setShow30DayModal] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+
+  // Delete & lightbox state
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deletingMessage, setDeletingMessage] = useState(false);
+  const [lightboxUrl, setLightboxUrl] = useState('');
+
+  // Realtime connection status
+  const [realtimeState, setRealtimeState] = useState('CONNECTING'); // CONNECTING | SUBSCRIBED | RECONNECTING
+
+  // Mobile virtual keyboard viewport tracking
+  const [viewportHeight, setViewportHeight] = useState(() =>
+    typeof window !== 'undefined' && window.visualViewport
+      ? window.visualViewport.height
+      : null
+  );
+
+  const threadContainerRef = useRef(null);
+  const sectionRef = useRef(null);
+  const mediaInputRef = useRef(null);
+  const composerRef = useRef(null);
+  const shouldScrollBottomOnNextRenderRef = useRef(false);
+  const lastMarkedConvRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.visualViewport) return undefined;
+    const vv = window.visualViewport;
+    const updateHeight = () => {
+      const topOffset = sectionRef.current
+        ? Math.max(0, Math.round(sectionRef.current.getBoundingClientRect().top))
+        : 62;
+      setViewportHeight(Math.max(300, Math.round(vv.height - topOffset)));
+    };
+    updateHeight();
+    vv.addEventListener('resize', updateHeight);
+    vv.addEventListener('scroll', updateHeight);
+    return () => {
+      vv.removeEventListener('resize', updateHeight);
+      vv.removeEventListener('scroll', updateHeight);
+    };
+  }, [activeConversationId]);
+
+  const loadConversations = useCallback(async ({ silent = false } = {}) => {
+    if (!supabase || !user?.id) return;
+    if (!silent) {
+      setConvsLoading(true);
+      setConvsError(null);
+    }
+    try {
+      const { data, error } = await supabase.rpc('get_my_conversations');
+      if (error) {
+        if (!silent) {
+          setConvsError(formatChatError(error, 'Could not load your chats.'));
+        }
+        return;
+      }
+      setConversations(Array.isArray(data) ? data : []);
+    } catch (err) {
+      if (!silent) {
+        setConvsError(formatChatError(err, 'Could not load your chats.'));
+      }
+    } finally {
+      if (!silent) setConvsLoading(false);
+    }
+  }, [user?.id]);
+
+  const loadStickers = useCallback(async () => {
+    if (!supabase || !user?.id) return;
+    setStickersLoading(true);
+    try {
+      const [packsRes, stickersRes] = await Promise.all([
+        supabase
+          .from('sticker_packs')
+          .select('id, name, owner_id, is_builtin, created_at')
+          .order('is_builtin', { ascending: false })
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('stickers')
+          .select('id, pack_id, label, storage_path, uploaded_by, created_at')
+          .order('created_at', { ascending: true })
+          .order('id', { ascending: true }),
+      ]);
+
+      if (!packsRes.error && Array.isArray(packsRes.data)) {
+        setStickerPacks(packsRes.data);
+      }
+
+      if (!stickersRes.error && Array.isArray(stickersRes.data)) {
+        const list = stickersRes.data;
+        setStickers(list);
+
+        const nextUrls = {};
+        const customPaths = [];
+        for (const s of list) {
+          if (s.storage_path?.startsWith('/')) {
+            nextUrls[s.id] = s.storage_path;
+          } else if (s.storage_path) {
+            customPaths.push(s.storage_path);
+          }
+        }
+
+        if (customPaths.length > 0) {
+          const { data: signed } = await supabase.storage
+            .from('stickers')
+            .createSignedUrls(customPaths, 3600);
+          if (Array.isArray(signed)) {
+            const pathToUrl = new Map();
+            for (const entry of signed) {
+              if (entry?.path && entry?.signedUrl) {
+                pathToUrl.set(entry.path, entry.signedUrl);
+              }
+            }
+            for (const s of list) {
+              if (!s.storage_path?.startsWith('/') && pathToUrl.has(s.storage_path)) {
+                nextUrls[s.id] = pathToUrl.get(s.storage_path);
+              }
+            }
+          }
+        }
+
+        setStickerUrls(nextUrls);
+      }
+    } catch {
+      // Non-fatal
+    } finally {
+      setStickersLoading(false);
+    }
+  }, [user?.id]);
+
+  const loadProfiles = useCallback(async () => {
+    if (!supabase || !user?.id) return;
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('id, display_name, avatar_url, role, is_blocked');
+      if (Array.isArray(data)) {
+        const map = {};
+        for (const p of data) {
+          map[p.id] = p;
+        }
+        setProfileMap(map);
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    loadConversations();
+    loadStickers();
+    loadProfiles();
+  }, [loadConversations, loadStickers, loadProfiles]);
+
+  const activeConversation = useMemo(
+    () => conversations.find((c) => c.id === activeConversationId) || null,
+    [conversations, activeConversationId]
+  );
+
+  // Batch sign chat-media URLs cleanly for un-expired, non-deleted media
+  const ensureMediaSigned = useCallback(async (msgList) => {
+    if (!supabase || !Array.isArray(msgList) || msgList.length === 0) return;
+    const needed = [];
+    for (const m of msgList) {
+      if (
+        !m.deleted_at &&
+        !m.media_expired &&
+        (m.kind === 'image' || m.kind === 'video') &&
+        m.media_path &&
+        !signedPathsRef.current.has(m.media_path)
+      ) {
+        needed.push(m.media_path);
+        signedPathsRef.current.add(m.media_path);
+      }
+    }
+
+    if (needed.length === 0) return;
+
+    try {
+      const { data, error } = await supabase.storage
+        .from('chat-media')
+        .createSignedUrls(needed, 3600);
+      if (error || !Array.isArray(data)) {
+        for (const p of needed) signedPathsRef.current.delete(p);
+        return;
+      }
+
+      const updates = {};
+      for (const item of data) {
+        if (item?.path && item?.signedUrl) {
+          updates[item.path] = item.signedUrl;
+        }
+      }
+      if (Object.keys(updates).length > 0) {
+        setMediaUrls((prev) => ({ ...prev, ...updates }));
+      }
+    } catch {
+      for (const p of needed) signedPathsRef.current.delete(p);
+    }
+  }, []);
+
+  const markRead = useCallback(async (convId) => {
+    if (!supabase || !convId) return;
+    try {
+      await supabase.rpc('mark_conversation_read', { p_conversation_id: convId });
+      setConversations((prev) =>
+        prev.map((c) => (c.id === convId ? { ...c, unread_count: 0 } : c))
+      );
+      emitChatUpdated();
+    } catch {
+      // Non-fatal
+    }
+  }, []);
+
+  const scrollToBottom = useCallback((behavior = 'auto') => {
+    const el = threadContainerRef.current;
+    if (!el) return;
+    try {
+      el.scrollTo({ top: el.scrollHeight, behavior });
+    } catch {
+      el.scrollTop = el.scrollHeight;
+    }
+    setHasNewUnreadBelow(false);
+  }, []);
+
+  const loadLatestMessages = useCallback(
+    async (convId, { silent = false } = {}) => {
+      if (!supabase || !convId) return;
+      if (!silent) {
+        setThreadLoading(true);
+        setThreadError(null);
+      }
+      try {
+        const { data, error } = await supabase
+          .from('messages')
+          .select(
+            'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, created_at, deleted_at'
+          )
+          .eq('conversation_id', convId)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(CHAT_PAGE_SIZE + 1);
+
+        if (error) {
+          if (!silent) {
+            setThreadError(
+              formatChatError(error, 'Could not load this conversation.')
+            );
+          }
+          return;
+        }
+
+        const rows = Array.isArray(data) ? data : [];
+        const hasMore = rows.length > CHAT_PAGE_SIZE;
+        const page = rows.slice(0, CHAT_PAGE_SIZE).reverse();
+
+        if (!silent) {
+          setHasOlder(hasMore);
+          setMessages(page);
+          shouldScrollBottomOnNextRenderRef.current = true;
+        } else {
+          // Merge latest page smoothly without wiping older loaded history
+          setMessages((prev) => {
+            const byId = new Map(prev.map((m) => [m.id, m]));
+            let appendedNewFromOther = false;
+            for (const row of page) {
+              const existed = byId.has(row.id);
+              if (!existed && row.sender_id !== user?.id) {
+                appendedNewFromOther = true;
+              }
+              byId.set(row.id, row);
+            }
+            const merged = Array.from(byId.values()).sort((a, b) => {
+              const tDiff =
+                new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+              if (tDiff !== 0) return tDiff;
+              return String(a.id).localeCompare(String(b.id));
+            });
+
+            if (appendedNewFromOther) {
+              const near = isNearBottom(threadContainerRef.current);
+              if (near) {
+                shouldScrollBottomOnNextRenderRef.current = true;
+              } else {
+                setHasNewUnreadBelow(true);
+              }
+            }
+            return merged;
+          });
+        }
+
+        ensureMediaSigned(page);
+        if (lastMarkedConvRef.current !== convId) {
+          lastMarkedConvRef.current = convId;
+        }
+        markRead(convId);
+      } catch (err) {
+        if (!silent) {
+          setThreadError(formatChatError(err, 'Could not load this conversation.'));
+        }
+      } finally {
+        if (!silent) setThreadLoading(false);
+      }
+    },
+    [ensureMediaSigned, markRead, user?.id]
+  );
+
+  // Switch active conversation
+  useEffect(() => {
+    setComposerError(null);
+    setStickerPickerOpen(false);
+    setHasNewUnreadBelow(false);
+    setPendingMessages([]);
+    setDirectWhatsappUrl('');
+
+    if (!activeConversationId) {
+      setMessages([]);
+      setHasOlder(false);
+      setThreadError(null);
+      return;
+    }
+
+    loadLatestMessages(activeConversationId);
+  }, [activeConversationId, loadLatestMessages]);
+
+  // Fetch WhatsApp link if active conversation is a 1:1 chat
+  useEffect(() => {
+    let active = true;
+    async function fetchDirectContact() {
+      if (
+        !supabase ||
+        !activeConversation ||
+        activeConversation.type !== 'direct' ||
+        !activeConversation.other_user_id
+      ) {
+        setDirectWhatsappUrl('');
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase.rpc('get_member_contact', {
+          target: activeConversation.other_user_id,
+        });
+        if (!active || error || !data) {
+          setDirectWhatsappUrl('');
+          return;
+        }
+        const row = Array.isArray(data) ? data[0] : data;
+        setDirectWhatsappUrl(buildWhatsAppUrl(row?.phone_e164 || ''));
+      } catch {
+        if (active) setDirectWhatsappUrl('');
+      }
+    }
+
+    fetchDirectContact();
+    return () => {
+      active = false;
+    };
+  }, [activeConversation]);
+
+  // Scroll to bottom right after new messages render
+  useEffect(() => {
+    if (shouldScrollBottomOnNextRenderRef.current) {
+      shouldScrollBottomOnNextRenderRef.current = false;
+      requestAnimationFrame(() => scrollToBottom('auto'));
+    }
+  }, [messages, pendingMessages, scrollToBottom]);
+
+  // Realtime subscription + visibilitychange reconnect + 30s fallback polling
+  useEffect(() => {
+    if (!supabase || !user?.id) return undefined;
+
+    let convChannel = null;
+    let msgChannel = null;
+
+    setRealtimeState('CONNECTING');
+
+    try {
+      convChannel = supabase
+        .channel(`ksl-chat-list-${user.id}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'messages' },
+          () => {
+            loadConversations({ silent: true });
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            setRealtimeState('SUBSCRIBED');
+          } else if (
+            status === 'CHANNEL_ERROR' ||
+            status === 'TIMED_OUT' ||
+            status === 'CLOSED'
+          ) {
+            setRealtimeState('RECONNECTING');
+          }
+        });
+
+      if (activeConversationId) {
+        msgChannel = supabase
+          .channel(`ksl-chat-thread-${activeConversationId}`)
+          .on(
+            'postgres_changes',
+            {
+              event: 'INSERT',
+              schema: 'public',
+              table: 'messages',
+              filter: `conversation_id=eq.${activeConversationId}`,
+            },
+            (payload) => {
+              const incoming = payload?.new;
+              if (!incoming?.id) return;
+
+              const container = threadContainerRef.current;
+              const wasNear = isNearBottom(container);
+              const fromMe = incoming.sender_id === user.id;
+
+              setMessages((prev) => {
+                if (prev.some((m) => m.id === incoming.id)) return prev;
+                return [...prev, incoming];
+              });
+
+              ensureMediaSigned([incoming]);
+
+              if (fromMe || wasNear) {
+                shouldScrollBottomOnNextRenderRef.current = true;
+                markRead(activeConversationId);
+              } else {
+                setHasNewUnreadBelow(true);
+              }
+            }
+          )
+          .on(
+            'postgres_changes',
+            {
+              event: 'UPDATE',
+              schema: 'public',
+              table: 'messages',
+              filter: `conversation_id=eq.${activeConversationId}`,
+            },
+            (payload) => {
+              const updated = payload?.new;
+              if (!updated?.id) return;
+              setMessages((prev) =>
+                prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m))
+              );
+            }
+          )
+          .subscribe();
+      }
+    } catch {
+      setRealtimeState('RECONNECTING');
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadConversations({ silent: true });
+        if (activeConversationId) {
+          loadLatestMessages(activeConversationId, { silent: true });
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    const fallbackInterval = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      loadConversations({ silent: true });
+      if (activeConversationId) {
+        loadLatestMessages(activeConversationId, { silent: true });
+      }
+    }, 30000);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.clearInterval(fallbackInterval);
+      if (convChannel) supabase.removeChannel(convChannel).catch(() => {});
+      if (msgChannel) supabase.removeChannel(msgChannel).catch(() => {});
+    };
+  }, [
+    activeConversationId,
+    user?.id,
+    loadConversations,
+    loadLatestMessages,
+    ensureMediaSigned,
+    markRead,
+  ]);
+
+  async function handleLoadOlder() {
+    if (!supabase || !activeConversationId || loadingOlder || messages.length === 0) {
+      return;
+    }
+
+    const oldest = messages[0];
+    const container = threadContainerRef.current;
+    const prevScrollHeight = container ? container.scrollHeight : 0;
+
+    setLoadingOlder(true);
+    try {
+      const ts = oldest.created_at;
+      const { data, error } = await supabase
+        .from('messages')
+        .select(
+          'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, created_at, deleted_at'
+        )
+        .eq('conversation_id', activeConversationId)
+        .or(`created_at.lt.${ts},and(created_at.eq.${ts},id.lt.${oldest.id})`)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(CHAT_PAGE_SIZE + 1);
+
+      if (error) {
+        setComposerError(
+          formatChatError(error, 'Could not load older messages.')
+        );
+        return;
+      }
+
+      const rows = Array.isArray(data) ? data : [];
+      const more = rows.length > CHAT_PAGE_SIZE;
+      const olderPage = rows.slice(0, CHAT_PAGE_SIZE).reverse();
+
+      setHasOlder(more);
+      if (olderPage.length > 0) {
+        setMessages((prev) => {
+          const existingIds = new Set(prev.map((m) => m.id));
+          const uniqueOlder = olderPage.filter((m) => !existingIds.has(m.id));
+          return [...uniqueOlder, ...prev];
+        });
+        ensureMediaSigned(olderPage);
+
+        requestAnimationFrame(() => {
+          if (container) {
+            const newScrollHeight = container.scrollHeight;
+            container.scrollTop += newScrollHeight - prevScrollHeight;
+          }
+        });
+      }
+    } catch (err) {
+      setComposerError(formatChatError(err, 'Could not load older messages.'));
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
+
+  function addPendingMessage(localMsg) {
+    setPendingMessages((prev) => [...prev, localMsg]);
+    shouldScrollBottomOnNextRenderRef.current = true;
+  }
+
+  function updatePendingMessage(localId, patch) {
+    setPendingMessages((prev) =>
+      prev.map((m) => (m._localId === localId ? { ...m, ...patch } : m))
+    );
+  }
+
+  function removePendingMessage(localId) {
+    setPendingMessages((prev) => prev.filter((m) => m._localId !== localId));
+  }
+
+  async function executeTextOrStickerSend({
+    localId,
+    convId,
+    payload,
+    stickerLabel,
+  }) {
+    if (!supabase || !user?.id || !convId) return;
+    try {
+      validateChatMessagePayload(payload);
+
+      const messageId = crypto.randomUUID();
+      const row = {
+        id: messageId,
+        conversation_id: convId,
+        sender_id: user.id,
+        kind: payload.kind,
+        body: payload.body ?? null,
+        sticker_id: payload.sticker_id ?? null,
+      };
+
+      const { data: inserted, error } = await supabase
+        .from('messages')
+        .insert(row)
+        .select(
+          'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, created_at, deleted_at'
+        )
+        .single();
+
+      if (error) {
+        const formatted = formatChatError(error, 'Could not send message.');
+        updatePendingMessage(localId, {
+          _status: 'failed',
+          _error: formatted.message,
+          _retryPayload: payload,
+          _stickerLabel: stickerLabel,
+        });
+        return;
+      }
+
+      removePendingMessage(localId);
+      setMessages((prev) =>
+        prev.some((m) => m.id === inserted.id) ? prev : [...prev, inserted]
+      );
+      shouldScrollBottomOnNextRenderRef.current = true;
+      markRead(convId);
+      loadConversations({ silent: true });
+    } catch (err) {
+      const formatted = formatChatError(err, 'Could not send message.');
+      updatePendingMessage(localId, {
+        _status: 'failed',
+        _error: formatted.message,
+        _retryPayload: payload,
+        _stickerLabel: stickerLabel,
+      });
+    }
+  }
+
+  async function handleSendText(e) {
+    if (e) e.preventDefault();
+    if (!activeConversationId || !user?.id) return;
+    setComposerError(null);
+
+    const trimmed = draftText.trim();
+    if (!trimmed) return;
+    if (draftText.length > CHAT_BODY_MAX_LENGTH) {
+      setComposerError({
+        message: `Messages must be ${CHAT_BODY_MAX_LENGTH} characters or less.`,
+        code: 'LEN',
+      });
+      return;
+    }
+
+    const payload = { kind: 'text', body: trimmed };
+    setDraftText('');
+
+    const localId = `local-${crypto.randomUUID()}`;
+    addPendingMessage({
+      _localId: localId,
+      _status: 'sending',
+      _convId: activeConversationId,
+      sender_id: user.id,
+      kind: 'text',
+      body: trimmed,
+      created_at: new Date().toISOString(),
+    });
+
+    await executeTextOrStickerSend({
+      localId,
+      convId: activeConversationId,
+      payload,
+    });
+  }
+
+  async function handleSelectSticker(sticker) {
+    if (!activeConversationId || !user?.id || !sticker?.id) return;
+    setComposerError(null);
+    setStickerPickerOpen(false);
+
+    const payload = { kind: 'sticker', sticker_id: sticker.id };
+    const localId = `local-${crypto.randomUUID()}`;
+    addPendingMessage({
+      _localId: localId,
+      _status: 'sending',
+      _convId: activeConversationId,
+      sender_id: user.id,
+      kind: 'sticker',
+      sticker_id: sticker.id,
+      sticker_label: sticker.label,
+      created_at: new Date().toISOString(),
+    });
+
+    await executeTextOrStickerSend({
+      localId,
+      convId: activeConversationId,
+      payload,
+      stickerLabel: sticker.label,
+    });
+  }
+
+  async function executeMediaSend({ localId, convId, prepared }) {
+    if (!supabase || !user?.id || !convId || !prepared) return;
+
+    const { kind, blob, mimeType, extension, width, height, sizeBytes } = prepared;
+    const messageId = crypto.randomUUID();
+    const storagePath = `${convId}/${messageId}.${extension}`;
+
+    try {
+      const { error: upErr } = await supabase.storage
+        .from('chat-media')
+        .upload(storagePath, blob, {
+          contentType: mimeType,
+          cacheControl: '3600',
+          upsert: false,
+        });
+
+      if (upErr) {
+        const formatted = formatChatError(upErr, 'Could not upload media.');
+        updatePendingMessage(localId, {
+          _status: 'failed',
+          _error: formatted.message,
+          _retryMedia: prepared,
+        });
+        return;
+      }
+
+      const expiresIso = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const row = {
+        id: messageId,
+        conversation_id: convId,
+        sender_id: user.id,
+        kind,
+        media_path: storagePath,
+        media_w: width || null,
+        media_h: height || null,
+        media_bytes: sizeBytes,
+        media_expires_at: expiresIso,
+      };
+
+      const { data: inserted, error: insErr } = await supabase
+        .from('messages')
+        .insert(row)
+        .select(
+          'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, created_at, deleted_at'
+        )
+        .single();
+
+      if (insErr) {
+        await supabase.storage.from('chat-media').remove([storagePath]).catch(() => {});
+        const formatted = formatChatError(insErr, 'Could not send media message.');
+        updatePendingMessage(localId, {
+          _status: 'failed',
+          _error: formatted.message,
+          _retryMedia: prepared,
+        });
+        return;
+      }
+
+      if (prepared.previewUrl) {
+        URL.revokeObjectURL(prepared.previewUrl);
+      }
+
+      removePendingMessage(localId);
+      setMessages((prev) =>
+        prev.some((m) => m.id === inserted.id) ? prev : [...prev, inserted]
+      );
+      ensureMediaSigned([inserted]);
+      shouldScrollBottomOnNextRenderRef.current = true;
+      markRead(convId);
+      loadConversations({ silent: true });
+    } catch (err) {
+      await supabase.storage.from('chat-media').remove([storagePath]).catch(() => {});
+      const formatted = formatChatError(err, 'Could not send media message.');
+      updatePendingMessage(localId, {
+        _status: 'failed',
+        _error: formatted.message,
+        _retryMedia: prepared,
+      });
+    }
+  }
+
+  function handleAttachButtonClick() {
+    setComposerError(null);
+    let seen = false;
+    try {
+      seen = localStorage.getItem(MEDIA_NOTICE_KEY) === '1';
+    } catch {
+      seen = false;
+    }
+
+    if (!seen) {
+      setShow30DayModal(true);
+    } else {
+      mediaInputRef.current?.click();
+    }
+  }
+
+  function handleConfirm30DayNotice() {
+    try {
+      localStorage.setItem(MEDIA_NOTICE_KEY, '1');
+    } catch {
+      // Non-fatal
+    }
+    setShow30DayModal(false);
+    mediaInputRef.current?.click();
+  }
+
+  async function handleMediaFileSelected(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !activeConversationId || !user?.id) return;
+
+    setComposerError(null);
+    setUploadingMedia(true);
+
+    try {
+      const { mediaType } = validateChatMediaFile(file);
+
+      let prepared;
+      if (mediaType === 'image') {
+        const compressed = await compressChatImage(file);
+        prepared = {
+          kind: 'image',
+          blob: compressed.blob,
+          mimeType: compressed.mimeType,
+          extension: compressed.extension,
+          width: compressed.width,
+          height: compressed.height,
+          sizeBytes: compressed.sizeBytes,
+          previewUrl: compressed.previewUrl,
+        };
+      } else {
+        const meta = await readVideoDurationSeconds(file);
+        validateVideoDuration(meta.duration);
+        const rawExt = String(file.name || '').split('.').pop()?.toLowerCase();
+        const extension = ['mp4', 'webm', 'mov'].includes(rawExt) ? rawExt : 'mp4';
+        prepared = {
+          kind: 'video',
+          blob: file,
+          mimeType: file.type || 'video/mp4',
+          extension,
+          width: meta.width && meta.width > 0 ? Math.round(meta.width) : null,
+          height: meta.height && meta.height > 0 ? Math.round(meta.height) : null,
+          sizeBytes: file.size,
+          previewUrl: URL.createObjectURL(file),
+        };
+      }
+
+      const localId = `local-${crypto.randomUUID()}`;
+      addPendingMessage({
+        _localId: localId,
+        _status: 'sending',
+        _convId: activeConversationId,
+        _localPreviewUrl: prepared.previewUrl,
+        sender_id: user.id,
+        kind: prepared.kind,
+        media_w: prepared.width,
+        media_h: prepared.height,
+        media_bytes: prepared.sizeBytes,
+        created_at: new Date().toISOString(),
+      });
+
+      setUploadingMedia(false);
+      await executeMediaSend({
+        localId,
+        convId: activeConversationId,
+        prepared,
+      });
+    } catch (err) {
+      setUploadingMedia(false);
+      setComposerError(formatChatError(err, 'Could not prepare this media file.'));
+    }
+  }
+
+  async function handleRetryFailed(failedMsg) {
+    if (!failedMsg?._localId || !failedMsg._convId) return;
+    updatePendingMessage(failedMsg._localId, {
+      _status: 'sending',
+      _error: null,
+    });
+
+    if (failedMsg._retryMedia) {
+      await executeMediaSend({
+        localId: failedMsg._localId,
+        convId: failedMsg._convId,
+        prepared: failedMsg._retryMedia,
+      });
+    } else if (failedMsg._retryPayload) {
+      await executeTextOrStickerSend({
+        localId: failedMsg._localId,
+        convId: failedMsg._convId,
+        payload: failedMsg._retryPayload,
+        stickerLabel: failedMsg._stickerLabel,
+      });
+    }
+  }
+
+  function handleDismissFailed(localId) {
+    const target = pendingMessages.find((m) => m._localId === localId);
+    if (target?._retryMedia?.previewUrl) {
+      URL.revokeObjectURL(target._retryMedia.previewUrl);
+    }
+    removePendingMessage(localId);
+  }
+
+  async function handleConfirmDeleteMessage() {
+    if (!supabase || !deleteTarget?.id || deletingMessage) return;
+    setDeletingMessage(true);
+    try {
+      const { data: removedPath, error } = await supabase.rpc(
+        'delete_my_message',
+        { p_message_id: deleteTarget.id }
+      );
+      if (error) {
+        setComposerError(formatChatError(error, 'Could not delete this message.'));
+        return;
+      }
+
+      if (removedPath) {
+        await supabase.storage
+          .from('chat-media')
+          .remove([removedPath])
+          .catch(() => {});
+      }
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === deleteTarget.id
+            ? {
+                ...m,
+                deleted_at: new Date().toISOString(),
+                body: null,
+                sticker_id: null,
+                media_path: null,
+                media_expired: true,
+              }
+            : m
+        )
+      );
+      setDeleteTarget(null);
+      loadConversations({ silent: true });
+      emitChatUpdated();
+    } catch (err) {
+      setComposerError(formatChatError(err, 'Could not delete this message.'));
+    } finally {
+      setDeletingMessage(false);
+    }
+  }
+
+  // Merge DB messages with optimistic/failed local messages for the open chat
+  const combinedMessages = useMemo(() => {
+    const minePending = pendingMessages.filter(
+      (p) => p._convId === activeConversationId
+    );
+    return [...messages, ...minePending];
+  }, [messages, pendingMessages, activeConversationId]);
+
+  // Sticker lookup by id for label accessibility
+  const stickerById = useMemo(() => {
+    const map = {};
+    for (const s of stickers) map[s.id] = s;
+    return map;
+  }, [stickers]);
+
+  const activeTitle = activeConversation
+    ? activeConversation.type === 'group'
+      ? activeConversation.name || 'KSL Kutumba Samithi'
+      : activeConversation.other_display_name || 'KSL Friend'
+    : 'Chat';
+
+  const isGroup = activeConversation?.type === 'group';
+
+  // Mobile chat thread uses full remaining viewport height while keeping keyboard-safe sizing
+  const mobileThreadHeightStyle =
+    activeConversationId && viewportHeight
+      ? { height: `${viewportHeight}px` }
+      : undefined;
+
+  return (
+    <section
+      ref={sectionRef}
+      className={
+        activeConversationId
+          ? 'lg:h-[calc(100dvh-4.5rem)] flex flex-col lg:grid lg:grid-cols-12 lg:gap-5 min-w-0'
+          : 'h-[calc(100dvh-9.5rem)] md:h-[calc(100dvh-4.5rem)] flex flex-col lg:grid lg:grid-cols-12 lg:gap-5 min-w-0'
+      }
+      style={
+        activeConversationId &&
+        typeof window !== 'undefined' &&
+        window.innerWidth < 1024
+          ? mobileThreadHeightStyle
+          : undefined
+      }
+    >
+      {/* Conversation List Pane: always shown on desktop (lg+), or on phone when no :id */}
+      <div
+        className={`${
+          activeConversationId ? 'hidden lg:flex' : 'flex'
+        } lg:col-span-4 xl:col-span-4 flex-col h-full min-h-0 min-w-0`}
+      >
+        <ChatConversationList
+          conversations={conversations}
+          loading={convsLoading}
+          error={convsError}
+          activeConversationId={activeConversationId}
+          currentUserId={user?.id}
+          onSelectConversation={(convId) => navigate(`/chat/${convId}`)}
+          onRetry={() => loadConversations()}
+        />
+      </div>
+
+      {/* Chat Thread Pane */}
+      <div
+        className={`${
+          activeConversationId ? 'flex' : 'hidden lg:flex'
+        } lg:col-span-8 xl:col-span-8 flex-col h-full min-h-0 min-w-0 bg-white lg:rounded-3xl border-0 lg:border border-[#EADFD2] shadow-xs overflow-hidden`}
+      >
+        {!activeConversationId ? (
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4 bg-[#FFFBF5]">
+            <div className="w-16 h-16 rounded-3xl bg-[#FDE8DC] text-[#E86A33] flex items-center justify-center">
+              <MessageCircle className="w-8 h-8" aria-hidden="true" />
+            </div>
+            <div className="max-w-sm space-y-1.5">
+              <h2 className="text-xl font-extrabold text-[#231B15]">
+                Pick a conversation
+              </h2>
+              <p className="text-sm text-[#5C4B3E]">
+                Open the KSL Kutumba Samithi group chat or start a private 1:1
+                chat with any active member.
+              </p>
+            </div>
+            {conversations[0]?.id ? (
+              <button
+                type="button"
+                onClick={() => navigate(`/chat/${conversations[0].id}`)}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] text-white text-sm font-bold cursor-pointer"
+              >
+                Open {conversations[0].type === 'group' ? 'KSL Kutumba Samithi' : conversations[0].other_display_name}
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <>
+            {/* Thread Header */}
+            <header className="shrink-0 px-3 sm:px-5 py-2.5 border-b border-[#EADFD2] bg-[#FFF7EC] flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <Link
+                  to="/chat"
+                  aria-label="Back to chats"
+                  className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#231B15] hover:bg-[#F7EAD9] shrink-0"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </Link>
+
+                {isGroup ? (
+                  <div className="w-10 h-10 rounded-full bg-[#E86A33] text-white flex items-center justify-center shrink-0">
+                    <Users className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                ) : (
+                  <Avatar
+                    src={activeConversation?.other_avatar_url}
+                    name={activeTitle}
+                    sizeClass="w-10 h-10 text-sm"
+                  />
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h2 className="font-extrabold text-sm sm:text-base text-[#231B15] truncate">
+                      {activeTitle}
+                    </h2>
+                  </div>
+                  <p className="text-[11px] text-[#7A5438] truncate">
+                    {isGroup
+                      ? 'Everyone in KSL'
+                      : 'Private 1:1 chat • Media kept 30 days'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {realtimeState === 'RECONNECTING' ? (
+                  <span
+                    role="status"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] text-[11px] font-bold"
+                  >
+                    <WifiOff className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>Reconnecting...</span>
+                  </span>
+                ) : null}
+
+                {!isGroup && directWhatsappUrl ? (
+                  <a
+                    href={directWhatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Call on WhatsApp"
+                    className="min-w-[44px] min-h-[44px] px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EB956] text-[#0B2E19] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 shadow-xs transition-colors"
+                  >
+                    <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="hidden min-[380px]:inline">Call</span>
+                  </a>
+                ) : null}
+              </div>
+            </header>
+
+            {/* Message History Area */}
+            <div className="relative flex-1 min-h-0 flex flex-col bg-[#FFFBF5]">
+              <div
+                ref={threadContainerRef}
+                onScroll={() => {
+                  if (isNearBottom(threadContainerRef.current)) {
+                    setHasNewUnreadBelow(false);
+                  }
+                }}
+                className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-2.5"
+              >
+                {hasOlder && !threadLoading ? (
+                  <div className="flex justify-center pb-2">
+                    <button
+                      type="button"
+                      disabled={loadingOlder}
+                      onClick={handleLoadOlder}
+                      className="min-h-[44px] px-4 py-2 rounded-full bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-xs font-bold text-[#231B15] inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                    >
+                      {loadingOlder ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E86A33]" aria-hidden="true" />
+                          <span>Loading older...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                          <span>Load older</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ) : null}
+
+                {threadLoading && combinedMessages.length === 0 ? (
+                  <div className="py-16 flex items-center justify-center gap-2.5 text-sm text-[#5C4B3E]">
+                    <Loader2 className="w-5 h-5 animate-spin text-[#E86A33]" aria-hidden="true" />
+                    <span>Loading messages...</span>
+                  </div>
+                ) : threadError ? (
+                  <div
+                    role="alert"
+                    className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-5 text-center space-y-3 text-sm text-[#DC2626]"
+                  >
+                    <p className="font-semibold break-words">{threadError.message}</p>
+                    {threadError.code ? (
+                      <p className="text-[11px] opacity-80">Code: {threadError.code}</p>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => loadLatestMessages(activeConversationId)}
+                      className="min-h-[44px] px-4 py-2 rounded-xl bg-[#231B15] text-white text-xs font-bold cursor-pointer"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : combinedMessages.length === 0 ? (
+                  <div className="py-12 px-4 text-center space-y-2">
+                    <p className="text-sm font-bold text-[#231B15]">
+                      No messages here yet
+                    </p>
+                    <p className="text-xs text-[#6A5749]">
+                      Say Namaskara or drop a KSL sticker below!
+                    </p>
+                  </div>
+                ) : (
+                  combinedMessages.map((msg, idx) => {
+                    const prev = idx > 0 ? combinedMessages[idx - 1] : null;
+                    const dayKey = getISTDateKey(msg.created_at);
+                    const prevDayKey = prev ? getISTDateKey(prev.created_at) : '';
+                    const showDateDivider = dayKey && dayKey !== prevDayKey;
+
+                    const showSenderHeader =
+                      !prev ||
+                      showDateDivider ||
+                      prev.sender_id !== msg.sender_id;
+
+                    const senderProfile = profileMap[msg.sender_id];
+                    const senderName =
+                      senderProfile?.display_name?.trim() || 'KSL Friend';
+                    const senderAvatarUrl = senderProfile?.avatar_url || '';
+
+                    const stickerInfo = msg.sticker_id
+                      ? stickerById[msg.sticker_id]
+                      : null;
+                    const resolvedStickerUrl = msg.sticker_id
+                      ? stickerUrls[msg.sticker_id] ||
+                        (stickerInfo?.storage_path?.startsWith('/')
+                          ? stickerInfo.storage_path
+                          : '')
+                      : '';
+
+                    const resolvedMediaUrl =
+                      msg._localPreviewUrl ||
+                      (msg.media_path ? mediaUrls[msg.media_path] || '' : '');
+
+                    return (
+                      <div key={msg.id || msg._localId} className="space-y-2.5 min-w-0">
+                        {showDateDivider ? (
+                          <div className="flex justify-center py-1">
+                            <span className="px-3 py-1 rounded-full bg-[#EFE5D8] text-[11px] font-bold text-[#5C4B3E]">
+                              {formatChatDateDivider(msg.created_at)}
+                            </span>
+                          </div>
+                        ) : null}
+
+                        <ChatMessageBubble
+                          message={{
+                            ...msg,
+                            sticker_label: msg.sticker_label || stickerInfo?.label,
+                          }}
+                          isMine={msg.sender_id === user?.id}
+                          isGroup={Boolean(isGroup)}
+                          showSenderHeader={showSenderHeader}
+                          senderName={senderName}
+                          senderAvatarUrl={senderAvatarUrl}
+                          stickerUrl={resolvedStickerUrl}
+                          mediaUrl={resolvedMediaUrl}
+                          onOpenImage={(url) => setLightboxUrl(url)}
+                          onRequestDelete={(target) => setDeleteTarget(target)}
+                          onRetryFailed={handleRetryFailed}
+                          onDismissFailed={handleDismissFailed}
+                        />
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {hasNewUnreadBelow ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    scrollToBottom('smooth');
+                    if (activeConversationId) markRead(activeConversationId);
+                  }}
+                  className="absolute bottom-3 left-1/2 -translate-x-1/2 min-h-[44px] px-4 py-2 rounded-full bg-[#231B15] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-lg cursor-pointer"
+                >
+                  <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                  <span>New messages</span>
+                </button>
+              ) : null}
+            </div>
+
+            {/* Sticker Picker Panel */}
+            <StickerPickerPanel
+              open={stickerPickerOpen}
+              currentUserId={user?.id}
+              packs={stickerPacks}
+              stickers={stickers}
+              stickerUrls={stickerUrls}
+              loading={stickersLoading}
+              onSelectSticker={handleSelectSticker}
+              onClose={() => setStickerPickerOpen(false)}
+              onStickersUpdated={loadStickers}
+            />
+
+            {/* Composer Error Banner */}
+            {composerError ? (
+              <div
+                role="alert"
+                className="shrink-0 mx-3 mb-2 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 flex items-start justify-between gap-2 text-xs text-[#DC2626]"
+              >
+                <div className="flex items-start gap-2 min-w-0">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="font-semibold break-words">{composerError.message}</p>
+                    {composerError.code ? (
+                      <p className="text-[10px] opacity-80">Code: {composerError.code}</p>
+                    ) : null}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setComposerError(null)}
+                  aria-label="Dismiss error"
+                  className="min-w-[44px] min-h-[44px] -my-1 -mr-1 rounded-xl flex items-center justify-center text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ) : null}
+
+            {/* Keyboard-Safe Bottom Composer */}
+            <form
+              onSubmit={handleSendText}
+              className="shrink-0 border-t border-[#EADFD2] bg-white px-2.5 sm:px-4 py-2 safe-bottom"
+            >
+              <input
+                ref={mediaInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+                className="hidden"
+                onChange={handleMediaFileSelected}
+              />
+
+              <div className="flex items-end gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={handleAttachButtonClick}
+                  disabled={uploadingMedia}
+                  aria-label="Attach photo or video"
+                  title="Attach photo or video (kept for 30 days)"
+                  className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#FFF7EC] border border-[#EADFD2] hover:bg-[#F7EAD9] text-[#4A3A2E] flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  {uploadingMedia ? (
+                    <Loader2 className="w-5 h-5 animate-spin text-[#E86A33]" />
+                  ) : (
+                    <Paperclip className="w-5 h-5" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setStickerPickerOpen((v) => !v)}
+                  aria-label={stickerPickerOpen ? 'Hide stickers' : 'Open stickers'}
+                  aria-expanded={stickerPickerOpen}
+                  className={`min-w-[44px] min-h-[44px] rounded-2xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                    stickerPickerOpen
+                      ? 'bg-[#E86A33] border-[#E86A33] text-white'
+                      : 'bg-[#FFF7EC] border-[#EADFD2] hover:bg-[#F7EAD9] text-[#4A3A2E]'
+                  }`}
+                >
+                  <Smile className="w-5 h-5" />
+                </button>
+
+                <textarea
+                  ref={composerRef}
+                  rows={1}
+                  maxLength={CHAT_BODY_MAX_LENGTH}
+                  aria-label="Type a message"
+                  placeholder="Type a message..."
+                  value={draftText}
+                  onChange={(e) => setDraftText(e.target.value)}
+                  onFocus={() => {
+                    setStickerPickerOpen(false);
+                    setTimeout(() => {
+                      composerRef.current?.scrollIntoView({ block: 'nearest' });
+                    }, 120);
+                  }}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === 'Enter' &&
+                      !e.shiftKey &&
+                      typeof window !== 'undefined' &&
+                      window.innerWidth >= 768
+                    ) {
+                      e.preventDefault();
+                      handleSendText();
+                    }
+                  }}
+                  className="flex-1 min-w-0 min-h-[44px] max-h-28 px-3.5 py-2.5 rounded-2xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-none text-base text-[#231B15] resize-none leading-snug"
+                />
+
+                <button
+                  type="submit"
+                  disabled={!draftText.trim()}
+                  aria-label="Send message"
+                  className="min-w-[44px] min-h-[44px] px-3.5 rounded-2xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-45 text-white font-bold inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                >
+                  <Send className="w-5 h-5" aria-hidden="true" />
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+      </div>
+
+      {/* First-Time 30-Day Media Expiry Notice Dialog */}
+      {show30DayModal ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="chat-media-notice-title"
+        >
+          <div className="w-full max-w-sm rounded-3xl bg-white border border-[#EADFD2] shadow-xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-[#FFF2DF] text-[#D97706] flex items-center justify-center shrink-0">
+                <Info className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-1 min-w-0">
+                <h3
+                  id="chat-media-notice-title"
+                  className="text-base font-extrabold text-[#231B15]"
+                >
+                  Chat media note
+                </h3>
+                <p className="text-sm text-[#4A3A2E] leading-relaxed">
+                  Chat photos and videos are deleted after 30 days to keep storage
+                  free for everyone. (Videos max 30s &amp; 8 MB.)
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShow30DayModal(false)}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-white border border-[#D8C7B6] text-sm font-semibold text-[#231B15] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirm30DayNotice}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#E86A33] hover:bg-[#D55924] text-white text-sm font-bold cursor-pointer"
+              >
+                Choose photo or video
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Fullscreen Image Lightbox */}
+      {lightboxUrl ? (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full photo preview"
+          onClick={() => setLightboxUrl('')}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl('')}
+            aria-label="Close photo preview"
+            className="self-end min-w-[44px] min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center mb-3 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="Full chat photo"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[82dvh] object-contain rounded-2xl"
+          />
+        </div>
+      ) : null}
+
+      {/* Delete Own Message Confirm */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete this message?"
+        message="This will remove the message (and any attached photo or video) for everyone in this chat."
+        confirmLabel="Delete message"
+        danger
+        busy={deletingMessage}
+        onCancel={() => {
+          if (!deletingMessage) setDeleteTarget(null);
+        }}
+        onConfirm={handleConfirmDeleteMessage}
+      />
+    </section>
+  );
+}

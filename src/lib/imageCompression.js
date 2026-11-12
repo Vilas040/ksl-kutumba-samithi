@@ -5,6 +5,31 @@ const POST_MAX_DIMENSION = 1280;
 const POST_TARGET_MAX_BYTES = 300 * 1024; // 300 KB target
 const POST_BUCKET_MAX_BYTES = 500 * 1024; // 500 KB Supabase bucket cap
 
+const CHAT_MAX_DIMENSION = 1280;
+const CHAT_TARGET_MAX_BYTES = 300 * 1024; // 300 KB target
+const CHAT_BUCKET_MAX_BYTES = 8 * 1024 * 1024; // 8 MB Supabase chat-media bucket cap
+
+const STICKER_MAX_DIMENSION = 256;
+const STICKER_TARGET_MAX_BYTES = 60 * 1024; // 60 KB target
+const STICKER_BUCKET_MAX_BYTES = 100 * 1024; // 100 KB Supabase stickers bucket cap
+
+export function computeFittedDimensions(srcW, srcH, maxDimension) {
+  const w = Number(srcW);
+  const h = Number(srcH);
+  const cap = Number(maxDimension);
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
+    throw new Error('Image dimensions must be positive numbers.');
+  }
+  if (!Number.isFinite(cap) || cap <= 0) {
+    throw new Error('Maximum dimension must be a positive number.');
+  }
+  const scale = Math.min(cap / w, cap / h, 1);
+  return {
+    width: Math.max(1, Math.round(w * scale)),
+    height: Math.max(1, Math.round(h * scale)),
+  };
+}
+
 function validateIsImageFile(file) {
   if (!file) {
     throw new Error('Please select an image file.');
@@ -74,7 +99,14 @@ function canvasToBlob(canvas, mimeType, quality) {
 
 async function compressImageWithLimits(
   file,
-  { maxDimension, targetBytes, hardMaxBytes, initialQuality, stepQualities }
+  {
+    maxDimension,
+    targetBytes,
+    hardMaxBytes,
+    initialQuality,
+    stepQualities,
+    preserveTransparency = false,
+  }
 ) {
   validateIsImageFile(file);
 
@@ -87,9 +119,11 @@ async function compressImageWithLimits(
       throw new Error('That file does not appear to be a valid image.');
     }
 
-    const scale = Math.min(maxDimension / srcW, maxDimension / srcH, 1);
-    let targetW = Math.max(1, Math.round(srcW * scale));
-    let targetH = Math.max(1, Math.round(srcH * scale));
+    let { width: targetW, height: targetH } = computeFittedDimensions(
+      srcW,
+      srcH,
+      maxDimension
+    );
 
     const canvas = document.createElement('canvas');
     canvas.width = targetW;
@@ -100,8 +134,12 @@ async function compressImageWithLimits(
       throw new Error('Your browser could not process this image.');
     }
 
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, targetW, targetH);
+    if (preserveTransparency) {
+      ctx.clearRect(0, 0, targetW, targetH);
+    } else {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, targetW, targetH);
+    }
     ctx.drawImage(decoded.source, 0, 0, targetW, targetH);
 
     let mimeType = 'image/webp';
@@ -109,33 +147,51 @@ async function compressImageWithLimits(
     let blob = await canvasToBlob(canvas, mimeType, initialQuality);
 
     if (!blob || blob.type !== 'image/webp') {
-      mimeType = 'image/jpeg';
-      extension = 'jpg';
-      blob = await canvasToBlob(canvas, mimeType, initialQuality);
+      if (preserveTransparency) {
+        mimeType = 'image/png';
+        extension = 'png';
+        blob = await canvasToBlob(canvas, mimeType);
+      } else {
+        mimeType = 'image/jpeg';
+        extension = 'jpg';
+        blob = await canvasToBlob(canvas, mimeType, initialQuality);
+      }
     }
 
     for (const q of stepQualities) {
       if (blob && blob.size <= targetBytes) break;
+      if (mimeType === 'image/png') break;
       const nextBlob = await canvasToBlob(canvas, mimeType, q);
       if (nextBlob) blob = nextBlob;
     }
 
-    // If a high-detail photo is still above targetBytes, step down slightly to 960px
-    if (blob && blob.size > targetBytes && maxDimension > 960) {
-      const fallbackScale = Math.min(960 / srcW, 960 / srcH, 1);
-      const fbW = Math.max(1, Math.round(srcW * fallbackScale));
-      const fbH = Math.max(1, Math.round(srcH * fallbackScale));
+    // If a high-detail photo is still above targetBytes, step down max dimension slightly
+    const fallbackCap = preserveTransparency ? 192 : 960;
+    if (blob && blob.size > targetBytes && maxDimension > fallbackCap) {
+      const { width: fbW, height: fbH } = computeFittedDimensions(
+        srcW,
+        srcH,
+        fallbackCap
+      );
       if (fbW < targetW || fbH < targetH) {
         const fbCanvas = document.createElement('canvas');
         fbCanvas.width = fbW;
         fbCanvas.height = fbH;
         const fbCtx = fbCanvas.getContext('2d');
         if (fbCtx) {
-          fbCtx.fillStyle = '#FFFFFF';
-          fbCtx.fillRect(0, 0, fbW, fbH);
+          if (preserveTransparency) {
+            fbCtx.clearRect(0, 0, fbW, fbH);
+          } else {
+            fbCtx.fillStyle = '#FFFFFF';
+            fbCtx.fillRect(0, 0, fbW, fbH);
+          }
           fbCtx.drawImage(decoded.source, 0, 0, fbW, fbH);
           for (const q of [0.75, 0.62, 0.5]) {
-            const fbBlob = await canvasToBlob(fbCanvas, mimeType, q);
+            const fbBlob = await canvasToBlob(
+              fbCanvas,
+              mimeType,
+              mimeType === 'image/png' ? undefined : q
+            );
             if (fbBlob && (!blob || fbBlob.size < blob.size)) {
               blob = fbBlob;
               targetW = fbW;
@@ -185,5 +241,26 @@ export async function compressPostImage(file) {
     hardMaxBytes: POST_BUCKET_MAX_BYTES,
     initialQuality: 0.8,
     stepQualities: [0.72, 0.62, 0.52, 0.42],
+  });
+}
+
+export async function compressChatImage(file) {
+  return compressImageWithLimits(file, {
+    maxDimension: CHAT_MAX_DIMENSION,
+    targetBytes: CHAT_TARGET_MAX_BYTES,
+    hardMaxBytes: CHAT_BUCKET_MAX_BYTES,
+    initialQuality: 0.8,
+    stepQualities: [0.72, 0.62, 0.52, 0.42],
+  });
+}
+
+export async function compressStickerImage(file) {
+  return compressImageWithLimits(file, {
+    maxDimension: STICKER_MAX_DIMENSION,
+    targetBytes: STICKER_TARGET_MAX_BYTES,
+    hardMaxBytes: STICKER_BUCKET_MAX_BYTES,
+    initialQuality: 0.85,
+    stepQualities: [0.76, 0.66, 0.56, 0.45, 0.35],
+    preserveTransparency: true,
   });
 }

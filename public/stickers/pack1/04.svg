@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 148" width="148" height="148">
+  <circle cx="74" cy="70" r="64" fill="#FDE8DC" stroke="#9A3412" stroke-width="5"/>
+  <path d="M54 52h40l-4 34H58z" fill="#78350F" stroke="#231B15" stroke-width="4" stroke-linejoin="round"/><path d="M46 84h56l-6 14H52z" fill="#D4D4D8" stroke="#231B15" stroke-width="4" stroke-linejoin="round"/><path d="M56 50c12-8 24-8 36 0" fill="#FFFBEB" stroke="#231B15" stroke-width="3"/><path d="M68 38c-2-5 3-9 0-14M80 38c-2-5 3-9 0-14" fill="none" stroke="#9A3412" stroke-width="3" stroke-linecap="round"/>
+  <rect x="16" y="108" width="116" height="28" rx="14" fill="#231B15"/>
+  <text x="74" y="127" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="900" fill="#FFFBF5" letter-spacing="0.5">KAAPI!</text>
+</svg>

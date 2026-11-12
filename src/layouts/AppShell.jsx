@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useMatch } from 'react-router-dom';
 import {
   Activity,
   Camera,
@@ -12,10 +12,13 @@ import {
 } from 'lucide-react';
 import BrandMark from '../components/BrandMark';
 import { useAuth } from '../hooks/useAuth';
+import { useChatUnread } from '../hooks/useChatUnread';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 
 export default function AppShell() {
   const { session, profile, role } = useAuth();
+  const { unreadTotal } = useChatUnread();
+  const isChatThreadRoute = Boolean(useMatch('/chat/:id'));
 
   const isMemberOrAdmin = hasRequiredRole(role, 'member');
   const isAdmin = role === 'admin';
@@ -90,15 +93,33 @@ export default function AppShell() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center gap-3 font-semibold text-sm transition-colors ${
+                `min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 font-semibold text-sm transition-colors ${
                   isActive
                     ? 'bg-[#E86A33] text-white shadow-xs'
                     : 'text-[#4A3A2E] hover:bg-[#F7EAD9]'
                 }`
               }
             >
-              <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{label}</span>
+              {({ isActive }) => (
+                <>
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{label}</span>
+                  </span>
+                  {to === '/chat' && unreadTotal > 0 ? (
+                    <span
+                      aria-label={`${unreadTotal} unread chat messages`}
+                      className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 ${
+                        isActive
+                          ? 'bg-white text-[#E86A33]'
+                          : 'bg-[#E86A33] text-white'
+                      }`}
+                    >
+                      {unreadTotal > 99 ? '99+' : unreadTotal}
+                    </span>
+                  ) : null}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -189,39 +210,61 @@ export default function AppShell() {
       </header>
 
       {/* Main Page Content */}
-      <main className="flex-1 min-w-0 safe-x pb-24 md:pb-10 mobile-main-pad">
-        <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+      <main
+        className={`flex-1 min-w-0 safe-x ${
+          isChatThreadRoute ? 'pb-0 md:pb-6' : 'pb-24 md:pb-10 mobile-main-pad'
+        }`}
+      >
+        <div
+          className={`w-full max-w-5xl mx-auto ${
+            isChatThreadRoute
+              ? 'px-0 md:px-6 lg:px-8 py-0 md:py-6'
+              : 'px-4 sm:px-6 lg:px-8 py-4 sm:py-8'
+          }`}
+        >
           <Outlet />
         </div>
       </main>
 
       {/* Mobile Bottom Tab Bar */}
-      <nav
-        className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFF7EC]/95 backdrop-blur-md border-t border-[#EADFD2] safe-bottom safe-x"
-        aria-label="Mobile navigation"
-      >
-        <div className="px-1.5 py-1.5 flex items-center justify-between gap-2">
-          {mobileBottomItems.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `flex-1 min-w-[44px] min-h-[46px] px-0.5 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                  isActive
-                    ? 'bg-[#E86A33]/15 text-[#C94F1D] font-bold'
-                    : 'text-[#6A5749] font-medium hover:bg-[#F7EAD9]'
-                }`
-              }
-            >
-              <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span className="text-[10px] sm:text-xs leading-tight truncate max-w-full">
-                {label}
-              </span>
-            </NavLink>
-          ))}
-        </div>
-      </nav>
+      {!isChatThreadRoute ? (
+        <nav
+          className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFF7EC]/95 backdrop-blur-md border-t border-[#EADFD2] safe-bottom safe-x"
+          aria-label="Mobile navigation"
+        >
+          <div className="px-1 py-1.5 flex items-center justify-between gap-2">
+            {mobileBottomItems.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `relative flex-1 min-w-[44px] min-h-[46px] px-0.5 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                    isActive
+                      ? 'bg-[#E86A33]/15 text-[#C94F1D] font-bold'
+                      : 'text-[#6A5749] font-medium hover:bg-[#F7EAD9]'
+                  }`
+                }
+              >
+                <span className="relative inline-flex">
+                  <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  {to === '/chat' && unreadTotal > 0 ? (
+                    <span
+                      aria-label={`${unreadTotal} unread chat messages`}
+                      className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E86A33] text-white text-[9px] font-extrabold inline-flex items-center justify-center leading-none"
+                    >
+                      {unreadTotal > 99 ? '99+' : unreadTotal}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="text-[10px] sm:text-xs leading-tight truncate max-w-full">
+                  {label}
+                </span>
+              </NavLink>
+            ))}
+          </div>
+        </nav>
+      ) : null}
     </div>
   );
 }

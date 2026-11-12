@@ -1,5 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { IndianRupee, MessageCircle } from 'lucide-react';
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import AppShell from './layouts/AppShell';
 import FirstLoginScreen from './components/FirstLoginScreen';
@@ -7,16 +6,25 @@ import { RequireAuth, RequireRole } from './components/RouteGuards';
 import AccessRemovedPage from './pages/AccessRemovedPage';
 import AccountLoadErrorPage from './pages/AccountLoadErrorPage';
 import AdminPage from './pages/AdminPage';
+import ChatPage from './pages/ChatPage';
+import EventDetailPage from './pages/EventDetailPage';
+import EventsPage from './pages/EventsPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import MemberDetailPage from './pages/MemberDetailPage';
 import MembersPage from './pages/MembersPage';
+import NewEventPage from './pages/NewEventPage';
 import NewPostPage from './pages/NewPostPage';
 import PostDetailPage from './pages/PostDetailPage';
 import PostsPage from './pages/PostsPage';
 import ProfilePage from './pages/ProfilePage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import HealthPage from './pages/HealthPage';
+
+function RedirectEventDetail() {
+  const { id } = useParams();
+  return <Navigate to={id ? `/expenses/${id}` : '/expenses'} replace />;
+}
 
 function AppRoutes() {
   const { session, profile, isBlocked, profileLoadFailed, loading } = useAuth();
@@ -54,28 +62,14 @@ function AppRoutes() {
 
         <Route element={<RequireRole role="member" />}>
           <Route path="/posts/new" element={<NewPostPage />} />
-          <Route
-            path="/chat"
-            element={
-              <ComingSoonPage
-                title="Group & 1:1 Chat"
-                description="Private group and one-to-one messaging with custom KSL sticker packs and shared media is on its way."
-                milestoneLabel="Milestone 8"
-                icon={MessageCircle}
-              />
-            }
-          />
-          <Route
-            path="/expenses"
-            element={
-              <ComingSoonPage
-                title="Expense Splitter"
-                description="Split hangout bills fairly, track balances, and settle up easily with UPI links and QR codes."
-                milestoneLabel="Milestones 6 & 7"
-                icon={IndianRupee}
-              />
-            }
-          />
+          <Route path="/chat" element={<ChatPage />} />
+          <Route path="/chat/:id" element={<ChatPage />} />
+          <Route path="/expenses" element={<EventsPage />} />
+          <Route path="/expenses/new" element={<NewEventPage />} />
+          <Route path="/expenses/:id" element={<EventDetailPage />} />
+          <Route path="/events" element={<Navigate to="/expenses" replace />} />
+          <Route path="/events/new" element={<Navigate to="/expenses/new" replace />} />
+          <Route path="/events/:id" element={<RedirectEventDetail />} />
           <Route path="/members" element={<MembersPage />} />
           <Route path="/members/:id" element={<MemberDetailPage />} />
         </Route>

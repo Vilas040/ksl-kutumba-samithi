@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 148" width="148" height="148">
+  <circle cx="74" cy="70" r="64" fill="#FFE4E6" stroke="#E11D48" stroke-width="5"/>
+  <path d="M74 34c-8 14-14 34-14 54h14V34z" fill="#FDBA74" stroke="#231B15" stroke-width="4" stroke-linejoin="round"/><path d="M74 34c8 14 14 34 14 54H74V34z" fill="#FB923C" stroke="#231B15" stroke-width="4" stroke-linejoin="round"/><circle cx="74" cy="24" r="4" fill="#E11D48"/><path d="M46 42l8 4M102 42l-8 4M52 28l6 6M96 28l-6 6" stroke="#E86A33" stroke-width="3.5" stroke-linecap="round"/>
+  <rect x="16" y="108" width="116" height="28" rx="14" fill="#231B15"/>
+  <text x="74" y="127" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="900" fill="#FFFBF5" letter-spacing="0.5">NAMASKARA</text>
+</svg>

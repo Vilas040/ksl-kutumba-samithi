@@ -26,17 +26,18 @@ alter table public.expenses
   add column if not exists note text
     check (note is null or char_length(trim(note)) <= 200);
 
--- Keep legacy occasion expenses' spent_at equal to created_at (idempotent on re-run)
+create index if not exists expenses_spent_at_active_idx
+  on public.expenses (spent_at desc)
+  where deleted_at is null;
+
+-- Keep legacy occasion expenses' spent_at equal to created_at (idempotent on re-run;
+-- placed AFTER index creation because expenses has a deferred constraint trigger)
 update public.expenses ex
 set spent_at = ex.created_at
 from public.events ev
 where ex.event_id = ev.id
   and ev.kind = 'occasion'
   and ex.spent_at is distinct from ex.created_at;
-
-create index if not exists expenses_spent_at_active_idx
-  on public.expenses (spent_at desc)
-  where deleted_at is null;
 
 -- 2. Protect immutable kind on events & mark daily entries cleanly in activity log
 

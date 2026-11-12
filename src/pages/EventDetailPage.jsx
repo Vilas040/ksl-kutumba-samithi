@@ -1125,10 +1125,8 @@ export default function EventDetailPage() {
                           ) : null}
                         </div>
 
-                        <p className="text-xs text-[var(--ksl-text-muted)] flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span>{formatEventDate(ex.expense_date)}</span>
-                          <span>&bull;</span>
-                          <span className="break-words">{payerSummary}</span>
+                        <p className="text-xs text-[var(--ksl-text-muted)] break-words ksl-num">
+                          {formatEventDate(ex.expense_date)} &bull; {payerSummary}
                         </p>
                       </div>
 

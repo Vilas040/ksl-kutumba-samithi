@@ -32,7 +32,7 @@ export default function Tabs({
               <span
                 className={`text-[11px] px-1.5 py-0.5 rounded-full font-extrabold ksl-num ${
                   active
-                    ? 'bg-white/20 text-white'
+                    ? 'bg-white text-[#9b3408]'
                     : 'bg-[var(--ksl-surface)] text-[var(--ksl-text-muted)]'
                 }`}
               >
@@ -45,3 +45,4 @@ export default function Tabs({
     </div>
   );
 }
+

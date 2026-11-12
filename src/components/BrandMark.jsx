@@ -1,7 +1,7 @@
 export default function BrandMark({ sizeClass = 'w-9 h-9' }) {
   return (
     <div
-      className={`${sizeClass} shrink-0 rounded-xl bg-gradient-to-br from-[#C24914] to-[#9E370D] text-white flex items-center justify-center shadow-ksl-sm ring-1 ring-black/10 aspect-square overflow-hidden`}
+      className={`${sizeClass} shrink-0 rounded-xl bg-[var(--ksl-saffron)] bg-gradient-to-br from-[#C24914] to-[#9E370D] text-white flex items-center justify-center shadow-ksl-sm ring-1 ring-black/10 aspect-square overflow-hidden`}
       aria-hidden="true"
     >
       <svg viewBox="0 0 40 40" className="w-full h-full">

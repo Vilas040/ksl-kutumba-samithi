@@ -18,6 +18,12 @@ import {
 import Avatar from '../components/Avatar';
 import PostCard from '../components/PostCard';
 import ConfirmDialog from '../components/ConfirmDialog';
+import {
+  Card,
+  CONTROL_INPUT_CLASSES,
+  PostFeedSkeleton,
+  getButtonClasses,
+} from '../components/ui';
 
 export default function PostDetailPage() {
   const { id } = useParams();
@@ -291,9 +297,8 @@ export default function PostDetailPage() {
 
   if (loading) {
     return (
-      <div className="max-w-2xl mx-auto py-8 flex flex-col items-center justify-center gap-3 text-[#5C4B3E]">
-        <Loader2 className="w-7 h-7 animate-spin text-[#E86A33]" aria-hidden="true" />
-        <p className="text-sm font-medium">Loading post...</p>
+      <div className="max-w-2xl mx-auto">
+        <PostFeedSkeleton count={1} />
       </div>
     );
   }
@@ -301,21 +306,20 @@ export default function PostDetailPage() {
   if (notFound) {
     return (
       <div className="max-w-xl mx-auto py-6">
-        <div className="rounded-3xl bg-white border border-[#EADFD2] p-6 sm:p-8 text-center space-y-4">
-          <h1 className="text-xl font-extrabold text-[#231B15]">
+        <Card padding="p-6 sm:p-8" className="text-center space-y-4">
+          <h1 className="text-xl font-extrabold text-[var(--ksl-text)]">
             Post not found
           </h1>
-          <p className="text-sm text-[#5C4B3E]">
+          <p className="text-sm text-[var(--ksl-text-muted)]">
             This photo post may have been deleted or the link is no longer valid.
           </p>
-          <Link
-            to="/posts"
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] text-white font-bold text-sm inline-flex items-center gap-2 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Back to Posts</span>
-          </Link>
-        </div>
+          <div className="flex justify-center">
+            <Link to="/posts" className={getButtonClasses({ variant: 'primary' })}>
+              <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Back to Posts</span>
+            </Link>
+          </div>
+        </Card>
       </div>
     );
   }
@@ -323,10 +327,7 @@ export default function PostDetailPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <div>
-        <Link
-          to="/posts"
-          className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-sm font-semibold text-[#231B15] inline-flex items-center gap-2 transition-colors"
-        >
+        <Link to="/posts" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
           <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>Back to Posts</span>
         </Link>
@@ -335,7 +336,7 @@ export default function PostDetailPage() {
       {error ? (
         <div
           role="alert"
-          className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] p-4 text-sm font-medium text-[#DC2626] break-words space-y-1"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 text-sm font-semibold text-[var(--ksl-danger-text)] break-words space-y-1"
         >
           <p>{error.message}</p>
           {error.code ? (
@@ -357,10 +358,10 @@ export default function PostDetailPage() {
           />
 
           {/* Comments */}
-          <section className="rounded-3xl bg-white/95 border border-[#EADFD2] p-4 sm:p-6 shadow-xs space-y-4">
+          <Card as="section" padding="p-4 sm:p-6" className="space-y-4">
             <div className="flex items-center gap-2">
-              <MessageCircle className="w-5 h-5 text-[#E86A33] shrink-0" aria-hidden="true" />
-              <h2 className="text-base sm:text-lg font-extrabold text-[#231B15]">
+              <MessageCircle className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+              <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
                 Comments ({comments.length})
               </h2>
             </div>
@@ -368,7 +369,7 @@ export default function PostDetailPage() {
             {commentsLoadError ? (
               <div
                 role="alert"
-                className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-sm font-medium text-[#DC2626] break-words space-y-0.5"
+                className="rounded-xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] px-3.5 py-2.5 text-sm font-semibold text-[var(--ksl-danger-text)] break-words space-y-0.5"
               >
                 <p>{commentsLoadError.message}</p>
                 {commentsLoadError.code ? (
@@ -378,7 +379,7 @@ export default function PostDetailPage() {
                 ) : null}
               </div>
             ) : comments.length === 0 ? (
-              <p className="text-sm text-[#6A5749] py-2">
+              <p className="text-sm text-[var(--ksl-text-muted)] py-2">
                 No comments yet. Be the first to say something!
               </p>
             ) : (
@@ -394,7 +395,7 @@ export default function PostDetailPage() {
                   return (
                     <li
                       key={comment.id}
-                      className="rounded-2xl bg-[#FFFBF5] border border-[#EADFD2] p-3.5 flex items-start justify-between gap-3 min-w-0"
+                      className="rounded-2xl bg-[var(--ksl-bg)] border border-[var(--ksl-border)] p-3.5 flex items-start justify-between gap-3 min-w-0"
                     >
                       <div className="flex items-start gap-2.5 min-w-0 flex-1">
                         <Avatar
@@ -405,14 +406,14 @@ export default function PostDetailPage() {
                         />
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span className="font-bold text-sm text-[#231B15] break-words">
+                            <span className="font-bold text-sm text-[var(--ksl-text)] break-words">
                               {authorName}
                             </span>
-                            <span className="text-xs text-[#7A5438]">
+                            <span className="text-xs text-[var(--ksl-text-muted)]">
                               {formatPostTime(comment.created_at)}
                             </span>
                           </div>
-                          <p className="text-sm text-[#231B15] leading-relaxed whitespace-pre-wrap break-words">
+                          <p className="text-sm text-[var(--ksl-text)] leading-relaxed whitespace-pre-wrap break-words">
                             {comment.body}
                           </p>
                         </div>
@@ -423,7 +424,7 @@ export default function PostDetailPage() {
                           type="button"
                           onClick={() => setDeleteCommentTarget(comment)}
                           aria-label="Delete comment"
-                          className="min-w-[44px] min-h-[44px] rounded-xl text-[#DC2626] hover:bg-[#FEF2F2] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                          className={getButtonClasses({ variant: 'dangerSoft', size: 'icon', className: 'shrink-0' })}
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
@@ -435,16 +436,16 @@ export default function PostDetailPage() {
             )}
 
             {/* Add Comment Composer */}
-            <form onSubmit={handleAddComment} className="space-y-3 pt-2 border-t border-[#F2E9DF]">
+            <form onSubmit={handleAddComment} className="space-y-3 pt-2 border-t border-[var(--ksl-border)]">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="comment-input"
-                    className="block text-sm font-semibold text-[#231B15]"
+                    className="block text-sm font-semibold text-[var(--ksl-text)]"
                   >
                     Add a comment
                   </label>
-                  <span className="text-xs text-[#7A5438]">
+                  <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
                     {commentText.length} / {MAX_COMMENT_LENGTH}
                   </span>
                 </div>
@@ -459,14 +460,14 @@ export default function PostDetailPage() {
                   }}
                   onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
                   placeholder="Write a comment..."
-                  className="w-full min-h-[52px] p-3 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+                  className={`${CONTROL_INPUT_CLASSES} min-h-[52px]`}
                 />
               </div>
 
               {commentError ? (
                 <div
                   role="alert"
-                  className="text-sm font-medium text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-2.5 break-words space-y-0.5"
+                  className="text-sm font-semibold text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] rounded-xl px-3.5 py-2.5 break-words space-y-0.5"
                 >
                   <p>{commentError.message}</p>
                   {commentError.code ? (
@@ -480,7 +481,10 @@ export default function PostDetailPage() {
               <button
                 type="submit"
                 disabled={sendingComment || !commentText.trim()}
-                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className={getButtonClasses({
+                  variant: 'primary',
+                  className: 'w-full sm:w-auto',
+                })}
               >
                 {sendingComment ? (
                   <>
@@ -495,7 +499,7 @@ export default function PostDetailPage() {
                 )}
               </button>
             </form>
-          </section>
+          </Card>
         </>
       ) : null}
 
@@ -527,4 +531,3 @@ export default function PostDetailPage() {
     </div>
   );
 }
-

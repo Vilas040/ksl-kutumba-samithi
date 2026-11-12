@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Loader2, RefreshCw, Shield, Users } from 'lucide-react';
+import { ChevronRight, RefreshCw, Shield, Users } from 'lucide-react';
 import Avatar from '../components/Avatar';
+import {
+  Badge,
+  EmptyState,
+  MemberGridSkeleton,
+  PageHeader,
+  getButtonClasses,
+} from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel } from '../lib/authHelpers';
 import { supabase } from '../lib/supabase';
@@ -43,57 +50,54 @@ export default function MembersPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
-        <div className="space-y-1 min-w-0">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDE8DC] text-[#C94F1D] text-xs font-bold">
-            <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>KSL Members Directory</span>
-          </div>
-          <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] font-extrabold text-[#231B15] tracking-tight break-words">
-            Members ({members.length})
-          </h1>
-          <p className="text-sm text-[#5C4B3E] break-words">
-            Tap any friend to see their bio and shared WhatsApp or UPI details.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={loadMembers}
-          disabled={loading}
-          className="min-h-[44px] px-4 py-2 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-sm font-semibold text-[#231B15] inline-flex items-center justify-center gap-2 self-start sm:self-auto shrink-0 transition-colors cursor-pointer"
-        >
-          <RefreshCw
-            className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
-            aria-hidden="true"
-          />
-          <span>Refresh</span>
-        </button>
-      </div>
-
-      {loading ? (
-        <div className="rounded-3xl bg-white border border-[#EADFD2] p-8 flex items-center justify-center gap-3 text-[#5C4B3E]">
-          <Loader2 className="w-5 h-5 animate-spin text-[#E86A33]" aria-hidden="true" />
-          <span className="text-sm font-medium">Loading members...</span>
-        </div>
-      ) : error ? (
-        <div
-          role="alert"
-          className="rounded-3xl bg-[#FEF2F2] border border-[#FECACA] p-5 space-y-3 text-sm text-[#DC2626]"
-        >
-          <p className="font-medium break-words">{error}</p>
+      <PageHeader
+        kicker="KSL Members Directory"
+        kickerIcon={Users}
+        kickerVariant="saffron"
+        title={
+          <span>
+            Members <span className="ksl-num">({members.length})</span>
+          </span>
+        }
+        subtitle="Tap any friend to see their bio and shared WhatsApp or UPI details."
+        actions={
           <button
             type="button"
             onClick={loadMembers}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#231B15] text-white font-semibold text-sm cursor-pointer"
+            disabled={loading}
+            className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+          >
+            <RefreshCw
+              className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span>Refresh</span>
+          </button>
+        }
+      />
+
+      {loading ? (
+        <MemberGridSkeleton count={6} />
+      ) : error ? (
+        <div
+          role="alert"
+          className="rounded-3xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
+        >
+          <p className="font-semibold break-words">{error}</p>
+          <button
+            type="button"
+            onClick={loadMembers}
+            className={getButtonClasses({ variant: 'danger', size: 'sm' })}
           >
             Try again
           </button>
         </div>
       ) : members.length === 0 ? (
-        <div className="rounded-3xl bg-white border border-[#EADFD2] p-8 text-center text-sm text-[#5C4B3E]">
-          No approved members found yet.
-        </div>
+        <EmptyState
+          illustration="members"
+          title="No approved members yet"
+          description="Once an admin approves friends into KSL Kutumba Samithi, their profiles will appear here."
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {members.map((member) => {
@@ -104,42 +108,34 @@ export default function MembersPage() {
               <Link
                 key={member.id}
                 to={`/members/${member.id}`}
-                className="group min-w-0 min-h-[88px] rounded-2xl bg-white/95 border border-[#EADFD2] hover:border-[#E86A33] p-4 shadow-xs hover:shadow-md transition-all flex items-start gap-3.5"
+                className="group min-w-0 min-h-[88px] rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-saffron)] p-4 shadow-ksl-sm hover:shadow-ksl-md transition-all flex items-start gap-3.5"
               >
                 <Avatar src={member.avatar_url} name={name} sizeClass="w-14 h-14 text-lg" />
 
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-start justify-between gap-2 min-w-0">
                     <div className="min-w-0">
-                      <p className="font-extrabold text-base text-[#231B15] leading-snug break-words group-hover:text-[#C94F1D] transition-colors">
+                      <p className="font-extrabold text-base text-[var(--ksl-text)] leading-snug break-words group-hover:text-[var(--ksl-saffron-text)] transition-colors">
                         {name}
                       </p>
-                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                        <span
-                          className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                            member.role === 'admin'
-                              ? 'bg-[#DCF2E6] text-[#2D6A4F]'
-                              : 'bg-[#FDE8DC] text-[#C94F1D]'
-                          }`}
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <Badge
+                          variant={member.role === 'admin' ? 'teal' : 'saffron'}
+                          icon={Shield}
                         >
-                          <Shield className="w-3 h-3 shrink-0" aria-hidden="true" />
-                          <span>{formatRoleLabel(member.role)}</span>
-                        </span>
-                        {isMe ? (
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#E5ECFA] text-[#2B54A3]">
-                            You
-                          </span>
-                        ) : null}
+                          {formatRoleLabel(member.role)}
+                        </Badge>
+                        {isMe ? <Badge variant="info">You</Badge> : null}
                       </div>
                     </div>
 
                     <ChevronRight
-                      className="w-5 h-5 text-[#9C8673] group-hover:text-[#E86A33] shrink-0 mt-0.5"
+                      className="w-5 h-5 text-[var(--ksl-text-subtle)] group-hover:text-[var(--ksl-saffron-text)] shrink-0 mt-0.5 transition-colors"
                       aria-hidden="true"
                     />
                   </div>
 
-                  <p className="text-xs sm:text-sm text-[#5C4B3E] line-clamp-2 break-words">
+                  <p className="text-xs sm:text-sm text-[var(--ksl-text-muted)] line-clamp-2 break-words">
                     {member.bio?.trim() || 'No bio added yet.'}
                   </p>
                 </div>
@@ -151,4 +147,3 @@ export default function MembersPage() {
     </section>
   );
 }
-

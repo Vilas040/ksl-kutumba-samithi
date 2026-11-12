@@ -8,6 +8,12 @@ import {
   Send,
   Trash2,
 } from 'lucide-react';
+import {
+  Badge,
+  Card,
+  CONTROL_INPUT_CLASSES,
+  getButtonClasses,
+} from '../components/ui';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { compressPostImage } from '../lib/imageCompression';
@@ -197,7 +203,6 @@ export default function NewPostPage() {
 
       navigate('/posts', { replace: true });
     } catch (err) {
-      // Clean up any partial uploads or orphaned post row
       if (postInserted) {
         try {
           await supabase.from('posts').delete().eq('id', postId).eq('author_id', user.id);
@@ -232,30 +237,26 @@ export default function NewPostPage() {
   return (
     <div className="max-w-xl mx-auto space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <Link
-          to="/posts"
-          className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-sm font-semibold text-[#231B15] inline-flex items-center gap-2 transition-colors"
-        >
+        <Link to="/posts" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
           <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>Back to Posts</span>
         </Link>
 
-        <span className="text-xs font-semibold text-[#7A5438]">
+        <span className="text-xs font-bold text-[var(--ksl-text-muted)] ksl-num">
           {items.length} / {MAX_POST_IMAGES} photos
         </span>
       </div>
 
-      <section className="rounded-3xl bg-white/95 border border-[#EADFD2] p-5 sm:p-6 shadow-xs space-y-5">
-        <div className="space-y-1 min-w-0">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDE8DC] text-[#C94F1D] text-xs font-bold">
-            <Camera className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>New Photo Post</span>
-          </div>
-          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-extrabold text-[#231B15] break-words">
+      <Card as="section" variant="elevated" padding="p-5 sm:p-6" className="space-y-5">
+        <div className="space-y-2 min-w-0">
+          <Badge variant="saffron" icon={Camera}>
+            New Photo Post
+          </Badge>
+          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-extrabold text-[var(--ksl-text)] break-words">
             Share a moment
           </h1>
-          <p className="text-sm text-[#5C4B3E] break-words">
-            Pick 1–4 photos. We automatically resize and compress them on your
+          <p className="text-sm text-[var(--ksl-text-muted)] break-words">
+            Pick 1&ndash;4 photos. We automatically resize and compress them on your
             device so uploads stay fast and lightweight.
           </p>
         </div>
@@ -276,9 +277,9 @@ export default function NewPostPage() {
               type="button"
               disabled={compressing || submitting || items.length >= MAX_POST_IMAGES}
               onClick={() => fileInputRef.current?.click()}
-              className="w-full min-h-[52px] px-4 py-3 rounded-2xl border-2 border-dashed border-[#D8C7B6] hover:border-[#E86A33] bg-[#FFFBF5] hover:bg-[#FFF5EA] disabled:opacity-60 text-[#231B15] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
+              className="w-full min-h-[56px] px-4 py-3.5 rounded-2xl border-2 border-dashed border-[var(--ksl-border-strong)] hover:border-[var(--ksl-saffron)] bg-[var(--ksl-bg)] hover:bg-[var(--ksl-surface-subtle)] disabled:opacity-60 text-[var(--ksl-text)] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
             >
-              <ImagePlus className="w-5 h-5 text-[#E86A33] shrink-0" aria-hidden="true" />
+              <ImagePlus className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
               <span>
                 {items.length >= MAX_POST_IMAGES
                   ? `Maximum ${MAX_POST_IMAGES} photos added`
@@ -295,9 +296,9 @@ export default function NewPostPage() {
               {items.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="rounded-2xl border border-[#EADFD2] bg-[#FFFBF5] overflow-hidden flex flex-col min-w-0"
+                  className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-bg)] overflow-hidden flex flex-col min-w-0"
                 >
-                  <div className="relative bg-[#FAF2E8] aspect-[4/3] overflow-hidden">
+                  <div className="relative bg-[var(--ksl-surface-subtle)] aspect-[4/3] overflow-hidden">
                     <img
                       src={item.previewUrl}
                       alt={`Selected photo ${idx + 1}`}
@@ -309,16 +310,16 @@ export default function NewPostPage() {
                       disabled={submitting}
                       onClick={() => handleRemoveItem(item.id)}
                       aria-label={`Remove photo ${idx + 1}`}
-                      className="absolute top-2 right-2 min-w-[44px] min-h-[44px] rounded-xl bg-black/60 hover:bg-[#DC2626] text-white flex items-center justify-center transition-colors cursor-pointer"
+                      className="absolute top-2 right-2 min-w-[44px] min-h-[44px] rounded-xl bg-black/65 hover:bg-[var(--ksl-danger)] text-white flex items-center justify-center transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
-                  <div className="px-3 py-2 flex items-center justify-between gap-2 text-xs text-[#6A5749]">
+                  <div className="px-3 py-2 flex items-center justify-between gap-2 text-xs text-[var(--ksl-text-muted)] ksl-num">
                     <span>
                       {item.width}&times;{item.height}
                     </span>
-                    <span className="font-semibold text-[#2D6A4F]">
+                    <span className="font-bold text-[var(--ksl-teal-text)]">
                       {formatKb(item.sizeBytes)}
                     </span>
                   </div>
@@ -332,11 +333,11 @@ export default function NewPostPage() {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="new-post-caption"
-                className="block text-sm font-semibold text-[#231B15]"
+                className="block text-sm font-semibold text-[var(--ksl-text)]"
               >
                 Caption (optional)
               </label>
-              <span className="text-xs text-[#7A5438]">
+              <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
                 {caption.trim().length} / {MAX_CAPTION_LENGTH}
               </span>
             </div>
@@ -348,16 +349,16 @@ export default function NewPostPage() {
               onChange={(e) => setCaption(e.target.value)}
               onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
               placeholder="Chai and pakoda evening at Kumaraswamy Layout..."
-              className="w-full min-h-[96px] p-3.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+              className={`${CONTROL_INPUT_CLASSES} min-h-[96px]`}
             />
           </div>
 
           {progressText ? (
             <div
               role="status"
-              className="rounded-xl bg-[#FFF7EC] border border-[#EADFD2] px-3.5 py-2.5 text-sm font-medium text-[#5C4B3E] flex items-center gap-2.5"
+              className="rounded-xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] px-3.5 py-2.5 text-sm font-medium text-[var(--ksl-text)] flex items-center gap-2.5"
             >
-              <Loader2 className="w-4 h-4 animate-spin text-[#E86A33] shrink-0" aria-hidden="true" />
+              <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
               <span>{progressText}</span>
             </div>
           ) : null}
@@ -365,7 +366,7 @@ export default function NewPostPage() {
           {notice ? (
             <p
               role="status"
-              className="text-sm font-medium text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] rounded-xl px-3.5 py-2.5 break-words"
+              className="text-sm font-semibold text-[var(--ksl-warn-text)] bg-[var(--ksl-warn-soft)] border border-[var(--ksl-border)] rounded-xl px-3.5 py-2.5 break-words"
             >
               {notice}
             </p>
@@ -374,7 +375,7 @@ export default function NewPostPage() {
           {error ? (
             <p
               role="alert"
-              className="text-sm font-medium text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-2.5 break-words"
+              className="text-sm font-semibold text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] rounded-xl px-3.5 py-2.5 break-words"
             >
               {error}
             </p>
@@ -383,7 +384,7 @@ export default function NewPostPage() {
           <button
             type="submit"
             disabled={compressing || submitting || items.length === 0}
-            className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-base inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className={getButtonClasses({ variant: 'primary', fullWidth: true })}
           >
             {submitting ? (
               <>
@@ -398,8 +399,7 @@ export default function NewPostPage() {
             )}
           </button>
         </form>
-      </section>
+      </Card>
     </div>
   );
 }
-

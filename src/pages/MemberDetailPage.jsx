@@ -12,6 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
+import { Badge, Card, CardListSkeleton, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel } from '../lib/authHelpers';
 import { buildWhatsAppUrl } from '../lib/contactHelpers';
@@ -116,45 +117,39 @@ export default function MemberDetailPage() {
   return (
     <section className="max-w-xl mx-auto space-y-5">
       <div>
-        <Link
-          to="/members"
-          className="min-h-[44px] px-4 py-2 rounded-xl bg-white border border-[#D8C7B6] hover:bg-[#F7EFE4] text-sm font-semibold text-[#231B15] inline-flex items-center gap-2 transition-colors"
-        >
+        <Link to="/members" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
           <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>Back to Members</span>
         </Link>
       </div>
 
       {loading ? (
-        <div className="rounded-3xl bg-white border border-[#EADFD2] p-8 flex items-center justify-center gap-3 text-[#5C4B3E]">
-          <Loader2 className="w-5 h-5 animate-spin text-[#E86A33]" aria-hidden="true" />
-          <span className="text-sm font-medium">Loading member...</span>
-        </div>
+        <CardListSkeleton count={2} />
       ) : error ? (
         <div
           role="alert"
-          className="rounded-3xl bg-[#FEF2F2] border border-[#FECACA] p-5 space-y-3 text-sm text-[#DC2626]"
+          className="rounded-3xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
         >
-          <p className="font-medium break-words">{error}</p>
+          <p className="font-semibold break-words">{error}</p>
           <button
             type="button"
             onClick={loadMemberDetail}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#231B15] text-white font-semibold text-sm cursor-pointer"
+            className={getButtonClasses({ variant: 'danger', size: 'sm' })}
           >
             Try again
           </button>
         </div>
       ) : !member ? (
-        <div className="rounded-3xl bg-white border border-[#EADFD2] p-6 text-center space-y-3">
-          <h1 className="text-xl font-extrabold text-[#231B15]">
+        <Card padding="p-6" className="text-center space-y-3">
+          <h1 className="text-xl font-extrabold text-[var(--ksl-text)]">
             Member not found
           </h1>
-          <p className="text-sm text-[#5C4B3E]">
+          <p className="text-sm text-[var(--ksl-text-muted)]">
             This profile may not exist or is not an active member.
           </p>
-        </div>
+        </Card>
       ) : (
-        <div className="rounded-3xl bg-white/95 border border-[#EADFD2] p-5 sm:p-7 shadow-xs space-y-6">
+        <Card variant="elevated" padding="p-5 sm:p-7" className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
             <Avatar
               src={member.avatar_url}
@@ -162,36 +157,28 @@ export default function MemberDetailPage() {
               sizeClass="w-20 h-20 sm:w-24 sm:h-24 text-2xl"
             />
 
-            <div className="min-w-0 space-y-1.5">
+            <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-extrabold text-[#231B15] leading-tight break-words">
+                <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-extrabold text-[var(--ksl-text)] leading-tight break-words">
                   {member.display_name?.trim() || 'KSL Friend'}
                 </h1>
-                {member.id === user?.id ? (
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#E5ECFA] text-[#2B54A3]">
-                    You
-                  </span>
-                ) : null}
+                {member.id === user?.id ? <Badge variant="info">You</Badge> : null}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span
-                  className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${
-                    member.role === 'admin'
-                      ? 'bg-[#DCF2E6] text-[#2D6A4F]'
-                      : 'bg-[#FDE8DC] text-[#C94F1D]'
-                  }`}
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <Badge
+                  variant={member.role === 'admin' ? 'teal' : 'saffron'}
+                  icon={Shield}
                 >
-                  <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{formatRoleLabel(member.role)}</span>
-                </span>
+                  {formatRoleLabel(member.role)}
+                </Badge>
 
                 {member.id !== user?.id ? (
                   <button
                     type="button"
                     disabled={startingChat}
                     onClick={handleStartDirectChat}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+                    className={getButtonClasses({ variant: 'primary', size: 'sm' })}
                   >
                     {startingChat ? (
                       <>
@@ -210,24 +197,24 @@ export default function MemberDetailPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[#FFFBF5] border border-[#EADFD2] p-4 space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#7A5438]">
+          <div className="rounded-2xl bg-[var(--ksl-bg)] border border-[var(--ksl-border)] p-4 space-y-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-subtle)]">
               Bio
             </p>
-            <p className="text-sm sm:text-base text-[#231B15] leading-relaxed break-words">
+            <p className="text-sm sm:text-base text-[var(--ksl-text)] leading-relaxed break-words">
               {member.bio?.trim() || 'No bio added yet.'}
             </p>
           </div>
 
           {/* Shared Contact Section */}
-          <div className="rounded-2xl bg-[#FFF7EC] border border-[#EADFD2] p-4 sm:p-5 space-y-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#7A5438]">
+          <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-4 sm:p-5 space-y-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-subtle)]">
               Contact &amp; UPI
             </p>
 
             {!contact.phone_e164 && !contact.upi_id ? (
-              <div className="flex items-start gap-2.5 text-sm text-[#5C4B3E]">
-                <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#8C7461]" aria-hidden="true" />
+              <div className="flex items-start gap-2.5 text-sm text-[var(--ksl-text-muted)]">
+                <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[var(--ksl-text-subtle)]" aria-hidden="true" />
                 <p className="break-words">
                   This member keeps their phone number and UPI ID private.
                 </p>
@@ -237,10 +224,10 @@ export default function MemberDetailPage() {
                 {contact.phone_e164 ? (
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Phone className="w-4 h-4 text-[#2D6A4F] shrink-0" aria-hidden="true" />
+                      <Phone className="w-4 h-4 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
                       <div className="min-w-0">
-                        <p className="text-xs text-[#7A5438]">Phone</p>
-                        <p className="font-bold text-sm sm:text-base text-[#231B15] break-all">
+                        <p className="text-xs text-[var(--ksl-text-muted)]">Phone</p>
+                        <p className="font-bold text-sm sm:text-base text-[var(--ksl-text)] break-all ksl-num">
                           {contact.phone_e164}
                         </p>
                       </div>
@@ -251,7 +238,7 @@ export default function MemberDetailPage() {
                         href={whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1EB956] text-[#0B2E19] font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-xs shrink-0 transition-colors"
+                        className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1EB956] text-[#082414] font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-ksl-sm shrink-0 transition-colors"
                       >
                         <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>Call on WhatsApp</span>
@@ -263,10 +250,10 @@ export default function MemberDetailPage() {
                 {contact.upi_id ? (
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Wallet className="w-4 h-4 text-[#E86A33] shrink-0" aria-hidden="true" />
+                      <Wallet className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
                       <div className="min-w-0">
-                        <p className="text-xs text-[#7A5438]">UPI ID</p>
-                        <p className="font-bold text-sm sm:text-base text-[#231B15] break-all">
+                        <p className="text-xs text-[var(--ksl-text-muted)]">UPI ID</p>
+                        <p className="font-bold text-sm sm:text-base text-[var(--ksl-text)] break-all">
                           {contact.upi_id}
                         </p>
                       </div>
@@ -275,11 +262,11 @@ export default function MemberDetailPage() {
                     <button
                       type="button"
                       onClick={handleCopyUpi}
-                      className="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-[#F7EFE4] border border-[#D8C7B6] text-[#231B15] font-semibold text-sm inline-flex items-center justify-center gap-2 shrink-0 transition-colors cursor-pointer"
+                      className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
                     >
                       {copiedUpi ? (
                         <>
-                          <Check className="w-4 h-4 text-[#2D6A4F] shrink-0" aria-hidden="true" />
+                          <Check className="w-4 h-4 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
                           <span>Copied!</span>
                         </>
                       ) : (
@@ -294,9 +281,8 @@ export default function MemberDetailPage() {
               </div>
             )}
           </div>
-        </div>
+        </Card>
       )}
     </section>
   );
 }
-

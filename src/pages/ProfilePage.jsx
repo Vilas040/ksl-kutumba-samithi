@@ -9,9 +9,17 @@ import {
   Save,
   Shield,
   Trash2,
+  User,
   Wallet,
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
+import {
+  Badge,
+  Card,
+  CONTROL_INPUT_CLASSES,
+  PageHeader,
+  getButtonClasses,
+} from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 import {
@@ -271,32 +279,26 @@ export default function ProfilePage() {
 
   return (
     <section className="max-w-2xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
-        <div className="space-y-1 min-w-0">
-          <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] font-extrabold text-[#231B15] tracking-tight break-words">
-            Your Profile
-          </h1>
-          <p className="text-sm sm:text-base text-[#5C4B3E] break-words">
-            Update how friends in Kumaraswamy Layout see you.
-          </p>
-        </div>
+      <PageHeader
+        kicker="Account & Privacy"
+        kickerIcon={User}
+        kickerVariant="saffron"
+        title="Your Profile"
+        subtitle="Update how friends in Kumaraswamy Layout see you."
+        actions={
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+          >
+            <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{signingOut ? 'Logging out...' : 'Log out'}</span>
+          </button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={handleSignOut}
-          disabled={signingOut}
-          className="min-h-[44px] px-4 py-2 rounded-xl bg-[#231B15] hover:bg-[#3A2E25] disabled:opacity-60 text-white font-bold text-sm inline-flex items-center justify-center gap-2 self-start sm:self-auto shrink-0 transition-colors cursor-pointer"
-        >
-          <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{signingOut ? 'Logging out...' : 'Log out'}</span>
-        </button>
-      </div>
-
-      <form
-        onSubmit={handleSave}
-        className="rounded-3xl bg-white/95 border border-[#EADFD2] p-5 sm:p-7 shadow-xs space-y-6"
-        noValidate
-      >
+      <Card as="form" onSubmit={handleSave} variant="elevated" padding="p-5 sm:p-7" className="space-y-6" noValidate>
         {/* Top Summary & Avatar Upload */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
           <Avatar
@@ -305,21 +307,21 @@ export default function ProfilePage() {
             sizeClass="w-20 h-20 text-2xl"
           />
 
-          <div className="min-w-0 flex-1 space-y-2">
+          <div className="min-w-0 flex-1 space-y-2.5">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <span
-                className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${
+              <Badge
+                variant={
                   role === 'admin'
-                    ? 'bg-[#DCF2E6] text-[#2D6A4F]'
+                    ? 'teal'
                     : role === 'member'
-                      ? 'bg-[#FDE8DC] text-[#C94F1D]'
-                      : 'bg-[#FEF3C7] text-[#B45309]'
-                }`}
+                      ? 'saffron'
+                      : 'warn'
+                }
+                icon={Shield}
               >
-                <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{roleLabel}</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-xs text-[#6A5749] min-w-0 break-all">
+                {roleLabel}
+              </Badge>
+              <span className="inline-flex items-center gap-1.5 text-xs text-[var(--ksl-text-muted)] min-w-0 break-all">
                 <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{email}</span>
               </span>
@@ -336,7 +338,7 @@ export default function ProfilePage() {
               />
               <label
                 htmlFor="avatar-file-input"
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#FFF7EC] hover:bg-[#F7EAD9] border border-[#D8C7B6] text-[#231B15] font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className={getButtonClasses({ variant: 'subtle', size: 'sm' })}
               >
                 {compressing ? (
                   <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
@@ -350,7 +352,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={handleClearPhoto}
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-[#FEF2F2] border border-[#E2D2C0] text-[#DC2626] font-semibold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
                 >
                   <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Remove</span>
@@ -359,13 +361,13 @@ export default function ProfilePage() {
             </div>
 
             {pendingAvatar ? (
-              <p className="text-xs font-medium text-[#2D6A4F]">
+              <p className="text-xs font-semibold text-[var(--ksl-teal-text)] ksl-num">
                 Compressed to {Math.round(pendingAvatar.sizeBytes / 1024)} KB (
-                {pendingAvatar.width}&times;{pendingAvatar.height}) — save to
+                {pendingAvatar.width}&times;{pendingAvatar.height}) &mdash; save to
                 upload.
               </p>
             ) : (
-              <p className="text-xs text-[#7A5438]">
+              <p className="text-xs text-[var(--ksl-text-muted)]">
                 Auto-compressed in your browser (max 256&times;256, under 100 KB).
               </p>
             )}
@@ -377,7 +379,7 @@ export default function ProfilePage() {
           <div className="space-y-1.5">
             <label
               htmlFor="profile-display-name"
-              className="block text-sm font-semibold text-[#231B15]"
+              className="block text-sm font-semibold text-[var(--ksl-text)]"
             >
               Display name
             </label>
@@ -391,7 +393,7 @@ export default function ProfilePage() {
               onFocus={(e) =>
                 e.currentTarget.scrollIntoView({ block: 'nearest' })
               }
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15]"
+              className={CONTROL_INPUT_CLASSES}
             />
           </div>
 
@@ -399,11 +401,11 @@ export default function ProfilePage() {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="profile-bio"
-                className="block text-sm font-semibold text-[#231B15]"
+                className="block text-sm font-semibold text-[var(--ksl-text)]"
               >
                 Short bio
               </label>
-              <span className="text-xs text-[#7A5438]">
+              <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
                 {bio.length} / 300
               </span>
             </div>
@@ -417,27 +419,27 @@ export default function ProfilePage() {
                 e.currentTarget.scrollIntoView({ block: 'nearest' })
               }
               placeholder="Filter coffee enthusiast, cricket on Sundays..."
-              className="w-full min-h-[88px] p-3.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+              className={`${CONTROL_INPUT_CLASSES} min-h-[88px]`}
             />
           </div>
         </div>
 
         {/* Members & Admin Only Contact Settings */}
         {isMemberOrAdmin ? (
-          <div className="rounded-2xl bg-[#FFFBF5] border border-[#EADFD2] p-4 sm:p-5 space-y-5">
+          <div className="rounded-2xl bg-[var(--ksl-surface-subtle)]/70 border border-[var(--ksl-border)] p-4 sm:p-5 space-y-5">
             <div className="space-y-1">
-              <h2 className="text-base font-extrabold text-[#231B15]">
+              <h2 className="text-base font-extrabold text-[var(--ksl-text)]">
                 Member Contact &amp; UPI (Optional)
               </h2>
-              <p className="text-xs sm:text-sm text-[#5C4B3E] break-words">
+              <p className="text-xs sm:text-sm text-[var(--ksl-text-muted)] break-words">
                 Only approved members can see these, and only if you turn on the
                 switches below. Visitors never see phone numbers or UPI IDs.
               </p>
             </div>
 
             {contactsLoading ? (
-              <div className="flex items-center gap-2 text-sm text-[#5C4B3E]">
-                <Loader2 className="w-4 h-4 animate-spin text-[#E86A33]" aria-hidden="true" />
+              <div className="flex items-center gap-2 text-sm text-[var(--ksl-text-muted)]">
+                <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
                 <span>Loading your saved contact settings...</span>
               </div>
             ) : (
@@ -447,9 +449,9 @@ export default function ProfilePage() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="profile-phone"
-                      className="text-sm font-semibold text-[#231B15] flex items-center gap-1.5"
+                      className="text-sm font-semibold text-[var(--ksl-text)] flex items-center gap-1.5"
                     >
-                      <Phone className="w-4 h-4 text-[#E86A33] shrink-0" aria-hidden="true" />
+                      <Phone className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
                       <span>WhatsApp / Phone number</span>
                     </label>
                     <div className="flex flex-col min-[420px]:flex-row gap-2">
@@ -457,7 +459,7 @@ export default function ProfilePage() {
                         aria-label="Country code"
                         value={countryCode}
                         onChange={(e) => setCountryCode(e.target.value)}
-                        className="min-h-[44px] px-3 py-2 rounded-xl bg-white border border-[#D8C7B6] text-base text-[#231B15] min-[420px]:w-40 shrink-0"
+                        className={`${CONTROL_INPUT_CLASSES} min-[420px]:w-40 shrink-0 bg-[var(--ksl-surface)] cursor-pointer`}
                       >
                         {COUNTRY_CODES.map((c) => (
                           <option key={c.code} value={c.code}>
@@ -478,13 +480,13 @@ export default function ProfilePage() {
                           e.currentTarget.scrollIntoView({ block: 'nearest' })
                         }
                         placeholder="9876543210"
-                        className="flex-1 min-w-0 min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] text-base text-[#231B15] placeholder:text-[#9C8673]"
+                        className={`${CONTROL_INPUT_CLASSES} flex-1 min-w-0 bg-[var(--ksl-surface)] ksl-num`}
                       />
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between gap-3 min-w-0">
-                    <span className="text-sm font-medium text-[#4A3A2E] break-words">
+                    <span className="text-sm font-medium text-[var(--ksl-text)] break-words">
                       Show my phone to members
                     </span>
                     <button
@@ -494,7 +496,9 @@ export default function ProfilePage() {
                       aria-label="Show my phone to members"
                       onClick={() => setShowPhone((v) => !v)}
                       className={`min-w-[56px] min-h-[44px] px-1.5 rounded-full flex items-center shrink-0 transition-colors cursor-pointer ${
-                        showPhone ? 'bg-[#2D6A4F]' : 'bg-[#D8C7B6]'
+                        showPhone
+                          ? 'bg-[var(--ksl-teal)]'
+                          : 'bg-[var(--ksl-border-strong)]'
                       }`}
                     >
                       <span
@@ -506,16 +510,16 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                <hr className="border-[#EADFD2]" />
+                <hr className="border-[var(--ksl-border)]" />
 
                 {/* UPI ID */}
                 <div className="space-y-3">
                   <div className="space-y-1.5">
                     <label
                       htmlFor="profile-upi"
-                      className="text-sm font-semibold text-[#231B15] flex items-center gap-1.5"
+                      className="text-sm font-semibold text-[var(--ksl-text)] flex items-center gap-1.5"
                     >
-                      <Wallet className="w-4 h-4 text-[#2D6A4F] shrink-0" aria-hidden="true" />
+                      <Wallet className="w-4 h-4 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
                       <span>UPI ID</span>
                     </label>
                     <input
@@ -530,12 +534,12 @@ export default function ProfilePage() {
                         e.currentTarget.scrollIntoView({ block: 'nearest' })
                       }
                       placeholder="name@okaxis"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white border border-[#D8C7B6] focus:border-[#E86A33] text-base text-[#231B15] placeholder:text-[#9C8673]"
+                      className={`${CONTROL_INPUT_CLASSES} bg-[var(--ksl-surface)]`}
                     />
                   </div>
 
                   <div className="flex items-center justify-between gap-3 min-w-0">
-                    <span className="text-sm font-medium text-[#4A3A2E] break-words">
+                    <span className="text-sm font-medium text-[var(--ksl-text)] break-words">
                       Show my UPI ID to members
                     </span>
                     <button
@@ -545,7 +549,9 @@ export default function ProfilePage() {
                       aria-label="Show my UPI ID to members"
                       onClick={() => setShowUpi((v) => !v)}
                       className={`min-w-[56px] min-h-[44px] px-1.5 rounded-full flex items-center shrink-0 transition-colors cursor-pointer ${
-                        showUpi ? 'bg-[#2D6A4F]' : 'bg-[#D8C7B6]'
+                        showUpi
+                          ? 'bg-[var(--ksl-teal)]'
+                          : 'bg-[var(--ksl-border-strong)]'
                       }`}
                     >
                       <span
@@ -560,8 +566,8 @@ export default function ProfilePage() {
             )}
           </div>
         ) : (
-          <div className="rounded-2xl bg-[#FFF7EC] border border-[#EADFD2] p-4 text-xs sm:text-sm text-[#6A5749] break-words">
-            You are currently a <strong>Visitor</strong>. Once an admin approves
+          <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-4 text-xs sm:text-sm text-[var(--ksl-text-muted)] break-words">
+            You are currently a <strong className="text-[var(--ksl-text)]">Visitor</strong>. Once an admin approves
             you as a Member, you can also share an optional phone number and UPI
             ID with the group.
           </div>
@@ -570,7 +576,7 @@ export default function ProfilePage() {
         {error ? (
           <p
             role="alert"
-            className="text-sm font-medium text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-4 py-3 break-words"
+            className="text-sm font-semibold text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] rounded-xl px-4 py-3 break-words"
           >
             {error}
           </p>
@@ -579,7 +585,7 @@ export default function ProfilePage() {
         {success ? (
           <p
             role="status"
-            className="text-sm font-medium text-[#2D6A4F] bg-[#F1F8F4] border border-[#B7DEC7] rounded-xl px-4 py-3 flex items-center gap-2 break-words"
+            className="text-sm font-semibold text-[var(--ksl-teal-text)] bg-[var(--ksl-teal-soft)] border border-[var(--ksl-border)] rounded-xl px-4 py-3 flex items-center gap-2 break-words"
           >
             <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{success}</span>
@@ -590,13 +596,16 @@ export default function ProfilePage() {
           <button
             type="submit"
             disabled={saving || compressing}
-            className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-base inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className={getButtonClasses({
+              variant: 'primary',
+              className: 'w-full sm:w-auto',
+            })}
           >
             <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{saving ? 'Saving...' : 'Save profile'}</span>
           </button>
         </div>
-      </form>
+      </Card>
     </section>
   );
 }

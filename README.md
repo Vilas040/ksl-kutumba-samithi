@@ -546,6 +546,35 @@ Confirm these permissions across participants, non-participants, and visitors:
 
 ---
 
+## 17. Milestone 11b Setup: Settle Up Hub (`/settle`), Batch Payments & 7-Day History
+
+### 17.1 Run the Settle Up & Batch Payments SQL migration
+
+1. Make sure Milestone 11 (`013_daily_expense.sql`) has already been run in **Supabase Dashboard -> SQL Editor**.
+2. Open **Supabase Dashboard** -> **SQL Editor** -> **New query**.
+3. Open `supabase/migrations/014_settle_hub_batches.sql`, copy the entire file, and paste it into the SQL Editor.
+4. Click **Run**.
+   - Creates `settlement_batches` (`status`: `'pending' | 'confirmed' | 'rejected' | 'cancelled'`) with strict RLS (`from_user` / `to_user` members/admins only; zero direct writes) and a unique index blocking concurrent pending batches for the same pair.
+   - Adds nullable `batch_id` to `settlements` and `expense_disputes` plus a trigger preventing out-of-sync status edits on batched settlements outside batch RPCs.
+   - Adds server RPCs `mark_batch_paid(...)` (creates one normal settlement per mini-event via `mark_settlement_paid`, validating full running total and max 100 entries), `confirm_batch(...)`, `reject_batch(...)` (creates one single dispute for the batch), `cancel_batch(...)`, `get_my_daily_pair_entries()`, `get_my_pending_settlements()`, `get_my_waiting_settlement_count()`, and `get_my_payment_history()`.
+
+### 17.2 Important note on the 7-day payment history window
+
+- `get_my_payment_history()` shows payments created within the **last 7 days** (`created_at >= now() - interval '7 days'`).
+- This 7-day window is a **display window only** — underlying `settlements` and `settlement_batches` records stay permanently in PostgreSQL for exact balances and per-event audit logs.
+
+### 17.3 Milestone 11b Role & Privacy Checklist
+
+| Account / Role | Access `/settle` & Menu Badge | See Daily Running Totals (A &harr; B) | Pay / Confirm / Reject | Payment History (`#history`) |
+| --- | --- | --- | --- | --- |
+| **Payer (A)** | Yes (badge when A is receiver) | Yes (netted A &harr; B only) | Can pay full running total once & cancel pending batch | Own last-7-day payments only |
+| **Receiver (B)** | Yes (badge increments) | Yes (netted A &harr; B only) | Sees under **Waiting for you**: **Received** / **Not received** (opens 1 dispute) | Own last-7-day payments only |
+| **Member C (not in A &harr; B entries)** | Yes (only C's own pairs) | **No** A &harr; B data | Only C's own payments | Zero A &harr; B rows |
+| **Admin (not in A &harr; B entries)** | Yes (only Admin's own pairs) | **No** A &harr; B data (**NO admin override**) | Only Admin's own payments | Zero A &harr; B rows |
+| **Visitor / Blocked / Logged-out** | **No** (hidden from Menu; `Members only` / blocked) | **No** | No | Zero rows |
+
+---
+
 ## Tech Stack
 
 - React + Vite (JavaScript)

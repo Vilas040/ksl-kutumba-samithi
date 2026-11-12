@@ -15,17 +15,20 @@ import {
   ShieldCheck,
   User,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import BrandMark from '../components/BrandMark';
 import { useAuth } from '../hooks/useAuth';
 import { useChatUnread } from '../hooks/useChatUnread';
+import { useSettleWaitingCount } from '../hooks/useSettleWaitingCount';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 
 export default function AppShell() {
   const { session, profile, role } = useAuth();
   const { unreadTotal } = useChatUnread();
+  const { waitingCount } = useSettleWaitingCount();
   const location = useLocation();
   const isChatThreadRoute = Boolean(useMatch('/chat/:id'));
   const [moreOpen, setMoreOpen] = useState(false);
@@ -62,6 +65,7 @@ export default function AppShell() {
           ? [
               { to: '/organise', label: 'Organise an event', icon: CalendarPlus },
               { to: '/daily', label: 'Daily expense', icon: Receipt },
+              { to: '/settle', label: 'Settle up', icon: Wallet },
               { to: '/saala', label: 'Saala (Loan)', icon: HandCoins },
             ]
           : []),
@@ -94,7 +98,7 @@ export default function AppShell() {
 
   const isMoreRouteActive = session
     ? isMemberOrAdmin
-      ? ['/organise', '/daily', '/saala', '/members', '/profile', '/admin', '/health'].some(
+      ? ['/organise', '/daily', '/settle', '/saala', '/members', '/profile', '/admin', '/health'].some(
           (p) => location.pathname.startsWith(p)
         )
       : ['/profile', '/health'].some((p) => location.pathname.startsWith(p))
@@ -115,6 +119,12 @@ export default function AppShell() {
                 label: 'Daily expense',
                 subtitle: 'Quick everyday tea, meals & bills',
                 icon: Receipt,
+              },
+              {
+                to: '/settle',
+                label: 'Settle up',
+                subtitle: 'Confirm receipts, daily totals & history',
+                icon: Wallet,
               },
               {
                 to: '/saala',
@@ -211,6 +221,18 @@ export default function AppShell() {
                       }`}
                     >
                       {unreadTotal > 99 ? '99+' : unreadTotal}
+                    </span>
+                  ) : null}
+                  {to === '/settle' && waitingCount > 0 ? (
+                    <span
+                      aria-label={`${waitingCount} payments waiting for confirmation`}
+                      className={`ksl-num min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 ${
+                        isActive
+                          ? 'bg-white text-[#A83A0B]'
+                          : 'bg-[var(--ksl-teal)] text-white'
+                      }`}
+                    >
+                      {waitingCount > 99 ? '99+' : waitingCount}
                     </span>
                   ) : null}
                 </>
@@ -379,7 +401,17 @@ export default function AppShell() {
                     : 'text-[var(--ksl-text-muted)] font-semibold hover:bg-[var(--ksl-surface-subtle)]'
                 }`}
               >
-                <Menu className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span className="relative inline-flex">
+                  <Menu className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  {waitingCount > 0 ? (
+                    <span
+                      aria-label={`${waitingCount} payments waiting for confirmation`}
+                      className="ksl-num absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[var(--ksl-teal)] text-white text-[10px] font-extrabold inline-flex items-center justify-center leading-none"
+                    >
+                      {waitingCount > 99 ? '99+' : waitingCount}
+                    </span>
+                  ) : null}
+                </span>
                 <span className="text-[11px] leading-tight truncate max-w-full">
                   Menu
                 </span>
@@ -451,8 +483,18 @@ export default function AppShell() {
                       <Icon className="w-5 h-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-extrabold truncate">
-                        {label}
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="text-sm font-extrabold truncate">
+                          {label}
+                        </span>
+                        {to === '/settle' && waitingCount > 0 ? (
+                          <span
+                            aria-label={`${waitingCount} payments waiting for confirmation`}
+                            className="ksl-num min-w-[20px] h-[20px] px-1.5 rounded-full bg-[var(--ksl-teal)] text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0"
+                          >
+                            {waitingCount > 99 ? '99+' : waitingCount}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="block text-xs text-[var(--ksl-text-muted)] truncate">
                         {subtitle}

@@ -22,6 +22,7 @@ import ConfirmDialog from './ConfirmDialog';
 import DisputeSheet from './DisputeSheet';
 import SettleUpSheet from './SettleUpSheet';
 import { Badge, SheetModal, getButtonClasses } from './ui';
+import { emitSettleUpdated } from '../hooks/useSettleWaitingCount';
 import {
   formatDailyError,
   formatIstTimeLabel,
@@ -68,6 +69,7 @@ export default function DailyDetailSheet({
     mode: 'raise',
     expense: null,
     settlement: null,
+    batch: null,
     dispute: null,
   });
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -94,7 +96,7 @@ export default function DailyDetailSheet({
         supabase.rpc('get_event_balances', { p_event_id: entry.event_id }),
         supabase
           .from('settlements')
-          .select('id, event_id, from_user, to_user, amount_paise, method, status, reference, created_at, resolved_at')
+          .select('id, event_id, batch_id, from_user, to_user, amount_paise, method, status, reference, created_at, resolved_at')
           .eq('event_id', entry.event_id)
           .order('created_at', { ascending: false }),
         supabase
@@ -268,18 +270,23 @@ export default function DailyDetailSheet({
     return allKnownNameMap[uid] || 'KSL Friend';
   }
 
-  async function handleConfirmSettlement(settlementId) {
-    if (!supabase) return;
+  async function handleConfirmSettlement(settlementRow) {
+    if (!supabase || !settlementRow) return;
     setActionError(null);
-    setSettlementActionId(settlementId);
+    setSettlementActionId(settlementRow.id);
     try {
-      const { error } = await supabase.rpc('confirm_settlement', {
-        p_settlement_id: settlementId,
-      });
+      const { error } = settlementRow.batch_id
+        ? await supabase.rpc('confirm_batch', {
+            p_batch_id: settlementRow.batch_id,
+          })
+        : await supabase.rpc('confirm_settlement', {
+            p_settlement_id: settlementRow.id,
+          });
       if (error) {
         setActionError(formatDailyError(error, 'Could not confirm this payment.'));
         return;
       }
+      emitSettleUpdated();
       await loadDetail();
       onChanged?.();
     } catch (err) {
@@ -289,18 +296,23 @@ export default function DailyDetailSheet({
     }
   }
 
-  async function handleCancelSettlement(settlementId) {
-    if (!supabase) return;
+  async function handleCancelSettlement(settlementRow) {
+    if (!supabase || !settlementRow) return;
     setActionError(null);
-    setSettlementActionId(settlementId);
+    setSettlementActionId(settlementRow.id);
     try {
-      const { error } = await supabase.rpc('cancel_settlement', {
-        p_settlement_id: settlementId,
-      });
+      const { error } = settlementRow.batch_id
+        ? await supabase.rpc('cancel_batch', {
+            p_batch_id: settlementRow.batch_id,
+          })
+        : await supabase.rpc('cancel_settlement', {
+            p_settlement_id: settlementRow.id,
+          });
       if (error) {
         setActionError(formatDailyError(error, 'Could not cancel this payment.'));
         return;
       }
+      emitSettleUpdated();
       await loadDetail();
       onChanged?.();
     } catch (err) {
@@ -644,6 +656,7 @@ export default function DailyDetailSheet({
                               <Badge variant="warn" icon={Clock}>
                                 Pending
                               </Badge>
+                              {s.batch_id ? <Badge variant="info">Batch</Badge> : null}
                               <span className="text-xs font-bold uppercase text-[var(--ksl-text-subtle)]">
                                 {String(s.method || 'upi').toUpperCase()}
                               </span>
@@ -664,11 +677,11 @@ export default function DailyDetailSheet({
                                 <button
                                   type="button"
                                   disabled={busy}
-                                  onClick={() => handleConfirmSettlement(s.id)}
+                                  onClick={() => handleConfirmSettlement(s)}
                                   className={getButtonClasses({ variant: 'teal', size: 'sm' })}
                                 >
                                   <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                                  <span>Confirm received</span>
+                                  <span>{s.batch_id ? 'Confirm batch' : 'Confirm received'}</span>
                                 </button>
                                 <button
                                   type="button"
@@ -678,7 +691,10 @@ export default function DailyDetailSheet({
                                       open: true,
                                       mode: 'reject',
                                       expense: null,
-                                      settlement: s,
+                                      settlement: s.batch_id ? null : s,
+                                      batch: s.batch_id
+                                        ? { id: s.batch_id, amount_paise: s.amount_paise }
+                                        : null,
                                       dispute: null,
                                     })
                                   }
@@ -694,10 +710,14 @@ export default function DailyDetailSheet({
                               <button
                                 type="button"
                                 disabled={busy}
-                                onClick={() => handleCancelSettlement(s.id)}
+                                onClick={() => handleCancelSettlement(s)}
                                 className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
                               >
-                                {busy ? 'Cancelling...' : 'Cancel payment'}
+                                {busy
+                                  ? 'Cancelling...'
+                                  : s.batch_id
+                                    ? 'Cancel batch'
+                                    : 'Cancel payment'}
                               </button>
                             ) : null}
                           </div>
@@ -941,6 +961,7 @@ export default function DailyDetailSheet({
         eventId={entry.event_id}
         expense={disputeSheetState.expense}
         settlement={disputeSheetState.settlement}
+        batch={disputeSheetState.batch}
         dispute={disputeSheetState.dispute}
         onClose={() =>
           setDisputeSheetState({
@@ -948,6 +969,7 @@ export default function DailyDetailSheet({
             mode: 'raise',
             expense: null,
             settlement: null,
+            batch: null,
             dispute: null,
           })
         }
@@ -957,6 +979,7 @@ export default function DailyDetailSheet({
             mode: 'raise',
             expense: null,
             settlement: null,
+            batch: null,
             dispute: null,
           });
           loadDetail();

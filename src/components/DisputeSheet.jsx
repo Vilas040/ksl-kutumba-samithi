@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, Flag, Loader2, ShieldCheck } from 'lucide-react';
 import { CONTROL_INPUT_CLASSES, SheetModal, getButtonClasses } from './ui';
+import { emitSettleUpdated } from '../hooks/useSettleWaitingCount';
 import {
   MAX_DISPUTE_REASON_LENGTH,
   formatEventError,
 } from '../lib/eventHelpers';
 import { formatPaise } from '../lib/money';
+import { formatSettleError } from '../lib/settleHelpers';
 import { supabase } from '../lib/supabase';
 
 function scrollInputIntoView(e) {
@@ -31,6 +33,7 @@ export default function DisputeSheet({
   eventId,
   expense = null,
   settlement = null,
+  batch = null,
   dispute = null,
   onClose,
   onSaved,
@@ -44,7 +47,7 @@ export default function DisputeSheet({
     setError(null);
     setSubmitting(false);
     setText('');
-  }, [open, mode, expense?.id, settlement?.id, dispute?.id]);
+  }, [open, mode, expense?.id, settlement?.id, batch?.id, dispute?.id]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -65,15 +68,17 @@ export default function DisputeSheet({
         : 'Raise a concern';
 
   const subtitle =
-    mode === 'reject' && settlement
-      ? `Marks ${formatPaise(settlement.amount_paise)} as not received and opens a dispute`
-      : mode === 'resolve' && dispute
-        ? `Dispute: "${dispute.reason}"`
-        : expense
-          ? `On "${expense.title}" (${formatPaise(expense.amount_paise)})`
-          : settlement
-            ? `On payment of ${formatPaise(settlement.amount_paise)}`
-            : 'Share what needs to be checked';
+    mode === 'reject' && batch
+      ? `Marks payment of ${formatPaise(batch.amount_paise)} as not received and opens one dispute`
+      : mode === 'reject' && settlement
+        ? `Marks ${formatPaise(settlement.amount_paise)} as not received and opens a dispute`
+        : mode === 'resolve' && dispute
+          ? `Dispute: "${dispute.reason}"`
+          : expense
+            ? `On "${expense.title}" (${formatPaise(expense.amount_paise)})`
+            : settlement
+              ? `On payment of ${formatPaise(settlement.amount_paise)}`
+              : 'Share what needs to be checked';
 
   const fieldLabel =
     mode === 'resolve'
@@ -127,7 +132,12 @@ export default function DisputeSheet({
     setSubmitting(true);
     try {
       let rpcRes;
-      if (mode === 'reject') {
+      if (mode === 'reject' && batch) {
+        rpcRes = await supabase.rpc('reject_batch', {
+          p_batch_id: batch.id,
+          p_reason: trimmed,
+        });
+      } else if (mode === 'reject') {
         rpcRes = await supabase.rpc('reject_settlement', {
           p_settlement_id: settlement.id,
           p_reason: trimmed,
@@ -147,13 +157,26 @@ export default function DisputeSheet({
       }
 
       if (rpcRes.error) {
-        setError(formatEventError(rpcRes.error, 'Could not submit this update.'));
+        setError(
+          (batch ? formatSettleError : formatEventError)(
+            rpcRes.error,
+            'Could not submit this update.'
+          )
+        );
         return;
       }
 
+      if (mode === 'reject') {
+        emitSettleUpdated();
+      }
       onSaved();
     } catch (err) {
-      setError(formatEventError(err, 'Could not submit this update.'));
+      setError(
+        (batch ? formatSettleError : formatEventError)(
+          err,
+          'Could not submit this update.'
+        )
+      );
     } finally {
       setSubmitting(false);
     }

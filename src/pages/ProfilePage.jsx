@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Camera,
   CheckCircle2,
+  ChevronRight,
+  History,
   Loader2,
   LogOut,
   Mail,
@@ -616,6 +619,30 @@ export default function ProfilePage() {
           </button>
         </div>
       </Card>
+
+      {isMemberOrAdmin ? (
+        <Link
+          to="/settle#history"
+          className="block rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-saffron)] p-4 sm:p-5 shadow-ksl-sm hover:shadow-ksl-md transition-all"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-11 h-11 rounded-2xl bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)] flex items-center justify-center shrink-0">
+                <History className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm sm:text-base font-extrabold text-[var(--ksl-text)] truncate">
+                  Payment history (last 7 days)
+                </p>
+                <p className="text-xs text-[var(--ksl-text-muted)] break-words">
+                  View your daily batch payments and trip settlements in Settle up
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-[var(--ksl-text-subtle)] shrink-0" aria-hidden="true" />
+          </div>
+        </Link>
+      ) : null}
     </section>
   );
 }

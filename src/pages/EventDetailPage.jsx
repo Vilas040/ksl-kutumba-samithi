@@ -46,6 +46,7 @@ import {
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { emitSettleUpdated } from '../hooks/useSettleWaitingCount';
 import { formatRoleLabel } from '../lib/authHelpers';
 import {
   MAX_EVENT_NAME_LENGTH,
@@ -299,7 +300,12 @@ export default function EventDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('expenses'); // 'expenses' | 'balances' | 'settle' | 'activity' | 'people'
+  const [activeTab, setActiveTab] = useState(() => {
+    const requested = searchParams.get('tab');
+    return ['expenses', 'balances', 'settle', 'activity', 'people'].includes(requested)
+      ? requested
+      : 'expenses';
+  }); // 'expenses' | 'balances' | 'settle' | 'activity' | 'people'
   const [event, setEvent] = useState(null);
   const [participants, setParticipants] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -487,6 +493,17 @@ export default function EventDetailPage() {
   useEffect(() => {
     loadEventData();
   }, [loadEventData]);
+
+  // Honor ?tab=settle (and other valid tab query parameters) when navigating from /settle
+  useEffect(() => {
+    const requested = searchParams.get('tab');
+    if (
+      requested &&
+      ['expenses', 'balances', 'settle', 'activity', 'people'].includes(requested)
+    ) {
+      setActiveTab(requested);
+    }
+  }, [searchParams]);
 
   // Prompt adding an individual expense immediately when redirected from /expenses/new (?add=1)
   useEffect(() => {
@@ -709,6 +726,7 @@ export default function EventDetailPage() {
         setActionError(formatEventError(error, 'Could not confirm this payment.'));
         return;
       }
+      emitSettleUpdated();
       await loadEventData();
     } catch (err) {
       setActionError(formatEventError(err, 'Could not confirm this payment.'));
@@ -730,6 +748,7 @@ export default function EventDetailPage() {
         setActionError(formatEventError(error, 'Could not cancel this payment.'));
         return;
       }
+      emitSettleUpdated();
       await loadEventData();
     } catch (err) {
       setActionError(formatEventError(err, 'Could not cancel this payment.'));

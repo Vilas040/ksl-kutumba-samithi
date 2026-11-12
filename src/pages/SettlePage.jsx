@@ -1,0 +1,1122 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Calendar,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Clock,
+  History,
+  Info,
+  Loader2,
+  Receipt,
+  RefreshCw,
+  Wallet,
+  X,
+  XCircle,
+} from 'lucide-react';
+import Avatar from '../components/Avatar';
+import ConfirmDialog from '../components/ConfirmDialog';
+import DisputeSheet from '../components/DisputeSheet';
+import SettleUpSheet from '../components/SettleUpSheet';
+import {
+  Badge,
+  Card,
+  CardListSkeleton,
+  EmptyState,
+  PageHeader,
+  getButtonClasses,
+} from '../components/ui';
+import { useAuth } from '../hooks/useAuth';
+import { emitSettleUpdated } from '../hooks/useSettleWaitingCount';
+import { getDailyTemplate } from '../lib/dailyTemplates';
+import { formatActivityTime, formatEventDate } from '../lib/eventHelpers';
+import { formatPaise } from '../lib/money';
+import {
+  computeDailyPairNetting,
+  filterLastSevenDays,
+  formatSettleError,
+} from '../lib/settleHelpers';
+import { supabase } from '../lib/supabase';
+
+function statusBadge(status) {
+  switch (status) {
+    case 'confirmed':
+      return (
+        <Badge variant="teal" icon={CheckCircle2}>
+          Confirmed
+        </Badge>
+      );
+    case 'rejected':
+      return (
+        <Badge variant="danger" icon={XCircle}>
+          Not received
+        </Badge>
+      );
+    case 'cancelled':
+      return (
+        <Badge variant="neutral" icon={X}>
+          Cancelled
+        </Badge>
+      );
+    default:
+      return (
+        <Badge variant="warn" icon={Clock}>
+          Pending
+        </Badge>
+      );
+  }
+}
+
+export default function SettlePage() {
+  const { user } = useAuth();
+  const location = useLocation();
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [actionError, setActionError] = useState(null);
+
+  const [pairEntries, setPairEntries] = useState([]);
+  const [pendingList, setPendingList] = useState([]);
+  const [occasionEvents, setOccasionEvents] = useState([]);
+  const [historyRows, setHistoryRows] = useState([]);
+
+  const [expandedOwe, setExpandedOwe] = useState({});
+  const [expandedReceive, setExpandedReceive] = useState({});
+  const [expandedWaiting, setExpandedWaiting] = useState({});
+
+  const [busyId, setBusyId] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
+
+  const [settleSheetState, setSettleSheetState] = useState({
+    open: false,
+    receiverId: '',
+    receiverName: '',
+    receiverAvatarUrl: null,
+    amountPaise: null,
+    batchItems: null,
+    batchSummaryLabel: '',
+  });
+
+  const [disputeSheetState, setDisputeSheetState] = useState({
+    open: false,
+    settlement: null,
+    batch: null,
+  });
+
+  const loadHub = useCallback(async () => {
+    if (!supabase) {
+      setError({ message: 'App is not connected right now.', code: 'NO_CLIENT' });
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setActionError(null);
+
+    try {
+      const [pairRes, pendingRes, eventsRes, historyRes] = await Promise.all([
+        supabase.rpc('get_my_daily_pair_entries'),
+        supabase.rpc('get_my_pending_settlements'),
+        supabase.rpc('get_my_events'),
+        supabase.rpc('get_my_payment_history'),
+      ]);
+
+      const firstErr =
+        pairRes.error || pendingRes.error || eventsRes.error || historyRes.error;
+      if (firstErr) {
+        setError(formatSettleError(firstErr, 'Could not load Settle up right now.'));
+        return;
+      }
+
+      setPairEntries(Array.isArray(pairRes.data) ? pairRes.data : []);
+      setPendingList(Array.isArray(pendingRes.data) ? pendingRes.data : []);
+      setOccasionEvents(Array.isArray(eventsRes.data) ? eventsRes.data : []);
+      setHistoryRows(
+        filterLastSevenDays(Array.isArray(historyRes.data) ? historyRes.data : [])
+      );
+    } catch (err) {
+      setError(
+        formatSettleError(
+          err,
+          'Could not load Settle up. Check your internet connection.'
+        )
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadHub();
+  }, [loadHub]);
+
+  // Smooth-scroll to #history when linked from Profile -> Payment history
+  useEffect(() => {
+    if (!loading && location.hash === '#history') {
+      const el = document.getElementById('history');
+      if (el) {
+        setTimeout(() => {
+          try {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } catch {
+            // Ignore scroll errors in non-standard environments
+          }
+        }, 80);
+      }
+    }
+  }, [loading, location.hash]);
+
+  const netting = useMemo(
+    () => computeDailyPairNetting(pairEntries, user?.id),
+    [pairEntries, user?.id]
+  );
+
+  const waitingForMe = useMemo(
+    () => pendingList.filter((item) => item.to_user === user?.id),
+    [pendingList, user?.id]
+  );
+
+  // Pending batch by other_user_id (in either direction) so we display pending state & avoid double pay
+  const pendingBatchByOtherUser = useMemo(() => {
+    const map = {};
+    for (const item of pendingList) {
+      if (item.kind !== 'batch') continue;
+      const otherId = item.from_user === user?.id ? item.to_user : item.from_user;
+      if (otherId) map[otherId] = item;
+    }
+    return map;
+  }, [pendingList, user?.id]);
+
+  // Individual pending single settlements across daily entries by other_user_id
+  const pendingSingleDailyByOtherUser = useMemo(() => {
+    const map = {};
+    for (const item of pendingList) {
+      if (item.kind !== 'single' || item.event_kind !== 'daily') continue;
+      const otherId = item.from_user === user?.id ? item.to_user : item.from_user;
+      if (otherId && !map[otherId]) map[otherId] = item;
+    }
+    return map;
+  }, [pendingList, user?.id]);
+
+  // Trips & events where caller currently has a non-zero balance (occasions only)
+  const unsettledOccasions = useMemo(() => {
+    return occasionEvents.filter((ev) => {
+      try {
+        return BigInt(ev?.my_net_paise ?? 0) !== 0n;
+      } catch {
+        return Number(ev?.my_net_paise || 0) !== 0;
+      }
+    });
+  }, [occasionEvents]);
+
+  async function handleConfirmWaiting(item) {
+    if (!supabase || !item) return;
+    setActionError(null);
+    setBusyId(item.id);
+    try {
+      const { error: rpcErr } =
+        item.kind === 'batch'
+          ? await supabase.rpc('confirm_batch', { p_batch_id: item.batch_id })
+          : await supabase.rpc('confirm_settlement', { p_settlement_id: item.id });
+
+      if (rpcErr) {
+        setActionError(formatSettleError(rpcErr, 'Could not confirm receipt.'));
+        return;
+      }
+
+      emitSettleUpdated();
+      await loadHub();
+    } catch (err) {
+      setActionError(formatSettleError(err, 'Could not confirm receipt.'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleConfirmCancel() {
+    if (!supabase || !cancelTarget) return;
+    setActionError(null);
+    setCancelling(true);
+    try {
+      const { error: rpcErr } =
+        cancelTarget.kind === 'batch'
+          ? await supabase.rpc('cancel_batch', {
+              p_batch_id: cancelTarget.batch_id,
+            })
+          : await supabase.rpc('cancel_settlement', {
+              p_settlement_id: cancelTarget.id,
+            });
+
+      if (rpcErr) {
+        setActionError(formatSettleError(rpcErr, 'Could not cancel this payment.'));
+        setCancelTarget(null);
+        return;
+      }
+
+      setCancelTarget(null);
+      emitSettleUpdated();
+      await loadHub();
+    } catch (err) {
+      setActionError(formatSettleError(err, 'Could not cancel this payment.'));
+      setCancelTarget(null);
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  function openBatchPaySheet(pair) {
+    setActionError(null);
+    setSettleSheetState({
+      open: true,
+      receiverId: pair.other_user_id,
+      receiverName: pair.display_name,
+      receiverAvatarUrl: pair.avatar_url,
+      amountPaise: pair.net_paise,
+      batchItems: pair.batch_items,
+      batchSummaryLabel: `Daily expenses · ${pair.batch_items.length} ${
+        pair.batch_items.length === 1 ? 'entry' : 'entries'
+      }`,
+    });
+  }
+
+  const settleParticipants = useMemo(() => {
+    if (!settleSheetState.receiverId || !user?.id) return [];
+    return [
+      { user_id: user.id, display_name: 'You' },
+      {
+        user_id: settleSheetState.receiverId,
+        display_name: settleSheetState.receiverName || 'KSL Friend',
+        avatar_url: settleSheetState.receiverAvatarUrl || null,
+      },
+    ];
+  }, [settleSheetState, user?.id]);
+
+  return (
+    <section className="space-y-6 pb-8">
+      <PageHeader
+        kicker="Payments & Running Totals"
+        kickerIcon={Wallet}
+        kickerVariant="saffron"
+        title="Settle up"
+        subtitle="Confirm incoming payments, pay one netted daily total per friend, or jump into a trip balance."
+        actions={
+          <button
+            type="button"
+            onClick={loadHub}
+            disabled={loading}
+            className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+          >
+            <RefreshCw
+              className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span>Refresh</span>
+          </button>
+        }
+      />
+
+      {actionError ? (
+        <div
+          role="alert"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 flex items-start justify-between gap-2 text-sm text-[var(--ksl-danger-text)]"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-semibold break-words">{actionError.message}</p>
+              {actionError.code ? (
+                <p className="text-[11px] opacity-80">Code: {actionError.code}</p>
+              ) : null}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            aria-label="Dismiss error"
+            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      ) : null}
+
+      {loading ? (
+        <CardListSkeleton count={4} />
+      ) : error ? (
+        <div
+          role="alert"
+          className="rounded-3xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-semibold break-words">{error.message}</p>
+              {error.code ? (
+                <p className="text-[11px] opacity-80">Code: {error.code}</p>
+              ) : null}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={loadHub}
+            className={getButtonClasses({ variant: 'danger', size: 'sm' })}
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {/* Quick Summary KPI Row */}
+          <div className="grid grid-cols-2 gap-3">
+            <Card className="bg-[var(--ksl-danger-soft)]/55 border-[var(--ksl-danger-border)]" padding="p-4">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+                Daily you owe
+              </p>
+              <p className="text-xl sm:text-2xl font-extrabold text-[var(--ksl-danger-text)] mt-0.5 ksl-num truncate">
+                {formatPaise(netting.totalOwedPaise)}
+              </p>
+              <p className="text-[11px] text-[var(--ksl-text-muted)] mt-0.5 ksl-num">
+                Across {netting.youOwe.length}{' '}
+                {netting.youOwe.length === 1 ? 'friend' : 'friends'}
+              </p>
+            </Card>
+
+            <Card className="bg-[var(--ksl-teal-soft)]/70" padding="p-4">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+                Daily to receive
+              </p>
+              <p className="text-xl sm:text-2xl font-extrabold text-[var(--ksl-teal-text)] mt-0.5 ksl-num truncate">
+                {formatPaise(netting.totalReceivePaise)}
+              </p>
+              <p className="text-[11px] text-[var(--ksl-text-muted)] mt-0.5 ksl-num">
+                From {netting.youWillReceive.length}{' '}
+                {netting.youWillReceive.length === 1 ? 'friend' : 'friends'}
+              </p>
+            </Card>
+          </div>
+
+          {/* Section a. Waiting for you */}
+          <section aria-labelledby="settle-waiting-heading" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2
+                id="settle-waiting-heading"
+                className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] inline-flex items-center gap-2"
+              >
+                <Clock className="w-5 h-5 text-[var(--ksl-warn-text)] shrink-0" aria-hidden="true" />
+                <span>Waiting for you</span>
+              </h2>
+              {waitingForMe.length > 0 ? (
+                <Badge variant="warn" className="ksl-num">
+                  {waitingForMe.length} pending
+                </Badge>
+              ) : null}
+            </div>
+
+            {waitingForMe.length === 0 ? (
+              <Card padding="p-4" className="text-sm text-[var(--ksl-text-muted)] flex items-center gap-2.5">
+                <CheckCircle2 className="w-5 h-5 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+                <span>No incoming payments waiting for your confirmation.</span>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {waitingForMe.map((item) => {
+                  const busy = busyId === item.id;
+                  const timeInfo = formatActivityTime(item.created_at);
+                  const batchItems = Array.isArray(item.items) ? item.items : [];
+                  const expanded = Boolean(expandedWaiting[item.id]);
+
+                  return (
+                    <Card
+                      key={item.id}
+                      className="bg-[var(--ksl-warn-soft)]/55 border-[var(--ksl-border-strong)] space-y-3"
+                      padding="p-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <Avatar
+                            src={item.from_avatar_url}
+                            name={item.from_name}
+                            sizeClass="w-11 h-11 text-sm"
+                          />
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-sm sm:text-base font-extrabold text-[var(--ksl-text)] break-words">
+                              {item.from_name} paid you
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ksl-text-muted)]">
+                              <Badge variant="warn">
+                                {String(item.method || 'upi').toUpperCase()}
+                              </Badge>
+                              <span className="font-semibold text-[var(--ksl-text)] break-words">
+                                {item.source_label}
+                                {item.kind === 'batch'
+                                  ? ` (${item.entry_count} ${
+                                      Number(item.entry_count) === 1 ? 'entry' : 'entries'
+                                    })`
+                                  : ''}
+                              </span>
+                              <span aria-hidden="true">&bull;</span>
+                              <span className="ksl-num">{timeInfo.relative}</span>
+                            </div>
+                            {item.reference ? (
+                              <p className="text-xs text-[var(--ksl-text-muted)] break-words">
+                                Ref: <span className="font-semibold">{item.reference}</span>
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        <p className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num shrink-0">
+                          {formatPaise(item.amount_paise)}
+                        </p>
+                      </div>
+
+                      {item.kind === 'batch' && batchItems.length > 0 ? (
+                        <div className="space-y-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedWaiting((prev) => ({
+                                ...prev,
+                                [item.id]: !prev[item.id],
+                              }))
+                            }
+                            aria-expanded={expanded}
+                            className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] text-xs font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <span>
+                              {expanded ? 'Hide included entries' : `View ${batchItems.length} included entries`}
+                            </span>
+                            {expanded ? (
+                              <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            )}
+                          </button>
+
+                          {expanded ? (
+                            <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] divide-y divide-[var(--ksl-border)]">
+                              {batchItems.map((bi) => (
+                                <div
+                                  key={bi.settlement_id || bi.event_id}
+                                  className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="font-bold text-[var(--ksl-text)] truncate">
+                                      {bi.title}
+                                    </p>
+                                    {bi.entry_date ? (
+                                      <p className="text-[11px] text-[var(--ksl-text-muted)]">
+                                        {formatEventDate(bi.entry_date)}
+                                      </p>
+                                    ) : null}
+                                  </div>
+                                  <span className="font-extrabold text-[var(--ksl-text)] ksl-num shrink-0">
+                                    {formatPaise(bi.amount_paise)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleConfirmWaiting(item)}
+                          className={getButtonClasses({ variant: 'teal', size: 'sm' })}
+                        >
+                          {busy ? (
+                            <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                          ) : (
+                            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>Received</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            setDisputeSheetState({
+                              open: true,
+                              settlement: item.kind === 'single' ? item : null,
+                              batch:
+                                item.kind === 'batch'
+                                  ? { id: item.batch_id, amount_paise: item.amount_paise }
+                                  : null,
+                            })
+                          }
+                          className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
+                        >
+                          <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span>Not received</span>
+                        </button>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Section b. You owe (Daily running totals) */}
+          <section aria-labelledby="settle-you-owe-heading" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2
+                id="settle-you-owe-heading"
+                className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] inline-flex items-center gap-2"
+              >
+                <ArrowUpRight className="w-5 h-5 text-[var(--ksl-danger-text)] shrink-0" aria-hidden="true" />
+                <span>You owe</span>
+              </h2>
+              <span className="text-xs text-[var(--ksl-text-subtle)]">
+                Daily expenses &bull; Netted total
+              </span>
+            </div>
+
+            {netting.youOwe.length === 0 ? (
+              <Card padding="p-4" className="text-sm text-[var(--ksl-text-muted)] flex items-center gap-2.5">
+                <CheckCircle2 className="w-5 h-5 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+                <span>You don&apos;t owe anyone for daily expenses right now.</span>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {netting.youOwe.map((pair) => {
+                  const expanded = Boolean(expandedOwe[pair.other_user_id]);
+                  const pendingBatch = pendingBatchByOtherUser[pair.other_user_id] || null;
+                  const pendingSingle =
+                    !pendingBatch && pendingSingleDailyByOtherUser[pair.other_user_id]
+                      ? pendingSingleDailyByOtherUser[pair.other_user_id]
+                      : null;
+
+                  return (
+                    <Card key={pair.other_user_id} className="space-y-3" padding="p-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Avatar
+                            src={pair.avatar_url}
+                            name={pair.display_name}
+                            sizeClass="w-11 h-11 text-sm"
+                          />
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="text-base font-extrabold text-[var(--ksl-text)] truncate">
+                              {pair.display_name}
+                            </p>
+                            <p className="text-xs text-[var(--ksl-text-muted)] ksl-num break-words">
+                              {pair.entry_count}{' '}
+                              {pair.entry_count === 1 ? 'entry' : 'entries'}
+                              {pair.gross_they_owe_paise > 0
+                                ? ` · Netted (${formatPaise(
+                                    pair.gross_you_owe_paise
+                                  )} − ${formatPaise(pair.gross_they_owe_paise)})`
+                                : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                          <span className="text-lg font-extrabold text-[var(--ksl-danger-text)] ksl-num">
+                            {formatPaise(pair.net_paise)}
+                          </span>
+
+                          {!pendingBatch && !pendingSingle ? (
+                            <button
+                              type="button"
+                              onClick={() => openBatchPaySheet(pair)}
+                              className={getButtonClasses({ variant: 'primary', size: 'sm' })}
+                            >
+                              <span className="ksl-num">
+                                Pay {formatPaise(pair.net_paise)}
+                              </span>
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {pendingBatch ? (
+                        <div className="rounded-2xl bg-[var(--ksl-warn-soft)] border border-[var(--ksl-border-strong)] p-3 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--ksl-warn-text)] min-w-0">
+                            <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <span className="break-words ksl-num">
+                              {pendingBatch.from_user === user?.id
+                                ? `${formatPaise(
+                                    pendingBatch.amount_paise
+                                  )} awaiting ${pair.display_name}'s confirmation`
+                                : `${pair.display_name} sent ${formatPaise(
+                                    pendingBatch.amount_paise
+                                  )} — confirm in "Waiting for you" above`}
+                            </span>
+                          </div>
+
+                          {pendingBatch.from_user === user?.id ? (
+                            <button
+                              type="button"
+                              onClick={() => setCancelTarget(pendingBatch)}
+                              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                            >
+                              Cancel payment
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : pendingSingle ? (
+                        <div className="rounded-2xl bg-[var(--ksl-warn-soft)] border border-[var(--ksl-border-strong)] p-3 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 text-xs font-bold text-[var(--ksl-warn-text)] min-w-0">
+                            <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <span className="break-words ksl-num">
+                              A single entry payment ({formatPaise(pendingSingle.amount_paise)}) is still pending confirmation.
+                            </span>
+                          </div>
+                          {pendingSingle.from_user === user?.id ? (
+                            <button
+                              type="button"
+                              onClick={() => setCancelTarget(pendingSingle)}
+                              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                            >
+                              Cancel
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : null}
+
+                      {/* Expandable breakdown (date, title, my share) */}
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedOwe((prev) => ({
+                              ...prev,
+                              [pair.other_user_id]: !prev[pair.other_user_id],
+                            }))
+                          }
+                          aria-expanded={expanded}
+                          className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] text-xs font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <span>
+                            {expanded ? 'Hide breakdown' : `View ${pair.entry_count} entries`}
+                          </span>
+                          {expanded ? (
+                            <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          )}
+                        </button>
+
+                        {expanded ? (
+                          <div className="mt-2.5 rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-bg)] divide-y divide-[var(--ksl-border)]">
+                            {pair.entries.map((entry) => {
+                              const tpl = getDailyTemplate(entry.category);
+                              const CatIcon = tpl.icon;
+                              const isCounter = entry.direction === 'owed_to_you';
+                              return (
+                                <div
+                                  key={`${entry.event_id}-${entry.direction}`}
+                                  className="px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-xs"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <span className="w-8 h-8 rounded-xl bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)] flex items-center justify-center shrink-0">
+                                      <CatIcon className="w-4 h-4" aria-hidden="true" />
+                                    </span>
+                                    <div className="min-w-0">
+                                      <p className="font-bold text-[var(--ksl-text)] truncate">
+                                        {entry.title}
+                                      </p>
+                                      <p className="text-[11px] text-[var(--ksl-text-muted)] ksl-num">
+                                        {entry.entry_date
+                                          ? formatEventDate(entry.entry_date)
+                                          : ''}{' '}
+                                        &bull; Your share {formatPaise(entry.my_share_paise)}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <span
+                                    className={`font-extrabold ksl-num shrink-0 ${
+                                      isCounter
+                                        ? 'text-[var(--ksl-teal-text)]'
+                                        : 'text-[var(--ksl-danger-text)]'
+                                    }`}
+                                  >
+                                    {isCounter ? '−' : '+'}
+                                    {formatPaise(entry.amount_paise)}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Section c. You will receive (informational, no action buttons) */}
+          <section aria-labelledby="settle-you-receive-heading" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2
+                id="settle-you-receive-heading"
+                className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] inline-flex items-center gap-2"
+              >
+                <ArrowDownLeft className="w-5 h-5 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+                <span>You will receive</span>
+              </h2>
+              <span className="text-xs text-[var(--ksl-text-subtle)]">
+                Daily expenses &bull; Netted total
+              </span>
+            </div>
+
+            {netting.youWillReceive.length === 0 ? (
+              <Card padding="p-4" className="text-sm text-[var(--ksl-text-muted)] flex items-center gap-2.5">
+                <Info className="w-5 h-5 text-[var(--ksl-text-subtle)] shrink-0" aria-hidden="true" />
+                <span>Nobody owes you a daily balance right now.</span>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {netting.youWillReceive.map((pair) => {
+                  const expanded = Boolean(expandedReceive[pair.other_user_id]);
+                  const pendingBatch = pendingBatchByOtherUser[pair.other_user_id] || null;
+
+                  return (
+                    <Card key={pair.other_user_id} className="space-y-3" padding="p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Avatar
+                            src={pair.avatar_url}
+                            name={pair.display_name}
+                            sizeClass="w-11 h-11 text-sm"
+                          />
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="text-base font-extrabold text-[var(--ksl-text)] truncate">
+                              {pair.display_name}
+                            </p>
+                            <p className="text-xs text-[var(--ksl-text-muted)] ksl-num break-words">
+                              {pair.entry_count}{' '}
+                              {pair.entry_count === 1 ? 'entry' : 'entries'}
+                              {pair.gross_you_owe_paise > 0
+                                ? ` · Netted (${formatPaise(
+                                    pair.gross_they_owe_paise
+                                  )} − ${formatPaise(pair.gross_you_owe_paise)})`
+                                : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="text-lg font-extrabold text-[var(--ksl-teal-text)] ksl-num shrink-0">
+                          {formatPaise(pair.net_paise)}
+                        </span>
+                      </div>
+
+                      {pendingBatch && pendingBatch.to_user === user?.id ? (
+                        <p className="text-xs font-bold text-[var(--ksl-warn-text)] ksl-num">
+                          {pair.display_name} marked {formatPaise(pendingBatch.amount_paise)} paid — confirm in &ldquo;Waiting for you&rdquo; above.
+                        </p>
+                      ) : null}
+
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedReceive((prev) => ({
+                              ...prev,
+                              [pair.other_user_id]: !prev[pair.other_user_id],
+                            }))
+                          }
+                          aria-expanded={expanded}
+                          className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] text-xs font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <span>
+                            {expanded ? 'Hide breakdown' : `View ${pair.entry_count} entries`}
+                          </span>
+                          {expanded ? (
+                            <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          )}
+                        </button>
+
+                        {expanded ? (
+                          <div className="mt-2.5 rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-bg)] divide-y divide-[var(--ksl-border)]">
+                            {pair.entries.map((entry) => {
+                              const tpl = getDailyTemplate(entry.category);
+                              const CatIcon = tpl.icon;
+                              const isCounter = entry.direction === 'you_owe';
+                              return (
+                                <div
+                                  key={`${entry.event_id}-${entry.direction}`}
+                                  className="px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-xs"
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <span className="w-8 h-8 rounded-xl bg-[var(--ksl-teal-soft)] text-[var(--ksl-teal-text)] flex items-center justify-center shrink-0">
+                                      <CatIcon className="w-4 h-4" aria-hidden="true" />
+                                    </span>
+                                    <div className="min-w-0">
+                                      <p className="font-bold text-[var(--ksl-text)] truncate">
+                                        {entry.title}
+                                      </p>
+                                      <p className="text-[11px] text-[var(--ksl-text-muted)] ksl-num">
+                                        {entry.entry_date
+                                          ? formatEventDate(entry.entry_date)
+                                          : ''}{' '}
+                                        &bull; Your share {formatPaise(entry.my_share_paise)}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <span
+                                    className={`font-extrabold ksl-num shrink-0 ${
+                                      isCounter
+                                        ? 'text-[var(--ksl-danger-text)]'
+                                        : 'text-[var(--ksl-teal-text)]'
+                                    }`}
+                                  >
+                                    {isCounter ? '−' : '+'}
+                                    {formatPaise(entry.amount_paise)}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Section d. Trips and events (occasions only, linked cleanly to each event's Settle tab) */}
+          <section aria-labelledby="settle-trips-heading" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2
+                id="settle-trips-heading"
+                className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] inline-flex items-center gap-2"
+              >
+                <Receipt className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+                <span>Trips and events</span>
+              </h2>
+              <Link
+                to="/expenses"
+                className="text-xs font-bold text-[var(--ksl-saffron-text)] hover:underline min-h-[44px] inline-flex items-center"
+              >
+                All trips &rarr;
+              </Link>
+            </div>
+
+            {unsettledOccasions.length === 0 ? (
+              <Card padding="p-4" className="text-sm text-[var(--ksl-text-muted)] flex items-center gap-2.5">
+                <CheckCircle2 className="w-5 h-5 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+                <span>All your trips &amp; events are settled.</span>
+              </Card>
+            ) : (
+              <div className="space-y-2.5">
+                {unsettledOccasions.map((ev) => {
+                  const net = BigInt(ev.my_net_paise ?? 0);
+                  const owes = net < 0n;
+                  const absVal = owes ? -net : net;
+                  return (
+                    <Link
+                      key={ev.id}
+                      to={`/expenses/${ev.id}?tab=settle`}
+                      className="block rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-saffron)] p-4 shadow-ksl-sm hover:shadow-ksl-md transition-all"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm sm:text-base font-extrabold text-[var(--ksl-text)] truncate">
+                              {ev.name}
+                            </p>
+                            {ev.status === 'closed' ? (
+                              <Badge variant="neutral">Closed</Badge>
+                            ) : null}
+                          </div>
+                          <p className="text-xs text-[var(--ksl-text-muted)] inline-flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{formatEventDate(ev.event_date)}</span>
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <div className="text-right">
+                            <p
+                              className={`text-sm sm:text-base font-extrabold ksl-num ${
+                                owes
+                                  ? 'text-[var(--ksl-danger-text)]'
+                                  : 'text-[var(--ksl-teal-text)]'
+                              }`}
+                            >
+                              {owes ? `You owe ${formatPaise(absVal)}` : `Owed ${formatPaise(absVal)}`}
+                            </p>
+                            <p className="text-[11px] font-semibold text-[var(--ksl-text-subtle)]">
+                              Open trip settle tab
+                            </p>
+                          </div>
+                          <ChevronRight className="w-5 h-5 text-[var(--ksl-text-subtle)] shrink-0" aria-hidden="true" />
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Section e. Payment history (last 7 days display window) */}
+          <section id="history" aria-labelledby="settle-history-heading" className="space-y-3 scroll-mt-20">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  id="settle-history-heading"
+                  className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] inline-flex items-center gap-2"
+                >
+                  <History className="w-5 h-5 text-[var(--ksl-text-subtle)] shrink-0" aria-hidden="true" />
+                  <span>Payment history</span>
+                </h2>
+                <Badge variant="neutral">Last 7 days</Badge>
+              </div>
+              <p className="text-xs text-[var(--ksl-text-muted)]">
+                Shows your payments from the last 7 days. Older payment records remain stored safely in each trip or daily entry for balances and audit logs.
+              </p>
+            </div>
+
+            {historyRows.length === 0 ? (
+              <EmptyState
+                illustration="ledger"
+                title="No payments in the last 7 days"
+                description="When you pay someone or confirm a payment you received, it appears here for 7 days."
+              />
+            ) : (
+              <div className="space-y-2.5">
+                {historyRows.map((row) => {
+                  const timeInfo = formatActivityTime(row.created_at);
+                  const isOutgoing = row.direction === 'outgoing';
+                  return (
+                    <Card key={`${row.kind}-${row.id}`} padding="p-4" className="space-y-2">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <Avatar
+                            src={row.other_avatar_url}
+                            name={row.other_name}
+                            sizeClass="w-10 h-10 text-xs"
+                          />
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-sm font-extrabold text-[var(--ksl-text)] break-words">
+                              {isOutgoing
+                                ? `You paid ${row.other_name}`
+                                : `${row.other_name} paid you`}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ksl-text-muted)]">
+                              {statusBadge(row.status)}
+                              <span className="font-semibold text-[var(--ksl-text)] break-words">
+                                {row.source_label}
+                                {row.kind === 'batch' && Number(row.entry_count) > 1
+                                  ? ` (${row.entry_count} entries)`
+                                  : ''}
+                              </span>
+                              <span aria-hidden="true">&bull;</span>
+                              <span className="uppercase text-[11px] font-bold">
+                                {row.method || 'upi'}
+                              </span>
+                              <span aria-hidden="true">&bull;</span>
+                              <span className="ksl-num" title={timeInfo.absolute}>
+                                {timeInfo.relative}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <span className="text-sm sm:text-base font-extrabold text-[var(--ksl-text)] ksl-num shrink-0">
+                          {formatPaise(row.amount_paise)}
+                        </span>
+                      </div>
+
+                      {row.reference ? (
+                        <p className="text-xs text-[var(--ksl-text-muted)] break-words">
+                          Ref: <span className="font-semibold">{row.reference}</span>
+                        </p>
+                      ) : null}
+
+                      {row.dispute_reason ? (
+                        <p className="text-xs font-semibold text-[var(--ksl-warn-text)] break-words">
+                          Dispute: &ldquo;{row.dispute_reason}&rdquo;
+                        </p>
+                      ) : null}
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* Reused Settle Up Sheet in batch mode */}
+      <SettleUpSheet
+        open={settleSheetState.open}
+        eventId={null}
+        eventName="Daily Expenses"
+        currentUserId={user?.id}
+        participants={settleParticipants}
+        initialReceiverId={settleSheetState.receiverId}
+        initialAmountPaise={settleSheetState.amountPaise}
+        batchItems={settleSheetState.batchItems}
+        batchSummaryLabel={settleSheetState.batchSummaryLabel}
+        onClose={() =>
+          setSettleSheetState((prev) => ({ ...prev, open: false }))
+        }
+        onSaved={() => {
+          setSettleSheetState((prev) => ({ ...prev, open: false }));
+          loadHub();
+        }}
+      />
+
+      {/* Reused Dispute Sheet in reject mode */}
+      <DisputeSheet
+        open={disputeSheetState.open}
+        mode="reject"
+        eventId={disputeSheetState.settlement?.event_id || null}
+        settlement={disputeSheetState.settlement}
+        batch={disputeSheetState.batch}
+        onClose={() =>
+          setDisputeSheetState({ open: false, settlement: null, batch: null })
+        }
+        onSaved={() => {
+          setDisputeSheetState({ open: false, settlement: null, batch: null });
+          loadHub();
+        }}
+      />
+
+      {/* Reused ConfirmDialog for cancelling an outgoing pending payment */}
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        title="Cancel pending payment?"
+        message={
+          cancelTarget
+            ? `Cancel your ${formatPaise(
+                cancelTarget.amount_paise
+              )} pending payment to ${
+                cancelTarget.to_name || 'your friend'
+              }? Your daily running total will stay unchanged until you record a new payment.`
+            : ''
+        }
+        confirmLabel="Yes, cancel payment"
+        cancelLabel="Keep pending"
+        destructive
+        busy={cancelling}
+        onCancel={() => setCancelTarget(null)}
+        onConfirm={handleConfirmCancel}
+      />
+    </section>
+  );
+}

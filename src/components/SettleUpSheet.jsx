@@ -19,10 +19,12 @@ import {
   validateRupeesInput,
 } from '../lib/money';
 import { buildUpiPayLink } from '../lib/upi';
+import { emitSettleUpdated } from '../hooks/useSettleWaitingCount';
 import {
   MAX_SETTLEMENT_REF_LENGTH,
   formatEventError,
 } from '../lib/eventHelpers';
+import { formatSettleError, validateBatchItemsPayload } from '../lib/settleHelpers';
 import { supabase } from '../lib/supabase';
 
 function scrollInputIntoView(e) {
@@ -50,11 +52,14 @@ export default function SettleUpSheet({
   participants,
   initialReceiverId = '',
   initialAmountPaise = null,
+  batchItems = null,
+  batchSummaryLabel = '',
   onClose,
   onSaved,
 }) {
+  const isBatchMode = Array.isArray(batchItems) && batchItems.length > 0;
   const receiverChoices = useMemo(
-    () => participants.filter((p) => p.user_id !== currentUserId),
+    () => (participants || []).filter((p) => p.user_id !== currentUserId),
     [participants, currentUserId]
   );
 
@@ -229,24 +234,56 @@ export default function SettleUpSheet({
 
     setSubmitting(true);
     try {
-      const { error: rpcError } = await supabase.rpc('mark_settlement_paid', {
-        p_event_id: eventId,
-        p_to_user: receiverId,
-        p_amount_paise: amountPaise,
-        p_method: method,
-        p_reference: trimmedRef || null,
-      });
+      if (isBatchMode) {
+        try {
+          validateBatchItemsPayload(batchItems, amountPaise);
+        } catch (batchErr) {
+          setFormError({
+            message: batchErr?.message || 'Invalid batch settlement items.',
+            code: 'BATCH_BAD',
+          });
+          return;
+        }
 
-      if (rpcError) {
-        setFormError(
-          formatEventError(rpcError, 'Could not record this payment.')
-        );
-        return;
+        const { error: rpcError } = await supabase.rpc('mark_batch_paid', {
+          p_to_user: receiverId,
+          p_method: method,
+          p_reference: trimmedRef || null,
+          p_items: batchItems,
+        });
+
+        if (rpcError) {
+          setFormError(
+            formatSettleError(rpcError, 'Could not record this batch payment.')
+          );
+          return;
+        }
+      } else {
+        const { error: rpcError } = await supabase.rpc('mark_settlement_paid', {
+          p_event_id: eventId,
+          p_to_user: receiverId,
+          p_amount_paise: amountPaise,
+          p_method: method,
+          p_reference: trimmedRef || null,
+        });
+
+        if (rpcError) {
+          setFormError(
+            formatEventError(rpcError, 'Could not record this payment.')
+          );
+          return;
+        }
       }
 
+      emitSettleUpdated();
       onSaved();
     } catch (err) {
-      setFormError(formatEventError(err, 'Could not record this payment.'));
+      setFormError(
+        (isBatchMode ? formatSettleError : formatEventError)(
+          err,
+          'Could not record this payment.'
+        )
+      );
     } finally {
       setSubmitting(false);
     }
@@ -257,7 +294,11 @@ export default function SettleUpSheet({
       open={open}
       titleId="settle-sheet-title"
       title={`Settle up with ${receiverName}`}
-      subtitle={'Pay via UPI or cash, then tap "I\'ve paid"'}
+      subtitle={
+        batchSummaryLabel
+          ? `${batchSummaryLabel} · Pay via UPI or cash, then tap "I've paid"`
+          : 'Pay via UPI or cash, then tap "I\'ve paid"'
+      }
       onClose={onClose}
       closeLabel="Close settle up sheet"
       closeDisabled={submitting}
@@ -318,8 +359,11 @@ export default function SettleUpSheet({
             <select
               id="settle-receiver"
               value={receiverId}
+              disabled={isBatchMode}
               onChange={(e) => setReceiverId(e.target.value)}
-              className={`${CONTROL_INPUT_CLASSES} font-bold cursor-pointer`}
+              className={`${CONTROL_INPUT_CLASSES} font-bold ${
+                isBatchMode ? 'opacity-80 cursor-not-allowed' : 'cursor-pointer'
+              }`}
             >
               {receiverChoices.map((p) => (
                 <option key={p.user_id} value={p.user_id}>
@@ -341,12 +385,23 @@ export default function SettleUpSheet({
               type="text"
               inputMode="decimal"
               value={amountText}
-              onChange={(e) => setAmountText(e.target.value)}
+              readOnly={isBatchMode}
+              onChange={(e) => {
+                if (!isBatchMode) setAmountText(e.target.value);
+              }}
               onFocus={scrollInputIntoView}
               placeholder="e.g., 250"
               required
-              className={`${CONTROL_INPUT_CLASSES} font-bold ksl-num`}
+              className={`${CONTROL_INPUT_CLASSES} font-bold ksl-num ${
+                isBatchMode ? 'opacity-85 cursor-not-allowed' : ''
+              }`}
             />
+            {isBatchMode ? (
+              <p className="text-[11px] font-medium text-[var(--ksl-text-muted)]">
+                Full daily running total across {batchItems.length}{' '}
+                {batchItems.length === 1 ? 'entry' : 'entries'}
+              </p>
+            ) : null}
             {parsedAmount.error && amountText.trim() ? (
               <p className="text-xs font-semibold text-[var(--ksl-danger-text)]">
                 {parsedAmount.error}

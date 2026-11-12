@@ -23,6 +23,7 @@ import OrganiseEventPage from './pages/OrganiseEventPage';
 import PostDetailPage from './pages/PostDetailPage';
 import PostsPage from './pages/PostsPage';
 import ProfilePage from './pages/ProfilePage';
+import SettlePage from './pages/SettlePage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import HealthPage from './pages/HealthPage';
 
@@ -126,6 +127,7 @@ function AppRoutes() {
           <Route path="/events/:id" element={<RedirectEventDetail />} />
           <Route path="/organise" element={<OrganiseEventPage />} />
           <Route path="/daily" element={<DailyPage />} />
+          <Route path="/settle" element={<SettlePage />} />
           <Route
             path="/saala"
             element={

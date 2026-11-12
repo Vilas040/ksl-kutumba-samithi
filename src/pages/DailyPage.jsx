@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowRight,
   Calendar,
   ChevronLeft,
   ChevronRight,
@@ -9,6 +11,7 @@ import {
   Plus,
   Receipt,
   RefreshCw,
+  Wallet,
 } from 'lucide-react';
 import DailyDetailSheet from '../components/DailyDetailSheet';
 import DailyExpenseSheet from '../components/DailyExpenseSheet';
@@ -31,6 +34,7 @@ import {
 import { getDailyTemplate } from '../lib/dailyTemplates';
 import { formatEventDate } from '../lib/eventHelpers';
 import { formatPaise } from '../lib/money';
+import { computeDailyPairNetting } from '../lib/settleHelpers';
 import { supabase } from '../lib/supabase';
 
 function formatPeopleListSummary(items, currentUserId) {
@@ -67,6 +71,7 @@ export default function DailyPage() {
     my_total_paid_paise: 0,
     category_shares: [],
   });
+  const [pairEntries, setPairEntries] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -85,9 +90,10 @@ export default function DailyPage() {
     setLoading(true);
     setError(null);
     try {
-      const [timelineRes, summaryRes] = await Promise.all([
+      const [timelineRes, summaryRes, pairRes] = await Promise.all([
         supabase.rpc('get_daily_timeline', { day: selectedDay }),
         supabase.rpc('get_daily_summary', { day: selectedDay }),
+        supabase.rpc('get_my_daily_pair_entries'),
       ]);
 
       const firstErr = timelineRes.error || summaryRes.error;
@@ -111,6 +117,11 @@ export default function DailyPage() {
           ? sumRow.category_shares
           : [],
       });
+      if (!pairRes.error && Array.isArray(pairRes.data)) {
+        setPairEntries(pairRes.data);
+      } else {
+        setPairEntries([]);
+      }
     } catch (err) {
       setError(
         formatDailyError(
@@ -149,6 +160,13 @@ export default function DailyPage() {
       return 0n;
     }
   }, [summary.my_total_share_paise]);
+
+  const dailyNetting = useMemo(
+    () => computeDailyPairNetting(pairEntries, user?.id),
+    [pairEntries, user?.id]
+  );
+  const topOwePair = dailyNetting.youOwe[0] || null;
+  const extraOweCount = Math.max(0, dailyNetting.youOwe.length - 1);
 
   function openNewSheet() {
     setEditingEntry(null);
@@ -238,6 +256,41 @@ export default function DailyPage() {
           </div>
         </div>
       </div>
+
+      {/* Compact Running-Total Banner (shown ONLY when caller owes someone for daily expenses) */}
+      {topOwePair ? (
+        <Link
+          to="/settle"
+          className="block rounded-2xl bg-[var(--ksl-saffron-soft)] border border-[var(--ksl-saffron)] px-4 py-3 shadow-ksl-sm hover:shadow-ksl-md transition-all"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Wallet
+                className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0"
+                aria-hidden="true"
+              />
+              <p className="text-xs sm:text-sm font-extrabold text-[var(--ksl-text)] break-words ksl-num">
+                You owe {topOwePair.display_name} {formatPaise(topOwePair.net_paise)} from{' '}
+                {topOwePair.entry_count}{' '}
+                {topOwePair.entry_count === 1 ? 'entry' : 'entries'}
+                {extraOweCount > 0
+                  ? ` (+${extraOweCount} more · ${formatPaise(
+                      dailyNetting.totalOwedPaise
+                    )} total)`
+                  : ''}
+                .{' '}
+                <span className="text-[var(--ksl-saffron-text)] underline underline-offset-2">
+                  Settle up
+                </span>
+              </p>
+            </div>
+            <ArrowRight
+              className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0"
+              aria-hidden="true"
+            />
+          </div>
+        </Link>
+      ) : null}
 
       {/* Day Summary Card */}
       <Card variant="elevated" className="space-y-4">

@@ -774,9 +774,10 @@ $$;
 revoke all on function public.get_daily_timeline(date) from public;
 grant execute on function public.get_daily_timeline(date) to authenticated;
 
+drop function if exists public.get_daily_summary(date);
 create or replace function public.get_daily_summary(day date default null)
 returns table (
-  day date,
+  summary_day date,
   entry_count bigint,
   my_total_share_paise bigint,
   my_total_paid_paise bigint,
@@ -828,7 +829,7 @@ begin
     having coalesce(sum(es.share_paise), 0) > 0
   )
   select
-    v_day as day,
+    v_day as summary_day,
     (select count(*)::bigint from visible_expenses) as entry_count,
     coalesce((
       select sum(es.share_paise)::bigint
@@ -898,7 +899,7 @@ begin
     and pr.is_blocked = false
     and pr.role in ('member', 'admin')
   group by other.user_id
-  order by last_used_at desc, other.user_id asc
+  order by max(ex.spent_at) desc, other.user_id asc
   limit 20;
 end;
 $$;

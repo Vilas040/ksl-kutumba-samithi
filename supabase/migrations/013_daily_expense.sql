@@ -26,6 +26,8 @@ alter table public.expenses
   add column if not exists note text
     check (note is null or char_length(trim(note)) <= 200);
 
+set constraints all immediate;
+
 create index if not exists expenses_spent_at_active_idx
   on public.expenses (spent_at desc)
   where deleted_at is null;

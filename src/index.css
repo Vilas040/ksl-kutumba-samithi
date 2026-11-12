@@ -67,3 +67,12 @@ body:has(input:focus, textarea:focus, select:focus) .mobile-main-pad {
   padding-bottom: 1.5rem;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+

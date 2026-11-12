@@ -70,3 +70,24 @@ export function hasRequiredRole(userRole, requiredRole) {
   return false;
 }
 
+export function getSafeErrorCode(error, fallback = 'ERR_UNKNOWN') {
+  const rawCode = String(error?.code || '').trim();
+  if (/^[A-Za-z0-9_-]{2,16}$/.test(rawCode)) {
+    return rawCode;
+  }
+  const status = Number(error?.status || error?.statusCode || 0);
+  if (status >= 400 && status <= 599) {
+    return `HTTP_${status}`;
+  }
+  const msg = String(error?.message || '').toLowerCase();
+  if (
+    msg.includes('failed to fetch') ||
+    msg.includes('network') ||
+    msg.includes('load failed') ||
+    msg.includes('timeout')
+  ) {
+    return 'NETWORK';
+  }
+  return fallback;
+}
+

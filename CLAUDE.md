@@ -20,10 +20,10 @@ A private website for a friend group in Kumaraswamy Layout, Bengaluru: hangout e
 
 ## Features
 - Profiles: name, browser-compressed photo (`avatars` bucket, max 256x256 / under 100 KB), bio (max 300 chars); optional E.164 phone and UPI ID stored in `profile_contacts` (members/admins only via `get_member_contact` RPC with hide toggles, never exposed to visitors or public pages), WhatsApp `wa.me` call button.
-- Photo posts: compressed in the browser before upload; likes, comments, share. Login required to like.
+- Photo posts: `/posts`, `/posts/:id` (all logged-in non-blocked roles) and `/posts/new` (members & admin only). Max 4 images per post, compressed in browser (max 1280px long side, WebP/JPEG ~0.8 quality, target under 300 KB, EXIF-oriented) before upload to private `post-images` bucket (500 KB hard limit, `<user_id>/...` path), served with 1-hour batch `createSignedUrls`. Captions max 500 chars; comments 1-500 chars. Max 5 posts per IST calendar day per user (DB trigger). Likes & comments open to all logged-in non-blocked users (including visitors); sharing uses Web Share API or clipboard link (`/posts/:id` with `returnTo` login redirect when logged out). Only the post author can edit or delete their post (and storage files); comments can be deleted by the comment author or post author. Admin has NO special override over posts or comments. Do not show posts on the public landing page.
 - Chat: group chat and 1:1 chat, our own sticker packs plus member-uploaded stickers, media with limits (images compressed, small video cap, chat media deleted after 30 days). Private chats readable only by the two people.
 - Expense splitter: events, expenses, several payers, equal/custom/percentage/by-item splits, balances, simplified settle-up, UPI pay link (upi://pay) and a QR code on desktop, receiver confirms payment, activity log, disputes. Money stored as integer paise.
-- Admin panel: member approval and removal, visitor log, email alert on new visitor login.
+- Admin panel: member approval and removal, visitor log (25/page, search, purge >90 days), email alert on new visitor login (Brevo HTTP API via Edge Function, max 1/email/6h, max 50/day), admin code unlock (bcrypt-hashed, 5 wrong = 15 min lockout, 8-hour session, never in localStorage).
 
 ## Stack
 React + Vite (JavaScript, keep it simple), Tailwind CSS, React Router, Supabase (Postgres, Auth, Storage, Realtime), Brevo free SMTP for OTP and admin emails, Vercel hosting on the free address. Installable from the browser as a PWA (Add to Home Screen). No native Android app.
@@ -32,7 +32,7 @@ React + Vite (JavaScript, keep it simple), Tailwind CSS, React Router, Supabase 
 About 1 GB file storage, 500 MB database, 300 emails/day, free Supabase projects pause after a week of inactivity (add a keep-alive ping later). Compress images, cap videos, expire chat media.
 
 ## Security
-Row-level security on every table. Secrets never in browser code. Admin code stored hashed and rate-limited. OTP requests rate-limited. Phone numbers and UPI IDs hidden from visitors.
+Row-level security on every table. Secrets never in browser code. Admin code stored hashed (pgcrypto bcrypt) and rate-limited (5 attempts = 15 min lockout). OTP requests rate-limited. Phone numbers and UPI IDs hidden from visitors. Admin panel gated by admin code unlock (is_admin_unlocked()) on allowed_emails, app_settings, and visitor_log. Edge Function secrets (BREVO_API_KEY, WEBHOOK_SECRET, ADMIN_EMAIL, SENDER_EMAIL) live only in Supabase, never in frontend.
 
 ## RESPONSIVENESS RULES (non-negotiable, every screen)
 1. Mobile-first: design for 360px width first, then scale up with min-width breakpoints (640, 768, 1024).

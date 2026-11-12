@@ -1,5 +1,24 @@
-const MAX_DIMENSION = 256;
-const TARGET_MAX_BYTES = 100 * 1024; // 100 KB target (bucket limit is 200 KB)
+const AVATAR_MAX_DIMENSION = 256;
+const AVATAR_TARGET_MAX_BYTES = 100 * 1024; // 100 KB target (bucket limit is 200 KB)
+
+const POST_MAX_DIMENSION = 1280;
+const POST_TARGET_MAX_BYTES = 300 * 1024; // 300 KB target
+const POST_BUCKET_MAX_BYTES = 500 * 1024; // 500 KB Supabase bucket cap
+
+function validateIsImageFile(file) {
+  if (!file) {
+    throw new Error('Please select an image file.');
+  }
+
+  const isImageMime = file.type && file.type.startsWith('image/');
+  const hasImageExt = /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(
+    file.name || ''
+  );
+
+  if (!isImageMime && !hasImageExt) {
+    throw new Error('Only image files are allowed (JPG, PNG, WebP, or GIF).');
+  }
+}
 
 function loadImageFromFile(file) {
   return new Promise((resolve, reject) => {
@@ -17,85 +36,154 @@ function loadImageFromFile(file) {
   });
 }
 
+async function decodeOrientedImageSource(file) {
+  // createImageBitmap with imageOrientation: 'from-image' ensures phone EXIF
+  // rotation is respected consistently without double-rotating.
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file, {
+        imageOrientation: 'from-image',
+      });
+      return {
+        source: bitmap,
+        width: bitmap.width,
+        height: bitmap.height,
+        cleanup: () => {
+          if (typeof bitmap.close === 'function') bitmap.close();
+        },
+      };
+    } catch {
+      // Fallback to <img> decoding below (e.g. older browsers or unsupported options)
+    }
+  }
+
+  const img = await loadImageFromFile(file);
+  return {
+    source: img,
+    width: img.naturalWidth || img.width,
+    height: img.naturalHeight || img.height,
+    cleanup: () => {},
+  };
+}
+
 function canvasToBlob(canvas, mimeType, quality) {
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob), mimeType, quality);
   });
 }
 
-export async function compressAvatarImage(file) {
-  if (!file) {
-    throw new Error('Please select an image file.');
+async function compressImageWithLimits(
+  file,
+  { maxDimension, targetBytes, hardMaxBytes, initialQuality, stepQualities }
+) {
+  validateIsImageFile(file);
+
+  const decoded = await decodeOrientedImageSource(file);
+  try {
+    const srcW = decoded.width;
+    const srcH = decoded.height;
+
+    if (!srcW || !srcH) {
+      throw new Error('That file does not appear to be a valid image.');
+    }
+
+    const scale = Math.min(maxDimension / srcW, maxDimension / srcH, 1);
+    let targetW = Math.max(1, Math.round(srcW * scale));
+    let targetH = Math.max(1, Math.round(srcH * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Your browser could not process this image.');
+    }
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(decoded.source, 0, 0, targetW, targetH);
+
+    let mimeType = 'image/webp';
+    let extension = 'webp';
+    let blob = await canvasToBlob(canvas, mimeType, initialQuality);
+
+    if (!blob || blob.type !== 'image/webp') {
+      mimeType = 'image/jpeg';
+      extension = 'jpg';
+      blob = await canvasToBlob(canvas, mimeType, initialQuality);
+    }
+
+    for (const q of stepQualities) {
+      if (blob && blob.size <= targetBytes) break;
+      const nextBlob = await canvasToBlob(canvas, mimeType, q);
+      if (nextBlob) blob = nextBlob;
+    }
+
+    // If a high-detail photo is still above targetBytes, step down slightly to 960px
+    if (blob && blob.size > targetBytes && maxDimension > 960) {
+      const fallbackScale = Math.min(960 / srcW, 960 / srcH, 1);
+      const fbW = Math.max(1, Math.round(srcW * fallbackScale));
+      const fbH = Math.max(1, Math.round(srcH * fallbackScale));
+      if (fbW < targetW || fbH < targetH) {
+        const fbCanvas = document.createElement('canvas');
+        fbCanvas.width = fbW;
+        fbCanvas.height = fbH;
+        const fbCtx = fbCanvas.getContext('2d');
+        if (fbCtx) {
+          fbCtx.fillStyle = '#FFFFFF';
+          fbCtx.fillRect(0, 0, fbW, fbH);
+          fbCtx.drawImage(decoded.source, 0, 0, fbW, fbH);
+          for (const q of [0.75, 0.62, 0.5]) {
+            const fbBlob = await canvasToBlob(fbCanvas, mimeType, q);
+            if (fbBlob && (!blob || fbBlob.size < blob.size)) {
+              blob = fbBlob;
+              targetW = fbW;
+              targetH = fbH;
+            }
+            if (blob && blob.size <= targetBytes) break;
+          }
+        }
+      }
+    }
+
+    if (!blob || blob.size > hardMaxBytes) {
+      throw new Error(
+        'Image is still too large after compression. Please pick a smaller image.'
+      );
+    }
+
+    const previewUrl = URL.createObjectURL(blob);
+    return {
+      blob,
+      previewUrl,
+      width: targetW,
+      height: targetH,
+      sizeBytes: blob.size,
+      mimeType,
+      extension,
+    };
+  } finally {
+    decoded.cleanup();
   }
-
-  const isImageMime = file.type && file.type.startsWith('image/');
-  const hasImageExt = /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(
-    file.name || ''
-  );
-
-  if (!isImageMime && !hasImageExt) {
-    throw new Error('Please select an image file (JPG, PNG, or WebP).');
-  }
-
-  const img = await loadImageFromFile(file);
-  const srcW = img.naturalWidth || img.width;
-  const srcH = img.naturalHeight || img.height;
-
-  if (!srcW || !srcH) {
-    throw new Error('That file does not appear to be a valid image.');
-  }
-
-  const scale = Math.min(MAX_DIMENSION / srcW, MAX_DIMENSION / srcH, 1);
-  const targetW = Math.max(1, Math.round(srcW * scale));
-  const targetH = Math.max(1, Math.round(srcH * scale));
-
-  const canvas = document.createElement('canvas');
-  canvas.width = targetW;
-  canvas.height = targetH;
-
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Your browser could not process this image.');
-  }
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, targetW, targetH);
-  ctx.drawImage(img, 0, 0, targetW, targetH);
-
-  // Prefer WebP around 0.8 quality, fallback to JPEG if WebP encoding isn't supported
-  let mimeType = 'image/webp';
-  let extension = 'webp';
-  let blob = await canvasToBlob(canvas, mimeType, 0.82);
-
-  if (!blob || blob.type !== 'image/webp') {
-    mimeType = 'image/jpeg';
-    extension = 'jpg';
-    blob = await canvasToBlob(canvas, mimeType, 0.82);
-  }
-
-  // Step down quality if still above 100 KB
-  const qualities = [0.74, 0.65, 0.55, 0.45];
-  for (const q of qualities) {
-    if (blob && blob.size <= TARGET_MAX_BYTES) break;
-    const nextBlob = await canvasToBlob(canvas, mimeType, q);
-    if (nextBlob) blob = nextBlob;
-  }
-
-  if (!blob || blob.size > 200 * 1024) {
-    throw new Error(
-      'Image is still too large after compression. Please pick a smaller image.'
-    );
-  }
-
-  const previewUrl = URL.createObjectURL(blob);
-  return {
-    blob,
-    previewUrl,
-    width: targetW,
-    height: targetH,
-    sizeBytes: blob.size,
-    mimeType,
-    extension,
-  };
 }
 
+export async function compressAvatarImage(file) {
+  return compressImageWithLimits(file, {
+    maxDimension: AVATAR_MAX_DIMENSION,
+    targetBytes: AVATAR_TARGET_MAX_BYTES,
+    hardMaxBytes: 200 * 1024,
+    initialQuality: 0.82,
+    stepQualities: [0.74, 0.65, 0.55, 0.45],
+  });
+}
+
+export async function compressPostImage(file) {
+  return compressImageWithLimits(file, {
+    maxDimension: POST_MAX_DIMENSION,
+    targetBytes: POST_TARGET_MAX_BYTES,
+    hardMaxBytes: POST_BUCKET_MAX_BYTES,
+    initialQuality: 0.8,
+    stepQualities: [0.72, 0.62, 0.52, 0.42],
+  });
+}

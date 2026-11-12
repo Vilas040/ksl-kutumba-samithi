@@ -201,7 +201,7 @@ If you have not run Milestone 2b yet, you can promote your account with SQL; oth
 ### 8.3 Manage who can log in at `/admin`
 
 1. Log in at `/login` with your admin email (`vilasgv800@gmail.com`).
-2. Click **Admin** in the sidebar (desktop) or bottom tab bar (mobile) to open `/admin`.
+2. Click **Admin** in the sidebar (desktop) or top bar (mobile) to open `/admin`.
 3. Use **Add emails** to add your friends' emails (comma, space, or newline separated) and pick their role (`Member`, `Visitor`, or `Admin`).
 4. Keep **Let anyone log in as a visitor** turned **OFF** for invite-only access.
 5. Use **Block / Unblock** to cut off or restore access for someone who has already logged in, or **Remove** if they have never logged in yet.
@@ -224,6 +224,121 @@ If you have not run Milestone 2b yet, you can promote your account with SQL; oth
 3. Log in on the site:
    - Open `/profile` to upload a compressed photo, set a bio, and (for Members/Admins) add an optional phone number (`+91...`) and UPI ID with show/hide switches.
    - Open `/members` (Members/Admins only) to browse member cards and tap a card to open `/members/:id` and test the **Call on WhatsApp** button (`https://wa.me/...`).
+
+---
+
+## 10. Milestone 4 Setup: Admin Extras (Visitor Log, Email Alert, Admin Code)
+
+### 10.1 Run the admin extras SQL migration
+
+1. Open your **Supabase Dashboard** -> **SQL Editor** -> **New query**.
+2. Open `supabase/migrations/004_admin_extras.sql`, copy the entire file, and paste it into the SQL Editor.
+3. Click **Run**.
+   - This creates `visitor_log`, `admin_secrets`, `admin_unlocks`, all admin code functions (`set_admin_code`, `verify_admin_code`, `is_admin_unlocked`, `lock_admin_session`), the `log_my_login` and `purge_old_visitor_log` RPCs, and updates RLS policies on `allowed_emails` and `app_settings` to require an unlocked admin session.
+
+### 10.2 Set your admin code (first time)
+
+1. Log in to the app with your admin email.
+2. Open `/admin` — you will see a **"Set your admin code"** screen.
+3. Enter a code (at least 8 characters) and confirm it. This code protects the admin panel.
+4. After setting it, you will be taken to the admin panel. The session stays unlocked for 8 hours.
+
+### 10.3 Deploy the "notify-admin" Edge Function (email alerts)
+
+> **Note**: This step requires the Supabase CLI. If you do not want email alerts yet, you can skip this — the rest of Milestone 4 works without it.
+
+1. Log in to Supabase CLI from the `c:\KSL` folder:
+   ```bash
+   npx supabase login
+   ```
+2. Initialize local Supabase config if prompted (keep `supabase/migrations` untouched):
+   ```bash
+   npx supabase init
+   ```
+3. Link to your project (find your **Project ID / ref** under **Project Settings -> General**, e.g. `abcdefghijklm`):
+   ```bash
+   npx supabase link --project-ref YOUR_PROJECT_REF
+   ```
+4. Set the Edge Function secrets (replace the placeholders):
+   ```bash
+   npx supabase secrets set WEBHOOK_SECRET="a-random-secret-string-you-make-up" BREVO_API_KEY="your-brevo-api-key" ADMIN_EMAIL="vilasgv800@gmail.com" SENDER_EMAIL="your-verified-brevo-sender@email.com"
+   ```
+   - **WEBHOOK_SECRET**: Make up a random string (e.g. `ksl-webhook-secret-change-me`). You will use the same string when creating the Database Webhook.
+   - **BREVO_API_KEY**: In Brevo, go to **SMTP & API** -> **API Keys** -> **Generate a new API key** (`xkeysib-...` — this is different from the SMTP key you used earlier).
+   - **ADMIN_EMAIL**: Your admin email where you want to receive alerts.
+   - **SENDER_EMAIL**: The same verified sender email you set up in Brevo for SMTP.
+5. Deploy the Edge Function:
+   ```bash
+   npx supabase functions deploy notify-admin --no-verify-jwt
+   ```
+   - `--no-verify-jwt` is required because the function is called by a Database Webhook (using `x-webhook-secret`), not a browser JWT.
+
+### 10.4 Create a Database Webhook on visitor_log
+
+1. In the Supabase Dashboard, go to **Integrations** (left sidebar) -> **Database Webhooks** (click **Enable webhooks** if shown).
+2. Click **Create a new hook**.
+3. Configure:
+   - **Name**: `notify_admin_on_visitor_login`
+   - **Table**: `visitor_log`
+   - **Events**: Check **Insert** only.
+   - **Type**: **Supabase Edge Functions**
+   - **Edge Function**: Select `notify-admin`.
+   - **HTTP Headers**: Add a header:
+     - Name: `x-webhook-secret`
+     - Value: The same `WEBHOOK_SECRET` string you set in step 4.
+4. Click **Create webhook**.
+
+### 10.5 Get a Brevo API Key (if you only have an SMTP key)
+
+The Edge Function uses Brevo's **HTTP API**, not SMTP. If you only generated an SMTP key:
+
+1. In Brevo, go to **SMTP & API** -> **API Keys** tab (not the SMTP tab).
+2. Click **Generate a new API key** and copy it.
+3. Set it as the `BREVO_API_KEY` secret (step 10.3 above).
+
+---
+
+## 11. Milestone 5 Setup: Photo Posts, Likes, Comments & Share
+
+### 11.1 Run the posts SQL migration
+
+1. Open your **Supabase Dashboard** -> **SQL Editor** -> **New query**.
+2. Open `supabase/migrations/005_posts.sql`, copy the entire file, and paste it into the SQL Editor.
+3. Click **Run**.
+   - This creates `posts`, `post_images`, `post_likes`, and `post_comments` with RLS enabled on every table.
+   - It adds triggers to cap each post at **4 images** and each user at **5 posts per day** (IST), protecting your 1 GB free Storage limit.
+   - It creates the `get_posts_feed` (keyset pagination, 10 per page) and `get_post_by_id` RPCs.
+   - It creates the private **`post-images`** Storage bucket (`500 KB` file limit, images only) with RLS policies so only logged-in, non-blocked users can view signed URLs and only members/admins can upload into their own `<user_id>/` folder.
+
+### 11.2 Verify the `post-images` Storage bucket
+
+1. In the **Supabase Dashboard**, click **Storage** in the left sidebar.
+2. Confirm a bucket named **`post-images`** appears alongside `avatars`.
+3. Confirm **`post-images`** is **Private** (unlike `avatars`, it should **not** have a **Public** badge). Images are loaded using short-lived (1-hour) signed URLs.
+
+### 11.3 Test creating, liking, commenting, and sharing posts
+
+1. Log in as a **Member** or **Admin** and click **Posts** in the bottom bar (phone) or sidebar (desktop).
+2. Tap **New post**, pick 1 to 4 photos, optionally add a caption, and tap **Publish post**.
+3. Tap the heart icon to like/unlike, open a post to add a comment, and tap **Share** to copy/share the `/posts/:id` link.
+4. *(Optional)* Open a shared `/posts/:id` link in a private/incognito window while logged out — it should ask you to log in at `/login` and automatically send you back to that post afterward.
+
+### 11.4 Post Read Repair Migration (`006_posts_access_fix.sql`)
+
+If any approved member or visitor sees an error loading posts created by someone else, run `supabase/migrations/006_posts_access_fix.sql` in **Supabase Dashboard -> SQL Editor -> New query**. It safely backfills any missing profile rows (without upgrading unlisted emails) and refreshes the Milestone 5 `SELECT` policies and `EXECUTE` grants.
+
+### 11.5 Milestone 5 Access Verification Matrix
+
+Confirm all 6 rows below pass:
+
+| Account | Load `/posts` | See images | Like & comment | Delete post |
+| --- | --- | --- | --- | --- |
+| **Post author (Member)** | Yes | Yes | Yes | Own post only |
+| **Admin** | Yes | Yes | Yes | Own post only (not others') |
+| **3rd Member** | Yes | Yes | Yes | Own post only |
+| **Visitor** | Yes | Yes | Yes | No (`New post` hidden) |
+| **Blocked user** | No (signed out → Access removed) | Nothing | Nothing | Nothing |
+| **Logged-out / anon** | No (sent to `/login`) | Nothing | Nothing | Nothing |
 
 ---
 

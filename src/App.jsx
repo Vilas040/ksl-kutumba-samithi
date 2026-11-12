@@ -1,24 +1,32 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { Camera, IndianRupee, MessageCircle } from 'lucide-react';
+import { IndianRupee, MessageCircle } from 'lucide-react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import AppShell from './layouts/AppShell';
 import FirstLoginScreen from './components/FirstLoginScreen';
 import { RequireAuth, RequireRole } from './components/RouteGuards';
 import AccessRemovedPage from './pages/AccessRemovedPage';
+import AccountLoadErrorPage from './pages/AccountLoadErrorPage';
 import AdminPage from './pages/AdminPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import MemberDetailPage from './pages/MemberDetailPage';
 import MembersPage from './pages/MembersPage';
+import NewPostPage from './pages/NewPostPage';
+import PostDetailPage from './pages/PostDetailPage';
+import PostsPage from './pages/PostsPage';
 import ProfilePage from './pages/ProfilePage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import HealthPage from './pages/HealthPage';
 
 function AppRoutes() {
-  const { session, profile, isBlocked, loading } = useAuth();
+  const { session, profile, isBlocked, profileLoadFailed, loading } = useAuth();
 
   if (isBlocked) {
     return <AccessRemovedPage />;
+  }
+
+  if (profileLoadFailed) {
+    return <AccountLoadErrorPage />;
   }
 
   const needsDisplayName =
@@ -36,24 +44,16 @@ function AppRoutes() {
       <Route element={<AppShell />}>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route
-          path="/posts"
-          element={
-            <ComingSoonPage
-              title="Photo Posts"
-              description="Share compressed group photos, like memories, drop comments, and relive our Kumaraswamy Layout hangouts."
-              milestoneLabel="Milestone 5"
-              icon={Camera}
-            />
-          }
-        />
         <Route path="/health" element={<HealthPage />} />
 
         <Route element={<RequireAuth />}>
+          <Route path="/posts" element={<PostsPage />} />
+          <Route path="/posts/:id" element={<PostDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
 
         <Route element={<RequireRole role="member" />}>
+          <Route path="/posts/new" element={<NewPostPage />} />
           <Route
             path="/chat"
             element={

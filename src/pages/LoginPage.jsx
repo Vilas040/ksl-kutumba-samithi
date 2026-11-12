@@ -14,11 +14,24 @@ import { useAuth } from '../hooks/useAuth';
 const OTP_SEND_DENIED_MESSAGE =
   "We couldn't send a code to that email. Only people on our list can log in. Ask the admin to add you.";
 
+function sanitizeReturnTo(raw) {
+  if (typeof raw !== 'string') return '/';
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return '/';
+  return trimmed;
+}
+
 export default function LoginPage() {
-  const { session, loading: authLoading } = useAuth();
+  const { session, profile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTarget = location.state?.from?.pathname || '/';
+  const searchParams = new URLSearchParams(location.search);
+  const queryReturnTo = searchParams.get('returnTo');
+  const fromLoc = location.state?.from;
+  const stateFromPath = fromLoc
+    ? `${fromLoc.pathname || '/'}${fromLoc.search || ''}${fromLoc.hash || ''}`
+    : '';
+  const redirectTarget = sanitizeReturnTo(queryReturnTo || stateFromPath || '/');
 
   const [step, setStep] = useState('email'); // 'email' | 'otp'
   const [emailInput, setEmailInput] = useState('');
@@ -34,10 +47,10 @@ export default function LoginPage() {
   const otpInputRef = useRef(null);
 
   useEffect(() => {
-    if (!authLoading && session) {
+    if (!authLoading && session && profile) {
       navigate(redirectTarget, { replace: true });
     }
-  }, [authLoading, session, navigate, redirectTarget]);
+  }, [authLoading, session, profile, navigate, redirectTarget]);
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
@@ -129,6 +142,17 @@ export default function LoginPage() {
           setError(getFriendlyAuthError(verifyError));
           return;
         }
+
+        // Log visitor login for the admin visitor log
+        // (the RPC is a no-op for non-visitors)
+        try {
+          await supabase.rpc('log_my_login', {
+            ua: navigator.userAgent || null,
+          });
+        } catch {
+          // Non-critical: don't block login if logging fails
+        }
+
         // AuthProvider's onAuthStateChange updates session & profile,
         // and the redirect/first-login check handles navigation.
       } catch (err) {

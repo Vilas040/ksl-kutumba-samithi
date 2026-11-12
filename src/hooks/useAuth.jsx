@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { getSafeErrorCode } from '../lib/authHelpers';
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
@@ -16,6 +17,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [profileError, setProfileError] = useState(null);
   const [isBlocked, setIsBlocked] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -73,11 +75,13 @@ export function AuthProvider({ children }) {
       if (!supabase || !userId) {
         loadedUserIdRef.current = null;
         setProfile(null);
+        setProfileError(null);
         setProfileLoading(false);
         return null;
       }
 
       setProfileLoading(true);
+      setProfileError(null);
       try {
         const query = () =>
           supabase
@@ -96,6 +100,7 @@ export function AuthProvider({ children }) {
           if (blockedFlag === true) {
             loadedUserIdRef.current = null;
             setProfile(null);
+            setProfileError(null);
             setSession(null);
             setIsBlocked(true);
             await supabase.auth.signOut();
@@ -112,6 +117,7 @@ export function AuthProvider({ children }) {
             if (retryBlocked === true) {
               loadedUserIdRef.current = null;
               setProfile(null);
+              setProfileError(null);
               setSession(null);
               setIsBlocked(true);
               await supabase.auth.signOut();
@@ -123,6 +129,7 @@ export function AuthProvider({ children }) {
         if (data?.is_blocked) {
           loadedUserIdRef.current = null;
           setProfile(null);
+          setProfileError(null);
           setSession(null);
           setIsBlocked(true);
           await supabase.auth.signOut();
@@ -130,18 +137,32 @@ export function AuthProvider({ children }) {
         }
 
         if (error) {
-          loadedUserIdRef.current = userId;
+          loadedUserIdRef.current = null;
           setProfile(null);
+          setProfileError(getSafeErrorCode(error, 'ACCOUNT_LOAD'));
+          return null;
+        }
+
+        if (!data) {
+          loadedUserIdRef.current = null;
+          setProfile(null);
+          setProfileError('NO_PROFILE');
           return null;
         }
 
         setIsBlocked(false);
+        setProfileError(null);
         loadedUserIdRef.current = userId;
         setProfile(data);
         if (data) {
           maybeTouchLastSeen(data);
         }
         return data;
+      } catch (err) {
+        loadedUserIdRef.current = null;
+        setProfile(null);
+        setProfileError(getSafeErrorCode(err, 'ACCOUNT_LOAD'));
+        return null;
       } finally {
         setProfileLoading(false);
       }
@@ -259,14 +280,17 @@ export function AuthProvider({ children }) {
     loadedUserIdRef.current = null;
     setSession(null);
     setProfile(null);
+    setProfileError(null);
   }, []);
 
   const clearBlockedState = useCallback(() => {
     setIsBlocked(false);
   }, []);
 
-  const role = profile?.role ?? (session ? 'visitor' : null);
+  const role = profile?.role ?? null;
   const loading = authLoading || profileLoading;
+  const profileLoadFailed =
+    Boolean(session) && !loading && !isBlocked && !profile;
 
   const value = useMemo(
     () => ({
@@ -276,7 +300,10 @@ export function AuthProvider({ children }) {
       role,
       isBlocked,
       loading,
+      profileError,
+      profileLoadFailed,
       refreshProfile,
+      retryProfile: refreshProfile,
       updateDisplayName,
       signOut,
       clearBlockedState,
@@ -287,6 +314,8 @@ export function AuthProvider({ children }) {
       role,
       isBlocked,
       loading,
+      profileError,
+      profileLoadFailed,
       refreshProfile,
       updateDisplayName,
       signOut,

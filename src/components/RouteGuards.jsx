@@ -23,7 +23,12 @@ export function RequireAuth() {
 
   if (loading) return <GuardLoading />;
   if (!session) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    const fullPath = `${location.pathname}${location.search || ''}${location.hash || ''}`;
+    const loginUrl =
+      fullPath && fullPath !== '/'
+        ? `/login?returnTo=${encodeURIComponent(fullPath)}`
+        : '/login';
+    return <Navigate to={loginUrl} state={{ from: location }} replace />;
   }
 
   return <Outlet />;
@@ -35,7 +40,12 @@ export function RequireRole({ role: requiredRole = 'member' }) {
 
   if (loading) return <GuardLoading />;
   if (!session) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    const fullPath = `${location.pathname}${location.search || ''}${location.hash || ''}`;
+    const loginUrl =
+      fullPath && fullPath !== '/'
+        ? `/login?returnTo=${encodeURIComponent(fullPath)}`
+        : '/login';
+    return <Navigate to={loginUrl} state={{ from: location }} replace />;
   }
 
   if (!hasRequiredRole(role, requiredRole)) {

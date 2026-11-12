@@ -484,6 +484,37 @@ Confirm these permissions across participants, non-participants, and visitors:
 
 ---
 
+## 15. Milestone 10 Setup: Friend Circles ("I'm a friend of...") & Circle Chats
+
+### 15.1 Run the Friend Circles SQL migration
+
+1. Make sure Milestone 8 (`010_chat.sql`) and Milestone 9 (`011_visitor_members_browsing.sql`) have already been run in **Supabase Dashboard -> SQL Editor**.
+2. Open **Supabase Dashboard** -> **SQL Editor** -> **New query**.
+3. Open `supabase/migrations/012_friend_circles.sql`, copy the entire file, and paste it into the SQL Editor.
+4. Click **Run**.
+   - Creates `circles` (seeded with **Vilas** using the active admin email and **Krithik** with `owner_email = null`) and `circle_members` with strict RLS on every table.
+   - Adds `circle_id` to `conversations`, creates one group chat per circle (`"Vilas's circle"` and `"Krithik's circle"`), keeps `"KSL Kutumba Samithi"` as the global everyone chat, and ensures circle chats are **not** enrolled by the `"everyone"` trigger.
+   - Automatically keeps `conversation_members` synced with `circle_members` and ensures circle owners are always enrolled in **both** circles (`source = 'owner'`) immediately or upon first login.
+
+### 15.2 Set the second circle's owner email (when ready)
+
+1. Make sure Krithik's email is added to **Allowed Emails** as a **Member** (in `/admin` -> **Emails**).
+2. In `/admin`, open **Circles** (on narrow phones tap **More -> Circles**).
+3. Enter Krithik's email under **Krithik** (`Krithik's circle`) and tap **Save owner**.
+   - If Krithik has already logged in, they are added to both circles and both circle chats right away; otherwise, a database trigger enrolls them automatically the moment they first log in.
+
+### 15.3 Milestone 10 Role & Privacy Checklist
+
+| Account / Role | Redirected to `/friend-of`? | Profile Circle Line | Group Chats Visible (`/chat`) | Switch / Admin Access |
+| --- | --- | --- | --- | --- |
+| **New / Unassigned Member** | Yes (cannot leave `/friend-of` until chosen) | Appears after choosing | Only `"KSL Kutumba Samithi"` until picking a circle | One-time choice (`choose_circle`) |
+| **Vilas Circle Member** | No | `"Friend of Vilas"` | `"KSL Kutumba Samithi"` + `"Vilas's circle"` (NOT Krithik's) | Cannot switch themselves |
+| **Krithik Circle Member** | No | `"Friend of Krithik"` | `"KSL Kutumba Samithi"` + `"Krithik's circle"` (NOT Vilas's) | Cannot switch themselves |
+| **Circle Owner / Admin** | No | `"Friend of Vilas & Krithik"` | Everyone chat + BOTH circle chats (`"Vilas's circle"`, `"Krithik's circle"`) | Unlocked Admin can manage circles; cannot remove owner from own circle |
+| **Visitor / Blocked / Logged-out** | No | None | Zero chat access | Zero rows on `circles` / `circle_members` |
+
+---
+
 ## Tech Stack
 
 - React + Vite (JavaScript)

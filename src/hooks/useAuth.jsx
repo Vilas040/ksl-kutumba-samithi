@@ -18,6 +18,9 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [profileError, setProfileError] = useState(null);
+  const [circles, setCircles] = useState([]);
+  const [circlesLoaded, setCirclesLoaded] = useState(false);
+  const [circlesError, setCirclesError] = useState(null);
   const [isBlocked, setIsBlocked] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -70,12 +73,49 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const loadUserCircles = useCallback(async (loadedProfile) => {
+    if (
+      !supabase ||
+      !loadedProfile?.id ||
+      loadedProfile.is_blocked ||
+      !['member', 'admin'].includes(loadedProfile.role)
+    ) {
+      setCircles([]);
+      setCirclesError(null);
+      setCirclesLoaded(false);
+      return [];
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('get_my_circles');
+      if (error) {
+        setCircles([]);
+        setCirclesError(getSafeErrorCode(error, 'CIRCLES_LOAD'));
+        setCirclesLoaded(false);
+        return [];
+      }
+      const list = Array.isArray(data) ? data : [];
+      setCircles(list);
+      setCirclesError(null);
+      setCirclesLoaded(true);
+      return list;
+    } catch (err) {
+      setCircles([]);
+      setCirclesError(getSafeErrorCode(err, 'CIRCLES_LOAD'));
+      setCirclesLoaded(false);
+      return [];
+    }
+  }, []);
+
   const fetchProfile = useCallback(
     async (userId) => {
       if (!supabase || !userId) {
         loadedUserIdRef.current = null;
         setProfile(null);
         setProfileError(null);
+        setCircles([]);
+        setCirclesError(null);
+        setCirclesLoaded(false);
         setProfileLoading(false);
         return null;
       }
@@ -101,6 +141,9 @@ export function AuthProvider({ children }) {
             loadedUserIdRef.current = null;
             setProfile(null);
             setProfileError(null);
+            setCircles([]);
+            setCirclesError(null);
+            setCirclesLoaded(false);
             setSession(null);
             setIsBlocked(true);
             await supabase.auth.signOut();
@@ -118,6 +161,9 @@ export function AuthProvider({ children }) {
               loadedUserIdRef.current = null;
               setProfile(null);
               setProfileError(null);
+              setCircles([]);
+              setCirclesError(null);
+              setCirclesLoaded(false);
               setSession(null);
               setIsBlocked(true);
               await supabase.auth.signOut();
@@ -130,6 +176,9 @@ export function AuthProvider({ children }) {
           loadedUserIdRef.current = null;
           setProfile(null);
           setProfileError(null);
+          setCircles([]);
+          setCirclesError(null);
+          setCirclesLoaded(false);
           setSession(null);
           setIsBlocked(true);
           await supabase.auth.signOut();
@@ -139,6 +188,9 @@ export function AuthProvider({ children }) {
         if (error) {
           loadedUserIdRef.current = null;
           setProfile(null);
+          setCircles([]);
+          setCirclesError(null);
+          setCirclesLoaded(false);
           setProfileError(getSafeErrorCode(error, 'ACCOUNT_LOAD'));
           return null;
         }
@@ -146,6 +198,9 @@ export function AuthProvider({ children }) {
         if (!data) {
           loadedUserIdRef.current = null;
           setProfile(null);
+          setCircles([]);
+          setCirclesError(null);
+          setCirclesLoaded(false);
           setProfileError('NO_PROFILE');
           return null;
         }
@@ -154,6 +209,7 @@ export function AuthProvider({ children }) {
         setProfileError(null);
         loadedUserIdRef.current = userId;
         setProfile(data);
+        await loadUserCircles(data);
         if (data) {
           maybeTouchLastSeen(data);
         }
@@ -161,13 +217,16 @@ export function AuthProvider({ children }) {
       } catch (err) {
         loadedUserIdRef.current = null;
         setProfile(null);
+        setCircles([]);
+        setCirclesError(null);
+        setCirclesLoaded(false);
         setProfileError(getSafeErrorCode(err, 'ACCOUNT_LOAD'));
         return null;
       } finally {
         setProfileLoading(false);
       }
     },
-    [maybeTouchLastSeen]
+    [maybeTouchLastSeen, loadUserCircles]
   );
 
   useEffect(() => {
@@ -223,6 +282,9 @@ export function AuthProvider({ children }) {
       } else {
         loadedUserIdRef.current = null;
         setProfile(null);
+        setCircles([]);
+        setCirclesError(null);
+        setCirclesLoaded(false);
         setProfileLoading(false);
         setAuthLoading(false);
       }
@@ -238,6 +300,11 @@ export function AuthProvider({ children }) {
     if (!session?.user?.id) return null;
     return fetchProfile(session.user.id);
   }, [fetchProfile, session]);
+
+  const refreshCircles = useCallback(async () => {
+    if (!profile) return [];
+    return loadUserCircles(profile);
+  }, [loadUserCircles, profile]);
 
   const updateDisplayName = useCallback(
     async (rawName) => {
@@ -281,6 +348,9 @@ export function AuthProvider({ children }) {
     setSession(null);
     setProfile(null);
     setProfileError(null);
+    setCircles([]);
+    setCirclesError(null);
+    setCirclesLoaded(false);
   }, []);
 
   const clearBlockedState = useCallback(() => {
@@ -298,11 +368,15 @@ export function AuthProvider({ children }) {
       user: session?.user ?? null,
       profile,
       role,
+      circles,
+      circlesLoaded,
+      circlesError,
       isBlocked,
       loading,
       profileError,
       profileLoadFailed,
       refreshProfile,
+      refreshCircles,
       retryProfile: refreshProfile,
       updateDisplayName,
       signOut,
@@ -312,11 +386,15 @@ export function AuthProvider({ children }) {
       session,
       profile,
       role,
+      circles,
+      circlesLoaded,
+      circlesError,
       isBlocked,
       loading,
       profileError,
       profileLoadFailed,
       refreshProfile,
+      refreshCircles,
       updateDisplayName,
       signOut,
       clearBlockedState,

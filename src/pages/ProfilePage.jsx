@@ -10,6 +10,7 @@ import {
   Shield,
   Trash2,
   User,
+  Users,
   Wallet,
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
@@ -22,6 +23,7 @@ import {
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
+import { formatFriendOfLine } from '../lib/circleHelpers';
 import {
   COUNTRY_CODES,
   buildE164Phone,
@@ -32,8 +34,9 @@ import { compressAvatarImage } from '../lib/imageCompression';
 import { supabase } from '../lib/supabase';
 
 export default function ProfilePage() {
-  const { user, profile, role, refreshProfile, signOut } = useAuth();
+  const { user, profile, role, circles, refreshProfile, signOut } = useAuth();
   const isMemberOrAdmin = hasRequiredRole(role, 'member');
+  const friendOfLine = formatFriendOfLine(circles);
 
   const [displayName, setDisplayName] = useState(profile?.display_name || '');
   const [bio, setBio] = useState(profile?.bio || '');
@@ -326,6 +329,13 @@ export default function ProfilePage() {
                 <span>{email}</span>
               </span>
             </div>
+
+            {isMemberOrAdmin && friendOfLine ? (
+              <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--ksl-teal-text)] break-words">
+                <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{friendOfLine}</span>
+              </p>
+            ) : null}
 
             <div className="flex flex-wrap items-center gap-2">
               <input

@@ -1,6 +1,7 @@
-import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
-import { HandCoins, Receipt } from 'lucide-react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
+import { HandCoins, Loader2, Receipt } from 'lucide-react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
+import { needsCircleChoice } from './lib/circleHelpers';
 import AppShell from './layouts/AppShell';
 import FirstLoginScreen from './components/FirstLoginScreen';
 import { RequireAuth, RequireRole } from './components/RouteGuards';
@@ -10,6 +11,7 @@ import AdminPage from './pages/AdminPage';
 import ChatPage from './pages/ChatPage';
 import EventDetailPage from './pages/EventDetailPage';
 import EventsPage from './pages/EventsPage';
+import FriendOfPage from './pages/FriendOfPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import MemberDetailPage from './pages/MemberDetailPage';
@@ -28,11 +30,38 @@ function RedirectEventDetail() {
   return <Navigate to={id ? `/expenses/${id}` : '/expenses'} replace />;
 }
 
+function SessionHydrationScreen() {
+  return (
+    <div
+      className="min-h-dvh bg-[var(--ksl-bg)] text-[var(--ksl-text-muted)] flex flex-col items-center justify-center gap-3 px-4"
+      role="status"
+      aria-live="polite"
+    >
+      <Loader2 className="w-8 h-8 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+      <p className="text-sm font-semibold">Checking your session...</p>
+    </div>
+  );
+}
+
 function AppRoutes() {
-  const { session, profile, isBlocked, profileLoadFailed, loading } = useAuth();
+  const {
+    session,
+    profile,
+    role,
+    circles,
+    circlesLoaded,
+    isBlocked,
+    profileLoadFailed,
+    loading,
+  } = useAuth();
+  const location = useLocation();
 
   if (isBlocked) {
     return <AccessRemovedPage />;
+  }
+
+  if (session && loading) {
+    return <SessionHydrationScreen />;
   }
 
   if (profileLoadFailed) {
@@ -49,8 +78,28 @@ function AppRoutes() {
     return <FirstLoginScreen />;
   }
 
+  const mustChooseCircle = needsCircleChoice({
+    session,
+    profile,
+    role,
+    isBlocked,
+    circles,
+    circlesLoaded,
+  });
+
+  if (mustChooseCircle) {
+    if (location.pathname !== '/friend-of') {
+      return <Navigate to="/friend-of" replace />;
+    }
+    return <FriendOfPage />;
+  }
+
   return (
     <Routes>
+      <Route
+        path="/friend-of"
+        element={<Navigate to={session ? '/' : '/login'} replace />}
+      />
       <Route element={<AppShell />}>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />

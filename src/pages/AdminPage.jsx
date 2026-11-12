@@ -2,9 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Ban,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  CircleDot,
+  Crown,
   Eye,
   EyeOff,
   Key,
@@ -13,6 +16,7 @@ import {
   LogOut,
   MoreHorizontal,
   RefreshCw,
+  Save,
   Search,
   Settings,
   ShieldCheck,
@@ -22,6 +26,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
+import Avatar from '../components/Avatar';
 import ConfirmDialog from '../components/ConfirmDialog';
 import {
   Badge,
@@ -432,6 +437,7 @@ export default function AdminPage() {
 const ADMIN_TABS = [
   { key: 'emails', label: 'Emails', icon: Users },
   { key: 'visitors', label: 'Visitors', icon: Eye },
+  { key: 'circles', label: 'Circles', icon: CircleDot },
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -559,7 +565,7 @@ function AdminPanelInner({ lockSession }) {
             aria-haspopup="menu"
             onClick={() => setMoreOpen((v) => !v)}
             className={`min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
-              activeTab === 'settings' || moreOpen
+              activeTab === 'settings' || activeTab === 'circles' || moreOpen
                 ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
                 : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
             }`}
@@ -574,6 +580,20 @@ function AdminPanelInner({ lockSession }) {
             role="menu"
             className="mt-2 rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-md p-2 space-y-1.5"
           >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => selectTab('circles')}
+              className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2.5 cursor-pointer ${
+                activeTab === 'circles'
+                  ? 'bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)]'
+                  : 'text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+              }`}
+            >
+              <CircleDot className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Circles</span>
+            </button>
+
             <button
               type="button"
               role="menuitem"
@@ -620,6 +640,9 @@ function AdminPanelInner({ lockSession }) {
       )}
       {activeTab === 'visitors' && (
         <VisitorsTab onError={setActionError} onSuccess={setActionSuccess} />
+      )}
+      {activeTab === 'circles' && (
+        <CirclesTab onError={setActionError} onSuccess={setActionSuccess} />
       )}
       {activeTab === 'settings' && (
         <SettingsTab onError={setActionError} onSuccess={setActionSuccess} />
@@ -1690,6 +1713,506 @@ function SettingsTab({ onError, onSuccess }) {
           </button>
         </form>
       </Card>
+    </div>
+  );
+}
+
+// ============================================================================
+// CIRCLES TAB (owners + member circle memberships)
+// ============================================================================
+function CirclesTab({ onError, onSuccess }) {
+  const { user, refreshCircles } = useAuth();
+  const [circles, setCircles] = useState([]);
+  const [members, setMembers] = useState([]);
+  const [ownerInputs, setOwnerInputs] = useState({});
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [savingOwnerId, setSavingOwnerId] = useState('');
+  const [busyMemberId, setBusyMemberId] = useState('');
+  const [removeConfirm, setRemoveConfirm] = useState(null);
+
+  const loadCircleData = useCallback(async () => {
+    if (!supabase) return;
+    setLoading(true);
+    setLoadError('');
+    try {
+      const [circlesRes, membersRes] = await Promise.all([
+        supabase.rpc('admin_list_circles'),
+        supabase.rpc('admin_list_circle_members'),
+      ]);
+
+      if (circlesRes.error || membersRes.error) {
+        const err = circlesRes.error || membersRes.error;
+        if (isMissingMigrationError(err)) {
+          setLoadError(
+            'Run supabase/migrations/012_friend_circles.sql in your Supabase SQL Editor first, then tap Refresh.'
+          );
+        } else {
+          setLoadError(
+            err?.message || 'Could not load circles right now. Try refreshing.'
+          );
+        }
+        return;
+      }
+
+      const circleList = Array.isArray(circlesRes.data) ? circlesRes.data : [];
+      const memberList = Array.isArray(membersRes.data) ? membersRes.data : [];
+
+      setCircles(circleList);
+      setMembers(memberList);
+
+      const initialOwners = {};
+      for (const c of circleList) {
+        initialOwners[c.id] = c.owner_email || '';
+      }
+      setOwnerInputs(initialOwners);
+    } catch {
+      setLoadError('Could not load circles right now. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCircleData();
+  }, [loadCircleData]);
+
+  const filteredMembers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return members;
+    return members.filter(
+      (m) =>
+        String(m.display_name || '')
+          .toLowerCase()
+          .includes(q) ||
+        String(m.email || '')
+          .toLowerCase()
+          .includes(q)
+    );
+  }, [members, searchQuery]);
+
+  async function handleSaveOwner(circle) {
+    if (!supabase || !circle || savingOwnerId) return;
+    onError('');
+    onSuccess('');
+
+    const trimmedEmail = String(ownerInputs[circle.id] || '')
+      .trim()
+      .toLowerCase();
+
+    if (trimmedEmail && !EMAIL_REGEX.test(trimmedEmail)) {
+      onError('Enter a valid owner email address (or leave blank to clear).');
+      return;
+    }
+
+    setSavingOwnerId(circle.id);
+    try {
+      const { error } = await supabase.rpc('admin_set_circle_owner', {
+        circle_id: circle.id,
+        email: trimmedEmail || null,
+      });
+
+      if (error) {
+        onError(error.message || 'Could not update circle owner.');
+        return;
+      }
+
+      onSuccess(
+        trimmedEmail
+          ? `Set ${trimmedEmail} as ${circle.label}'s circle owner (auto-added to both circles).`
+          : `Cleared owner email for ${circle.label}'s circle.`
+      );
+      await loadCircleData();
+      await refreshCircles();
+    } catch {
+      onError('Could not update circle owner. Please try again.');
+    } finally {
+      setSavingOwnerId('');
+    }
+  }
+
+  async function applyMemberCircles(member, nextCircleIds, actionLabel) {
+    if (!supabase || !member) return;
+    onError('');
+    onSuccess('');
+    setBusyMemberId(member.user_id);
+
+    try {
+      const { error } = await supabase.rpc('admin_set_member_circles', {
+        user_id: member.user_id,
+        circle_ids: nextCircleIds,
+      });
+
+      if (error) {
+        onError(error.message || 'Could not update circle membership.');
+        return;
+      }
+
+      onSuccess(actionLabel);
+      await loadCircleData();
+      if (member.user_id === user?.id) {
+        await refreshCircles();
+      }
+    } catch {
+      onError('Could not update circle membership. Please try again.');
+    } finally {
+      setBusyMemberId('');
+      setRemoveConfirm(null);
+    }
+  }
+
+  function handleToggleCircle(member, circle) {
+    if (!member || !circle || busyMemberId) return;
+    const currentIds = Array.isArray(member.circle_ids) ? member.circle_ids : [];
+    const currentlyIn = currentIds.includes(circle.id);
+    const name = member.display_name?.trim() || member.email || 'Member';
+
+    const isOwnerProtected =
+      member.is_owner ||
+      circle.owner_user_id === member.user_id ||
+      (member.role === 'admin' && circle.owner_user_id === user?.id && member.user_id === user?.id);
+
+    if (currentlyIn && isOwnerProtected) {
+      onError('Circle owners stay in both circles and cannot be removed from their own circle.');
+      return;
+    }
+
+    if (currentlyIn) {
+      const nextIds = currentIds.filter((cid) => cid !== circle.id);
+      setRemoveConfirm({
+        member,
+        circle,
+        memberName: name,
+        nextIds,
+      });
+      return;
+    }
+
+    const nextIds = [...currentIds, circle.id];
+    applyMemberCircles(member, nextIds, `Added ${name} to ${circle.label}'s circle.`);
+  }
+
+  if (loading) {
+    return <CardListSkeleton count={3} />;
+  }
+
+  if (loadError) {
+    return (
+      <div
+        role="alert"
+        className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
+      >
+        <p className="font-semibold break-words">{loadError}</p>
+        <button
+          type="button"
+          onClick={loadCircleData}
+          className={getButtonClasses({ variant: 'danger', size: 'sm' })}
+        >
+          <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Refresh</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Section 1: Circle Owners */}
+      <Card as="section" className="space-y-4">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div className="space-y-1 min-w-0">
+            <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] flex items-center gap-2">
+              <Crown className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+              <span>Circle Owners</span>
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--ksl-text-muted)] break-words">
+              Owners are automatically added to both circles and both circle chats (either right now or as soon as they first log in).
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={loadCircleData}
+            className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
+          >
+            <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {circles.map((circle) => {
+            const isSelfOwner = circle.owner_user_id === user?.id;
+            const isSaving = savingOwnerId === circle.id;
+            const inputId = `circle-owner-${circle.id}`;
+
+            return (
+              <div
+                key={circle.id}
+                className="rounded-2xl bg-[var(--ksl-bg)] border border-[var(--ksl-border)] p-4 space-y-3 min-w-0"
+              >
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="min-w-0">
+                    <p className="text-base font-extrabold text-[var(--ksl-text)] truncate">
+                      {circle.label}
+                    </p>
+                    <p className="text-xs text-[var(--ksl-text-muted)] truncate">
+                      Chat: {circle.name}
+                    </p>
+                  </div>
+                  {circle.owner_user_id ? (
+                    <Badge variant="teal">
+                      {circle.owner_display_name || 'Linked owner'}
+                    </Badge>
+                  ) : circle.owner_email ? (
+                    <Badge variant="warn">Pending first login</Badge>
+                  ) : (
+                    <Badge variant="muted">Owner not set</Badge>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor={inputId}
+                    className="block text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-subtle)]"
+                  >
+                    Owner email
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      id={inputId}
+                      type="email"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      readOnly={isSelfOwner}
+                      value={ownerInputs[circle.id] ?? ''}
+                      onChange={(e) =>
+                        setOwnerInputs((prev) => ({
+                          ...prev,
+                          [circle.id]: e.target.value,
+                        }))
+                      }
+                      onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
+                      placeholder="owner@example.com"
+                      className={`${CONTROL_INPUT_CLASSES} flex-1 min-w-0 bg-[var(--ksl-surface)]`}
+                    />
+
+                    {!isSelfOwner ? (
+                      <button
+                        type="button"
+                        disabled={Boolean(savingOwnerId)}
+                        onClick={() => handleSaveOwner(circle)}
+                        className={getButtonClasses({
+                          variant: 'primary',
+                          size: 'sm',
+                          className: 'shrink-0',
+                        })}
+                      >
+                        {isSaving ? (
+                          <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>{isSaving ? 'Saving...' : 'Save owner'}</span>
+                      </button>
+                    ) : null}
+                  </div>
+                  {isSelfOwner ? (
+                    <p className="text-[11px] text-[var(--ksl-text-muted)]">
+                      Your own admin circle stays locked to your account.
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* Section 2: Member Circles */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
+            Member Circles ({members.length})
+          </h2>
+          <p className="text-xs text-[var(--ksl-text-muted)]">
+            A member can be in none, one, or both circles.
+          </p>
+        </div>
+
+        <div className="relative">
+          <Search
+            className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            aria-label="Filter circle members by name or email"
+            placeholder="Search members by name or email..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
+            className={`${CONTROL_INPUT_CLASSES} pl-10`}
+          />
+        </div>
+
+        {filteredMembers.length === 0 ? (
+          <EmptyState
+            illustration="members"
+            title="No matching members"
+            description={
+              searchQuery
+                ? 'Try clearing your search filter.'
+                : 'Add approved members in the Emails tab first.'
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {filteredMembers.map((member) => {
+              const name = member.display_name?.trim() || 'KSL Friend';
+              const memberCircleIds = Array.isArray(member.circle_ids)
+                ? member.circle_ids
+                : [];
+              const sources = member.sources || {};
+              const isBusy = busyMemberId === member.user_id;
+
+              return (
+                <Card
+                  as="article"
+                  key={member.user_id}
+                  padding="p-4"
+                  className="rounded-2xl space-y-3.5 min-w-0"
+                >
+                  <div className="flex items-start justify-between gap-3 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar
+                        src={member.avatar_url}
+                        name={name}
+                        sizeClass="w-11 h-11 text-sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-extrabold text-sm text-[var(--ksl-text)] truncate">
+                          {name}
+                        </p>
+                        <p className="text-xs text-[var(--ksl-text-muted)] truncate">
+                          {member.email}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                      {member.is_owner ? (
+                        <Badge variant="teal" icon={Crown}>
+                          Owner
+                        </Badge>
+                      ) : member.role === 'admin' ? (
+                        <Badge variant="teal">Admin</Badge>
+                      ) : (
+                        <Badge variant="saffron">Member</Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    {circles.map((circle) => {
+                      const inCircle = memberCircleIds.includes(circle.id);
+                      const source = sources[circle.id];
+                      const locked =
+                        inCircle &&
+                        (member.is_owner || circle.owner_user_id === member.user_id);
+
+                      return (
+                        <button
+                          key={circle.id}
+                          type="button"
+                          aria-pressed={inCircle}
+                          disabled={isBusy || locked}
+                          onClick={() => handleToggleCircle(member, circle)}
+                          className={`flex-1 min-h-[46px] px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition-colors ${
+                            locked
+                              ? 'bg-[var(--ksl-teal-soft)] border-[var(--ksl-teal)]/50 text-[var(--ksl-teal-text)] cursor-default'
+                              : inCircle
+                                ? 'bg-[var(--ksl-saffron-soft)] border-[var(--ksl-saffron)] text-[var(--ksl-saffron-text)] cursor-pointer hover:opacity-90'
+                                : 'bg-[var(--ksl-bg)] border-[var(--ksl-border-strong)] text-[var(--ksl-text-muted)] cursor-pointer hover:bg-[var(--ksl-surface-subtle)]'
+                          } disabled:opacity-80`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block text-sm font-extrabold truncate">
+                              {circle.label}
+                            </span>
+                            <span className="block text-[11px] opacity-85 truncate">
+                              {locked
+                                ? 'Owner (locked)'
+                                : inCircle
+                                  ? source === 'self'
+                                    ? 'Chose self'
+                                    : 'Added by admin'
+                                  : 'Not in circle'}
+                            </span>
+                          </span>
+
+                          <span
+                            className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                              locked
+                                ? 'bg-[var(--ksl-teal)] text-white'
+                                : inCircle
+                                  ? 'bg-[var(--ksl-saffron)] text-white'
+                                  : 'border border-[var(--ksl-border-strong)] bg-[var(--ksl-surface)]'
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {isBusy ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : locked ? (
+                              <Lock className="w-3.5 h-3.5" />
+                            ) : inCircle ? (
+                              <Check className="w-3.5 h-3.5" />
+                            ) : null}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={Boolean(removeConfirm)}
+        title={
+          removeConfirm
+            ? `Remove ${removeConfirm.memberName} from ${removeConfirm.circle.label}'s circle?`
+            : 'Remove from circle?'
+        }
+        message={
+          removeConfirm
+            ? `They will immediately leave the "${removeConfirm.circle.name}" group chat (old messages stay, and you can re-add them anytime).`
+            : ''
+        }
+        confirmLabel="Yes, remove"
+        cancelLabel="Cancel"
+        destructive
+        busy={Boolean(busyMemberId)}
+        onConfirm={() => {
+          if (removeConfirm) {
+            applyMemberCircles(
+              removeConfirm.member,
+              removeConfirm.nextIds,
+              `Removed ${removeConfirm.memberName} from ${removeConfirm.circle.label}'s circle.`
+            );
+          }
+        }}
+        onCancel={() => {
+          if (!busyMemberId) setRemoveConfirm(null);
+        }}
+      />
     </div>
   );
 }

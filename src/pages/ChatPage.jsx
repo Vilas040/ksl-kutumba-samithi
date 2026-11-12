@@ -1112,7 +1112,13 @@ export default function ChatPage() {
                 </Link>
 
                 {isGroup ? (
-                  <div className="w-10 h-10 rounded-full bg-[var(--ksl-saffron)] text-white flex items-center justify-center shrink-0 shadow-ksl-sm">
+                  <div
+                    className={`w-10 h-10 rounded-full text-white flex items-center justify-center shrink-0 shadow-ksl-sm ${
+                      activeConversation?.circle_id
+                        ? 'bg-[var(--ksl-teal)]'
+                        : 'bg-[var(--ksl-saffron)]'
+                    }`}
+                  >
                     <Users className="w-5 h-5" aria-hidden="true" />
                   </div>
                 ) : (
@@ -1131,7 +1137,9 @@ export default function ChatPage() {
                   </div>
                   <p className="text-[11px] text-[var(--ksl-text-subtle)] truncate">
                     {isGroup
-                      ? 'Everyone in KSL'
+                      ? activeConversation?.circle_id
+                        ? 'Circle group chat'
+                        : 'Everyone in KSL'
                       : 'Private 1:1 chat • Media kept 30 days'}
                   </p>
                 </div>

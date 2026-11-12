@@ -273,6 +273,7 @@ export default function ChatConversationList({
         ) : (
           conversations.map((conv) => {
             const isGroup = conv.type === 'group';
+            const isCircleGroup = isGroup && Boolean(conv.circle_id);
             const isActive = conv.id === activeConversationId;
             const title = isGroup
               ? conv.name || 'KSL Kutumba Samithi'
@@ -308,7 +309,11 @@ export default function ChatConversationList({
                 }`}
               >
                 {isGroup ? (
-                  <div className="w-11 h-11 rounded-full bg-[var(--ksl-saffron)] text-white flex items-center justify-center shrink-0 shadow-ksl-sm">
+                  <div
+                    className={`w-11 h-11 rounded-full text-white flex items-center justify-center shrink-0 shadow-ksl-sm ${
+                      isCircleGroup ? 'bg-[var(--ksl-teal)]' : 'bg-[var(--ksl-saffron)]'
+                    }`}
+                  >
                     <Users className="w-5 h-5" aria-hidden="true" />
                   </div>
                 ) : (
@@ -321,9 +326,22 @@ export default function ChatConversationList({
 
                 <div className="flex-1 min-w-0 space-y-0.5">
                   <div className="flex items-center justify-between gap-2 min-w-0">
-                    <p className="font-extrabold text-sm text-[var(--ksl-text)] truncate">
-                      {title}
-                    </p>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="font-extrabold text-sm text-[var(--ksl-text)] truncate">
+                        {title}
+                      </p>
+                      {isGroup ? (
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                            isCircleGroup
+                              ? 'bg-[var(--ksl-teal-soft)] text-[var(--ksl-teal-text)]'
+                              : 'bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)]'
+                          }`}
+                        >
+                          {isCircleGroup ? 'Circle' : 'Everyone'}
+                        </span>
+                      ) : null}
+                    </div>
                     {conv.last_message_at ? (
                       <span
                         className={`text-[11px] shrink-0 ksl-num ${

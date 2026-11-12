@@ -10,6 +10,7 @@ import {
   getFriendlyAuthError,
 } from '../lib/authHelpers';
 import { useAuth } from '../hooks/useAuth';
+import { Badge, Card, CONTROL_INPUT_CLASSES, getButtonClasses } from '../components/ui';
 
 const OTP_SEND_DENIED_MESSAGE =
   "We couldn't send a code to that email. Only people on our list can log in. Ask the admin to add you.";
@@ -152,9 +153,6 @@ export default function LoginPage() {
         } catch {
           // Non-critical: don't block login if logging fails
         }
-
-        // AuthProvider's onAuthStateChange updates session & profile,
-        // and the redirect/first-login check handles navigation.
       } catch (err) {
         setError(getFriendlyAuthError(err));
       } finally {
@@ -233,22 +231,21 @@ export default function LoginPage() {
 
   return (
     <section className="max-w-md mx-auto py-0 sm:py-6">
-      <div className="rounded-3xl bg-white/95 border border-[#EADFD2] p-4 sm:p-7 shadow-xs space-y-4">
-        <div className="space-y-1.5 min-w-0">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDE8DC] text-[#C94F1D] text-xs font-bold">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Email OTP Login</span>
-          </div>
-          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-extrabold text-[#231B15] leading-tight break-words">
+      <Card variant="elevated" padding="p-5 sm:p-7" className="space-y-5">
+        <div className="space-y-2 min-w-0">
+          <Badge variant="saffron" icon={ShieldCheck}>
+            Email OTP Login
+          </Badge>
+          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-extrabold text-[var(--ksl-text)] leading-tight break-words">
             {step === 'email' ? 'Sign in to KSL Kutumba' : 'Enter your code'}
           </h1>
-          <p className="text-sm text-[#5C4B3E] leading-relaxed break-words">
+          <p className="text-sm text-[var(--ksl-text-muted)] leading-relaxed break-words">
             {step === 'email'
               ? 'No passwords needed. We will email you a one-time code.'
               : 'Type the numeric code we emailed to:'}
           </p>
           {step === 'otp' ? (
-            <p className="text-sm font-bold text-[#231B15] break-all">
+            <p className="text-sm font-bold text-[var(--ksl-text)] break-all">
               {submittedEmail}
             </p>
           ) : null}
@@ -259,13 +256,13 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="login-email"
-                className="block text-sm font-semibold text-[#231B15]"
+                className="block text-sm font-semibold text-[var(--ksl-text)]"
               >
                 Email address
               </label>
               <div className="relative">
                 <Mail
-                  className="w-4 h-4 text-[#8C7461] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -286,7 +283,7 @@ export default function LoginPage() {
                     e.currentTarget.scrollIntoView({ block: 'nearest' })
                   }
                   placeholder="you@example.com"
-                  className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+                  className={`${CONTROL_INPUT_CLASSES} pl-10`}
                 />
               </div>
             </div>
@@ -294,24 +291,24 @@ export default function LoginPage() {
             {error ? (
               <p
                 role="alert"
-                className="text-sm font-medium text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-2.5 break-words"
+                className="text-sm font-semibold text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] rounded-xl px-3.5 py-2.5 break-words"
               >
                 {error}
               </p>
             ) : null}
 
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex flex-col sm:flex-row gap-2.5">
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-base transition-colors cursor-pointer"
+                className={getButtonClasses({ variant: 'primary', className: 'flex-1' })}
               >
                 {submitting ? 'Sending code...' : 'Send code'}
               </button>
 
               <Link
                 to="/"
-                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FFF7EC] hover:bg-[#F7EAD9] border border-[#E2D2C0] text-[#4A3A2E] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                className={getButtonClasses({ variant: 'secondary' })}
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Home</span>
@@ -323,13 +320,13 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="login-otp"
-                className="block text-sm font-semibold text-[#231B15]"
+                className="block text-sm font-semibold text-[var(--ksl-text)]"
               >
                 One-time code ({EXPECTED_OTP_LENGTH} digits)
               </label>
               <div className="relative">
                 <KeyRound
-                  className="w-4 h-4 text-[#8C7461] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -346,10 +343,10 @@ export default function LoginPage() {
                     e.currentTarget.scrollIntoView({ block: 'nearest' })
                   }
                   placeholder="123456"
-                  className="w-full min-h-[48px] pl-10 pr-3.5 py-2.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-lg font-bold tracking-[0.25em] text-center text-[#231B15] placeholder:text-[#B9A594] placeholder:tracking-[0.25em]"
+                  className={`${CONTROL_INPUT_CLASSES} min-h-[48px] pl-10 text-lg font-extrabold tracking-[0.28em] text-center ksl-num placeholder:tracking-[0.28em]`}
                 />
               </div>
-              <p className="text-xs text-[#6A5749]">
+              <p className="text-xs text-[var(--ksl-text-muted)]">
                 Submits automatically when {EXPECTED_OTP_LENGTH} digits are
                 entered.
               </p>
@@ -358,7 +355,7 @@ export default function LoginPage() {
             {info ? (
               <p
                 role="status"
-                className="text-sm font-medium text-[#2D6A4F] bg-[#F1F8F4] border border-[#B7DEC7] rounded-xl px-3.5 py-2.5 break-words"
+                className="text-sm font-semibold text-[var(--ksl-teal-text)] bg-[var(--ksl-teal-soft)] border border-[var(--ksl-border)] rounded-xl px-3.5 py-2.5 break-words"
               >
                 {info}
               </p>
@@ -367,7 +364,7 @@ export default function LoginPage() {
             {error ? (
               <p
                 role="alert"
-                className="text-sm font-medium text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-2.5 break-words"
+                className="text-sm font-semibold text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] rounded-xl px-3.5 py-2.5 break-words"
               >
                 {error}
               </p>
@@ -376,23 +373,23 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={submitting || otpInput.length < MIN_OTP_LENGTH}
-              className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-base transition-colors cursor-pointer"
+              className={getButtonClasses({ variant: 'primary', fullWidth: true })}
             >
               {submitting ? 'Verifying...' : 'Verify code'}
             </button>
 
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex flex-col sm:flex-row gap-2.5">
               <button
                 type="button"
                 onClick={handleResendCode}
                 disabled={cooldown > 0 || resending || submitting}
-                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FFF7EC] hover:bg-[#F7EAD9] disabled:opacity-60 border border-[#E2D2C0] text-[#4A3A2E] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className={getButtonClasses({ variant: 'subtle', size: 'sm', className: 'flex-1' })}
               >
                 <RefreshCw
                   className={`w-4 h-4 shrink-0 ${resending ? 'animate-spin' : ''}`}
                   aria-hidden="true"
                 />
-                <span>
+                <span className="ksl-num">
                   {cooldown > 0
                     ? `Resend code (${cooldown}s)`
                     : resending
@@ -405,15 +402,14 @@ export default function LoginPage() {
                 type="button"
                 onClick={handleUseDifferentEmail}
                 disabled={submitting}
-                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-[#F7EFE4] border border-[#E2D2C0] text-[#4A3A2E] font-semibold text-sm inline-flex items-center justify-center transition-colors cursor-pointer"
+                className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'flex-1' })}
               >
                 Use a different email
               </button>
             </div>
           </form>
         )}
-      </div>
+      </Card>
     </section>
   );
 }
-

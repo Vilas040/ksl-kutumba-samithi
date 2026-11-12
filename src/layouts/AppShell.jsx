@@ -1,15 +1,20 @@
-import { NavLink, Outlet, useMatch } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
 import {
   Activity,
   Camera,
+  ChevronRight,
   Home,
   IndianRupee,
   LogIn,
+  Menu,
   MessageCircle,
   ShieldCheck,
   User,
   Users,
+  X,
 } from 'lucide-react';
+import Avatar from '../components/Avatar';
 import BrandMark from '../components/BrandMark';
 import { useAuth } from '../hooks/useAuth';
 import { useChatUnread } from '../hooks/useChatUnread';
@@ -18,10 +23,26 @@ import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 export default function AppShell() {
   const { session, profile, role } = useAuth();
   const { unreadTotal } = useChatUnread();
+  const location = useLocation();
   const isChatThreadRoute = Boolean(useMatch('/chat/:id'));
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const isMemberOrAdmin = hasRequiredRole(role, 'member');
   const isAdmin = role === 'admin';
+
+  // Close mobile "More" drawer automatically on route navigation
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreOpen]);
 
   const sidebarNavItems = session
     ? [
@@ -45,48 +66,92 @@ export default function AppShell() {
         { to: '/login', label: 'Log in', icon: LogIn },
       ];
 
-  // Mobile bottom bar keeps max 6 tabs so all targets stay >= 44px with 8px gap at 320px.
-  // For admins, the Admin shortcut sits in the mobile top bar.
-  const mobileBottomItems = session
-    ? [
-        { to: '/', label: 'Home', icon: Home, end: true },
-        { to: '/posts', label: 'Posts', icon: Camera },
-        ...(isMemberOrAdmin
-          ? [
-              { to: '/chat', label: 'Chat', icon: MessageCircle },
-              { to: '/expenses', label: 'Expenses', icon: IndianRupee },
-              { to: '/members', label: 'Members', icon: Users },
-            ]
-          : []),
-        { to: '/profile', label: 'Profile', icon: User },
-      ]
+  // Primary phone bottom bar: max 4 direct tabs + "More" sheet keeps every target generous from 320px up
+  const mobilePrimaryItems = session
+    ? isMemberOrAdmin
+      ? [
+          { to: '/', label: 'Home', icon: Home, end: true },
+          { to: '/posts', label: 'Posts', icon: Camera },
+          { to: '/chat', label: 'Chat', icon: MessageCircle },
+          { to: '/expenses', label: 'Expenses', icon: IndianRupee },
+        ]
+      : [
+          { to: '/', label: 'Home', icon: Home, end: true },
+          { to: '/posts', label: 'Posts', icon: Camera },
+          { to: '/profile', label: 'Profile', icon: User },
+        ]
     : sidebarNavItems;
 
+  const isMoreRouteActive = session
+    ? isMemberOrAdmin
+      ? ['/members', '/profile', '/admin', '/health'].some((p) =>
+          location.pathname.startsWith(p)
+        )
+      : location.pathname.startsWith('/health')
+    : false;
+
+  const drawerLinks = session
+    ? [
+        ...(isMemberOrAdmin
+          ? [
+              {
+                to: '/members',
+                label: 'Members Directory',
+                subtitle: 'Profiles, WhatsApp & UPI details',
+                icon: Users,
+              },
+            ]
+          : []),
+        {
+          to: '/profile',
+          label: 'My Profile',
+          subtitle: 'Name, bio, photo & privacy settings',
+          icon: User,
+        },
+        ...(isAdmin
+          ? [
+              {
+                to: '/admin',
+                label: 'Admin Panel',
+                subtitle: 'Approve members & view visitor log',
+                icon: ShieldCheck,
+              },
+            ]
+          : []),
+        {
+          to: '/health',
+          label: 'System Health',
+          subtitle: 'Supabase connection diagnostics',
+          icon: Activity,
+        },
+      ]
+    : [];
+
   return (
-    <div className="min-h-dvh flex flex-col md:flex-row bg-[#FFFBF5] text-[#231B15]">
+    <div className="min-h-dvh flex flex-col md:flex-row bg-[var(--ksl-bg)] text-[var(--ksl-text)]">
       {/* Desktop Left Sidebar */}
       <aside
-        className="hidden md:flex md:flex-col md:w-[15.5rem] lg:w-[17rem] shrink-0 border-r border-[#EADFD2] bg-[#FFF7EC] sticky top-0 h-dvh"
+        className="hidden md:flex md:flex-col md:w-[15.5rem] lg:w-[17rem] shrink-0 border-r border-[var(--ksl-border)] bg-[var(--ksl-surface)] sticky top-0 h-dvh"
         aria-label="Primary navigation"
       >
-        <div className="p-5 border-b border-[#EADFD2]">
+        <div className="p-5 border-b border-[var(--ksl-border)]">
           <NavLink
             to="/"
-            className="flex items-center gap-3 min-w-0 min-h-[44px] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E86A33]"
+            className="flex items-center gap-3 min-w-0 min-h-[44px] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-saffron)]"
           >
             <BrandMark sizeClass="w-10 h-10" />
             <div className="min-w-0">
-              <p className="font-extrabold text-base leading-tight text-[#231B15] truncate">
+              <p className="font-extrabold text-base leading-tight text-[var(--ksl-text)] truncate">
                 KSL Kutumba Samithi
               </p>
-              <p className="text-xs text-[#7A5438] truncate">
+              <p className="text-xs text-[var(--ksl-text-muted)] truncate">
                 Kumaraswamy Layout
               </p>
             </div>
           </NavLink>
         </div>
 
-        <nav className="flex-1 p-3 flex flex-col gap-2 overflow-y-auto">
+        <nav className="flex-1 p-3 flex flex-col gap-1.5 overflow-y-auto">
           {sidebarNavItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -95,8 +160,8 @@ export default function AppShell() {
               className={({ isActive }) =>
                 `min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 font-semibold text-sm transition-colors ${
                   isActive
-                    ? 'bg-[#E86A33] text-white shadow-xs'
-                    : 'text-[#4A3A2E] hover:bg-[#F7EAD9]'
+                    ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
+                    : 'text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] hover:text-[var(--ksl-text)]'
                 }`
               }
             >
@@ -109,10 +174,10 @@ export default function AppShell() {
                   {to === '/chat' && unreadTotal > 0 ? (
                     <span
                       aria-label={`${unreadTotal} unread chat messages`}
-                      className={`min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 ${
+                      className={`ksl-num min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 ${
                         isActive
-                          ? 'bg-white text-[#E86A33]'
-                          : 'bg-[#E86A33] text-white'
+                          ? 'bg-white text-[#A83A0B]'
+                          : 'bg-[var(--ksl-saffron)] text-white'
                       }`}
                     >
                       {unreadTotal > 99 ? '99+' : unreadTotal}
@@ -124,15 +189,23 @@ export default function AppShell() {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-[#EADFD2] flex flex-col gap-2">
+        <div className="p-3 border-t border-[var(--ksl-border)] flex flex-col gap-2">
           {session ? (
-            <div className="px-3.5 py-2 rounded-xl bg-white/80 border border-[#EADFD2] min-w-0">
-              <p className="text-xs font-bold text-[#231B15] truncate">
-                {profile?.display_name || session.user?.email}
-              </p>
-              <p className="text-[11px] text-[#7A5438] truncate">
-                Role: {formatRoleLabel(role)}
-              </p>
+            <div className="px-3 py-2.5 rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] flex items-center gap-2.5 min-w-0">
+              <Avatar
+                src={profile?.avatar_url}
+                name={profile?.display_name || session.user?.email}
+                sizeClass="w-8 h-8 text-xs"
+                roundedClass="rounded-xl"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-[var(--ksl-text)] truncate">
+                  {profile?.display_name || session.user?.email}
+                </p>
+                <p className="text-[11px] text-[var(--ksl-text-muted)] truncate">
+                  Role: {formatRoleLabel(role)}
+                </p>
+              </div>
             </div>
           ) : null}
 
@@ -141,22 +214,22 @@ export default function AppShell() {
             className={({ isActive }) =>
               `min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-colors ${
                 isActive
-                  ? 'bg-[#2D6A4F] text-white'
-                  : 'text-[#5C4B3E] hover:bg-[#F7EAD9]'
+                  ? 'bg-[var(--ksl-teal)] text-white shadow-ksl-sm'
+                  : 'text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] hover:text-[var(--ksl-text)]'
               }`
             }
           >
             <Activity className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="truncate">System Health</span>
           </NavLink>
-          <p className="px-3.5 pb-1 text-xs text-[#8C7461]">
+          <p className="px-3.5 pb-1 text-xs text-[var(--ksl-text-subtle)]">
             Bengaluru &bull; Private group hub
           </p>
         </div>
       </aside>
 
       {/* Mobile Top Bar */}
-      <header className="md:hidden sticky top-0 z-30 bg-[#FFFBF5]/95 backdrop-blur-sm border-b border-[#EADFD2] safe-top safe-x">
+      <header className="md:hidden sticky top-0 z-30 bg-[var(--ksl-bg)]/95 backdrop-blur-md border-b border-[var(--ksl-border)] safe-top safe-x">
         <div className="px-3 py-2 flex items-center justify-between gap-2 min-w-0">
           <NavLink
             to="/"
@@ -164,10 +237,10 @@ export default function AppShell() {
           >
             <BrandMark sizeClass="w-9 h-9" />
             <div className="min-w-0">
-              <span className="block font-extrabold text-[clamp(0.95rem,3.8vw,1.1rem)] leading-tight text-[#231B15] truncate">
+              <span className="block font-extrabold text-[clamp(0.95rem,3.8vw,1.1rem)] leading-tight text-[var(--ksl-text)] truncate">
                 KSL Kutumba Samithi
               </span>
-              <span className="block text-[0.7rem] text-[#7A5438] leading-tight truncate">
+              <span className="block text-[0.7rem] text-[var(--ksl-text-muted)] leading-tight truncate">
                 Kumaraswamy Layout
               </span>
             </div>
@@ -179,10 +252,10 @@ export default function AppShell() {
                 to="/admin"
                 aria-label="Admin panel"
                 className={({ isActive }) =>
-                  `min-h-[44px] min-w-[44px] px-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold shrink-0 transition-colors ${
+                  `min-h-[44px] min-w-[44px] px-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold shrink-0 transition-colors ${
                     isActive
-                      ? 'bg-[#E86A33] text-white'
-                      : 'bg-[#FDE8DC] text-[#C94F1D] hover:bg-[#FAD6C2]'
+                      ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
+                      : 'bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)] hover:opacity-90'
                   }`
                 }
               >
@@ -195,10 +268,10 @@ export default function AppShell() {
               to="/health"
               aria-label="System Health"
               className={({ isActive }) =>
-                `min-h-[44px] min-w-[44px] px-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold shrink-0 transition-colors ${
+                `min-h-[44px] min-w-[44px] px-2.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold shrink-0 transition-colors ${
                   isActive
-                    ? 'bg-[#2D6A4F] text-white'
-                    : 'bg-[#F7EFE4] text-[#5C4B3E] hover:bg-[#EFE1CE]'
+                    ? 'bg-[var(--ksl-teal)] text-white shadow-ksl-sm'
+                    : 'bg-[var(--ksl-surface-subtle)] text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-hover)]'
                 }`
               }
             >
@@ -229,20 +302,20 @@ export default function AppShell() {
       {/* Mobile Bottom Tab Bar */}
       {!isChatThreadRoute ? (
         <nav
-          className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFF7EC]/95 backdrop-blur-md border-t border-[#EADFD2] safe-bottom safe-x"
+          className="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--ksl-surface)]/95 backdrop-blur-md border-t border-[var(--ksl-border)] safe-bottom safe-x shadow-ksl-md"
           aria-label="Mobile navigation"
         >
-          <div className="px-1 py-1.5 flex items-center justify-between gap-2">
-            {mobileBottomItems.map(({ to, label, icon: Icon, end }) => (
+          <div className="px-1.5 py-1.5 flex items-center justify-between gap-2">
+            {mobilePrimaryItems.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `relative flex-1 min-w-[44px] min-h-[46px] px-0.5 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                  `relative flex-1 min-w-[44px] min-h-[46px] px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors ${
                     isActive
-                      ? 'bg-[#E86A33]/15 text-[#C94F1D] font-bold'
-                      : 'text-[#6A5749] font-medium hover:bg-[#F7EAD9]'
+                      ? 'bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)] font-extrabold'
+                      : 'text-[var(--ksl-text-muted)] font-semibold hover:bg-[var(--ksl-surface-subtle)]'
                   }`
                 }
               >
@@ -251,19 +324,116 @@ export default function AppShell() {
                   {to === '/chat' && unreadTotal > 0 ? (
                     <span
                       aria-label={`${unreadTotal} unread chat messages`}
-                      className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E86A33] text-white text-[9px] font-extrabold inline-flex items-center justify-center leading-none"
+                      className="ksl-num absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[var(--ksl-saffron)] text-white text-[10px] font-extrabold inline-flex items-center justify-center leading-none"
                     >
                       {unreadTotal > 99 ? '99+' : unreadTotal}
                     </span>
                   ) : null}
                 </span>
-                <span className="text-[10px] sm:text-xs leading-tight truncate max-w-full">
+                <span className="text-[11px] leading-tight truncate max-w-full">
                   {label}
                 </span>
               </NavLink>
             ))}
+
+            {session ? (
+              <button
+                type="button"
+                onClick={() => setMoreOpen(true)}
+                aria-expanded={moreOpen}
+                aria-haspopup="dialog"
+                className={`relative flex-1 min-w-[44px] min-h-[46px] px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+                  moreOpen || isMoreRouteActive
+                    ? 'bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)] font-extrabold'
+                    : 'text-[var(--ksl-text-muted)] font-semibold hover:bg-[var(--ksl-surface-subtle)]'
+                }`}
+              >
+                <Menu className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span className="text-[11px] leading-tight truncate max-w-full">
+                  More
+                </span>
+              </button>
+            ) : null}
           </div>
         </nav>
+      ) : null}
+
+      {/* Mobile "More" Drawer Sheet */}
+      {moreOpen && session ? (
+        <div
+          className="md:hidden fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-more-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMoreOpen(false);
+          }}
+        >
+          <div className="w-full max-h-[85dvh] rounded-t-3xl bg-[var(--ksl-surface)] border-t border-[var(--ksl-border)] shadow-ksl-sheet flex flex-col overflow-hidden safe-bottom safe-x">
+            <div className="px-4 py-3.5 border-b border-[var(--ksl-border)] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Avatar
+                  src={profile?.avatar_url}
+                  name={profile?.display_name || session.user?.email}
+                  sizeClass="w-9 h-9 text-xs"
+                  roundedClass="rounded-xl"
+                />
+                <div className="min-w-0">
+                  <h2
+                    id="mobile-more-title"
+                    className="text-sm font-extrabold text-[var(--ksl-text)] truncate"
+                  >
+                    {profile?.display_name || session.user?.email}
+                  </h2>
+                  <p className="text-xs text-[var(--ksl-text-muted)] truncate">
+                    Role: {formatRoleLabel(role)}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                aria-label="Close navigation menu"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-3 space-y-2 overflow-y-auto">
+              {drawerLinks.map(({ to, label, subtitle, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  onClick={() => setMoreOpen(false)}
+                  className={({ isActive }) =>
+                    `min-h-[54px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-3 transition-colors ${
+                      isActive
+                        ? 'bg-[var(--ksl-saffron-soft)] border-[var(--ksl-saffron)] text-[var(--ksl-saffron-text)]'
+                        : 'bg-[var(--ksl-bg)] border-[var(--ksl-border)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                    }`
+                  }
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span className="w-10 h-10 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] flex items-center justify-center shrink-0 text-[var(--ksl-saffron-text)]">
+                      <Icon className="w-5 h-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-extrabold truncate">
+                        {label}
+                      </span>
+                      <span className="block text-xs text-[var(--ksl-text-muted)] truncate">
+                        {subtitle}
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 shrink-0 text-[var(--ksl-text-muted)]" aria-hidden="true" />
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

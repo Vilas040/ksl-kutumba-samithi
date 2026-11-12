@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LogOut, Sparkles } from 'lucide-react';
 import BrandMark from './BrandMark';
+import { Badge, Card, CONTROL_INPUT_CLASSES, getButtonClasses } from './ui';
 import { useAuth } from '../hooks/useAuth';
 
 export default function FirstLoginScreen() {
@@ -24,29 +25,28 @@ export default function FirstLoginScreen() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#FFFBF5] text-[#231B15] safe-top safe-bottom safe-x px-4 py-6 sm:py-12">
-      <div className="w-full max-w-md mx-auto rounded-3xl bg-white border border-[#EADFD2] p-5 sm:p-8 shadow-sm space-y-5">
+    <div className="min-h-dvh bg-[var(--ksl-bg)] text-[var(--ksl-text)] safe-top safe-bottom safe-x px-4 py-6 sm:py-12">
+      <Card variant="elevated" padding="p-5 sm:p-8" className="w-full max-w-md mx-auto space-y-5">
         <div className="flex items-center gap-3 min-w-0">
           <BrandMark sizeClass="w-10 h-10" />
           <div className="min-w-0">
-            <p className="font-extrabold text-base text-[#231B15] truncate">
+            <p className="font-extrabold text-base text-[var(--ksl-text)] truncate">
               KSL Kutumba Samithi
             </p>
-            <p className="text-xs text-[#7A5438] truncate">
+            <p className="text-xs text-[var(--ksl-text-muted)] truncate">
               {user?.email || 'Welcome!'}
             </p>
           </div>
         </div>
 
-        <div className="space-y-1.5 min-w-0">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF2DF] text-[#9A5B13] text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>First-time setup</span>
-          </div>
-          <h1 className="text-[clamp(1.35rem,4vw,1.75rem)] font-extrabold text-[#231B15] leading-tight break-words">
+        <div className="space-y-2 min-w-0">
+          <Badge variant="warn" icon={Sparkles}>
+            First-time setup
+          </Badge>
+          <h1 className="text-[clamp(1.35rem,4vw,1.75rem)] font-extrabold text-[var(--ksl-text)] leading-tight break-words">
             What should we call you?
           </h1>
-          <p className="text-sm text-[#5C4B3E] leading-relaxed break-words">
+          <p className="text-sm text-[var(--ksl-text-muted)] leading-relaxed break-words">
             Pick the name or nickname your Kumaraswamy Layout friends know you
             by.
           </p>
@@ -56,7 +56,7 @@ export default function FirstLoginScreen() {
           <div className="space-y-1.5">
             <label
               htmlFor="display-name-input"
-              className="block text-sm font-semibold text-[#231B15]"
+              className="block text-sm font-semibold text-[var(--ksl-text)]"
             >
               Your name
             </label>
@@ -72,24 +72,24 @@ export default function FirstLoginScreen() {
                 e.currentTarget.scrollIntoView({ block: 'nearest' })
               }
               placeholder="e.g. Karthik, Ananya, Macha..."
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFBF5] border border-[#D8C7B6] focus:border-[#E86A33] focus:outline-2 focus:outline-[#E86A33]/30 text-base text-[#231B15] placeholder:text-[#9C8673]"
+              className={CONTROL_INPUT_CLASSES}
             />
           </div>
 
           {error ? (
             <p
               role="alert"
-              className="text-sm font-medium text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-2.5 break-words"
+              className="text-sm font-semibold text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] rounded-xl px-3.5 py-2.5 break-words"
             >
               {error}
             </p>
           ) : null}
 
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col sm:flex-row gap-2.5">
             <button
               type="submit"
               disabled={saving || !name.trim()}
-              className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E86A33] hover:bg-[#D55924] disabled:opacity-60 text-white font-bold text-base transition-colors cursor-pointer"
+              className={getButtonClasses({ variant: 'primary', className: 'flex-1' })}
             >
               {saving ? 'Saving...' : 'Continue'}
             </button>
@@ -98,15 +98,14 @@ export default function FirstLoginScreen() {
               type="button"
               onClick={signOut}
               disabled={saving}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FFF7EC] hover:bg-[#F7EAD9] border border-[#E2D2C0] text-[#4A3A2E] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className={getButtonClasses({ variant: 'secondary' })}
             >
               <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Log out</span>
             </button>
           </div>
         </form>
-      </div>
+      </Card>
     </div>
   );
 }
-

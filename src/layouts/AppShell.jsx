@@ -20,8 +20,10 @@ import {
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import BrandMark from '../components/BrandMark';
+import OrganisePopupsHost from '../components/OrganisePopupsHost';
 import { useAuth } from '../hooks/useAuth';
 import { useChatUnread } from '../hooks/useChatUnread';
+import { useSaalaWaitingCount } from '../hooks/useSaalaWaitingCount';
 import { useSettleWaitingCount } from '../hooks/useSettleWaitingCount';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 
@@ -29,6 +31,8 @@ export default function AppShell() {
   const { session, profile, role } = useAuth();
   const { unreadTotal } = useChatUnread();
   const { waitingCount } = useSettleWaitingCount();
+  const { saalaWaitingCount } = useSaalaWaitingCount();
+  const totalMenuWaiting = waitingCount + saalaWaitingCount;
   const location = useLocation();
   const isChatThreadRoute = Boolean(useMatch('/chat/:id'));
   const [moreOpen, setMoreOpen] = useState(false);
@@ -66,7 +70,7 @@ export default function AppShell() {
               { to: '/organise', label: 'Organise an event', icon: CalendarPlus },
               { to: '/daily', label: 'Daily expense', icon: Receipt },
               { to: '/settle', label: 'Settle up', icon: Wallet },
-              { to: '/saala', label: 'Saala (Loan)', icon: HandCoins },
+              { to: '/saala', label: 'Saala', icon: HandCoins },
             ]
           : []),
         ...(isAdmin
@@ -128,8 +132,8 @@ export default function AppShell() {
               },
               {
                 to: '/saala',
-                label: 'Saala (Loan)',
-                subtitle: 'Share friendly loan requests & track help (soon)',
+                label: 'Saala',
+                subtitle: 'Friendly peer loans & repayments',
                 icon: HandCoins,
               },
             ]
@@ -233,6 +237,18 @@ export default function AppShell() {
                       }`}
                     >
                       {waitingCount > 99 ? '99+' : waitingCount}
+                    </span>
+                  ) : null}
+                  {to === '/saala' && saalaWaitingCount > 0 ? (
+                    <span
+                      aria-label={`${saalaWaitingCount} Saala payments waiting for confirmation`}
+                      className={`ksl-num min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 ${
+                        isActive
+                          ? 'bg-white text-[#A83A0B]'
+                          : 'bg-[var(--ksl-teal)] text-white'
+                      }`}
+                    >
+                      {saalaWaitingCount > 99 ? '99+' : saalaWaitingCount}
                     </span>
                   ) : null}
                 </>
@@ -403,12 +419,12 @@ export default function AppShell() {
               >
                 <span className="relative inline-flex">
                   <Menu className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  {waitingCount > 0 ? (
+                  {totalMenuWaiting > 0 ? (
                     <span
-                      aria-label={`${waitingCount} payments waiting for confirmation`}
+                      aria-label={`${totalMenuWaiting} payments waiting for confirmation`}
                       className="ksl-num absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[var(--ksl-teal)] text-white text-[10px] font-extrabold inline-flex items-center justify-center leading-none"
                     >
-                      {waitingCount > 99 ? '99+' : waitingCount}
+                      {totalMenuWaiting > 99 ? '99+' : totalMenuWaiting}
                     </span>
                   ) : null}
                 </span>
@@ -495,6 +511,14 @@ export default function AppShell() {
                             {waitingCount > 99 ? '99+' : waitingCount}
                           </span>
                         ) : null}
+                        {to === '/saala' && saalaWaitingCount > 0 ? (
+                          <span
+                            aria-label={`${saalaWaitingCount} Saala payments waiting for confirmation`}
+                            className="ksl-num min-w-[20px] h-[20px] px-1.5 rounded-full bg-[var(--ksl-teal)] text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0"
+                          >
+                            {saalaWaitingCount > 99 ? '99+' : saalaWaitingCount}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="block text-xs text-[var(--ksl-text-muted)] truncate">
                         {subtitle}
@@ -508,6 +532,8 @@ export default function AppShell() {
           </div>
         </div>
       ) : null}
+
+      <OrganisePopupsHost />
     </div>
   );
 }

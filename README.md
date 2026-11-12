@@ -575,6 +575,66 @@ Confirm these permissions across participants, non-participants, and visitors:
 
 ---
 
+## 18. Milestone 12 Setup: Saala (`/saala`, Peer Loan Requests & Chat Cards)
+
+### 18.1 Run the Saala SQL migration
+
+1. Make sure Milestone 11b (`014_settle_hub_batches.sql`) has already been run in **Supabase Dashboard -> SQL Editor**.
+2. Open **Supabase Dashboard** -> **SQL Editor** -> **New query**.
+3. Open `supabase/migrations/015_saala.sql`, copy the entire file, paste it into the SQL Editor, and click **Run**.
+4. Open `supabase/migrations/016_saala_chat_routing.sql`, copy the entire file, paste it into the SQL Editor, and click **Run**.
+   - Creates `saala_requests`, `saala_request_recipients`, `saala_contributions`, and `saala_repayments` with integer paise (`bigint`) checks, strict SELECT-only RLS (zero direct writes), and Realtime enabled.
+   - Guarantees ONE `saala_requests` row per request (zero duplicate requests): `visibility = 'all'` fans out linked `'saala_card'` messages across group/circle chats + every active member's 1:1 DM (all sharing one live `confirmed_paise` progress bar), while `visibility = 'specific'` sends cards and receipts strictly into selected friend(s)' 1:1 DMs and hides the request everywhere (including `/saala`) for everyone else.
+   - Extends `messages` for server-created `'saala_card'` and `'system'` rows (blocked from client direct inserts in RLS), and updates `get_my_conversations()` so previews & unread counts respect Saala privacy rules.
+   - Adds `SECURITY DEFINER` RPCs: `create_request`, `cancel_request`, `close_request`, `mark_contribution_paid`, `confirm_contribution`, `reject_contribution`, `cancel_contribution`, `mark_repayment_paid`, `confirm_repayment`, `reject_repayment`, `cancel_repayment`, `get_saala_cards`, `get_saala_feed`, `get_saala_request_detail`, `get_saala_waiting_count`, and `get_my_saala_waiting`.
+
+### 18.2 Privacy & Separation Guarantee
+
+- Saala money is **never** mixed into `/expenses` event balances or `/settle` daily running totals.
+- Everyone allowed to view a request sees the card, amount asked, and total confirmed raised (`progress bar`), updating live over Realtime.
+- Individual lender names and amounts are visible **only** to the borrower and that specific lender (both in `/saala` and in group-chat server payment receipts via `can_view_saala_contribution` / `can_view_saala_repayment`).
+
+### 18.3 Milestone 12 Role & Privacy Matrix
+
+| Account / Role | Sees Chat Card & Total Raised | Sees Lender Names & Individual Amounts | Actions Allowed |
+| --- | --- | --- | --- |
+| **Borrower (Member/Admin)** | Yes (live progress) | Yes — sees all their lenders, pending items, per-lender outstanding | Ask, close early, cancel (if `₹0` confirmed), Received / Not received, Repay each lender |
+| **Lender (Member/Admin)** | Yes (live progress) | **Only their own** contributions, repayments & outstanding balance | Lend (`>= ₹1` up to remaining), cancel pending, confirm/reject borrower repayments |
+| **Unrelated Member** | Yes (only if `visibility = 'all'` or picked) | **No** (hidden in DB RLS & RPCs; zero server receipts in chat) | Lend while `open` |
+| **Admin (not borrower/lender)** | Yes (only if `visibility = 'all'` or picked) | **No** (**NO admin override**) | Lend if eligible; zero override on private lenders or specific-friend requests |
+| **Visitor / Blocked / Logged-out** | **No** (hidden from Menu; `Members only` / blocked) | **No** | Zero rows & zero chat access |
+
+---
+
+## 19. Milestone 13 Setup: Organise an Event (`/organise`, OSM Map, Attendance & Expenses Link)
+
+### 19.1 Run the Organise an Event SQL migration
+
+1. Make sure Milestone 12 (`015_saala.sql` and `016_saala_chat_routing.sql`) has already been run in **Supabase Dashboard -> SQL Editor**.
+2. Open **Supabase Dashboard** -> **SQL Editor** -> **New query**.
+3. Open `supabase/migrations/017_organise_events.sql`, copy the entire file, paste it into the SQL Editor, and click **Run**.
+   - Extends `events` with `kind = 'planned'` plus nullable planning columns (`purpose`, `starts_at timestamptz`, `notes`, `location_name`, `location_lat`, `location_lng`, `invite_scope`, `cancelled_at`, `expense_event_id`) without touching `'occasion'` or `'daily'` rows.
+   - Creates `event_invites` (`event_id`, `user_id`, `rsvp` `'going' | 'not_going' | null`, `responded_at`) with strict SELECT-only RLS (`can_view_planned_event`).
+   - Adds `SECURITY DEFINER` RPCs: `get_server_time()`, `create_planned_event(...)`, `update_planned_event(...)` (enforces creator-only & strictly before `starts_at`), `cancel_planned_event(...)`, `respond_attendance(...)` (enforces server time between `starts_at - 30 min` and end of event IST day), `create_expense_tab_for_event(...)` (idempotent wrapper creating an `'occasion'` expense tab for `going` + creator, or all invited + creator if nobody answered), `get_my_planned_events()`, and `get_planned_event_detail(p_event_id)`.
+
+### 19.2 Map Search & Links Policy (Zero Cost, No API Keys)
+
+- Location picking uses free **OpenStreetMap** tiles (`© OpenStreetMap contributors`) via **Leaflet**.
+- **Nominatim** searches fire **only when you press Search** (never on keystroke), throttled to at most 1 request per 1.1 seconds and cached in memory (`src/lib/nominatim.js`).
+- **"Open in Google Maps"** uses a plain link (`https://www.google.com/maps/search/?api=1&query=lat,lng`) with zero Google Maps JavaScript SDK or API keys.
+
+### 19.3 Milestone 13 Role & Privacy Matrix
+
+| Account / Role | See Event & Map (`/organise/:id`) | Attendance Popups (`I'm there` / `Not there`) | Actions Allowed |
+| --- | --- | --- | --- |
+| **Event Creator (Member/Admin)** | Yes | Listed as Host in **There** | Edit before start, Cancel (`ConfirmDialog`), idempotent **Split expenses** -> **Open expenses** |
+| **Invited Member** | Yes | Yes (from 30m before start to end of IST day, changeable until day ends) + 10m / zero / missed popups once | Answer / change RSVP in window, **Open expenses** if included |
+| **Uninvited Member** | **No** (excluded by RLS & RPCs) | None | None |
+| **Admin (not creator & not invited)** | **No** (**NO admin override**) | None | Zero access |
+| **Visitor / Blocked / Logged-out** | **No** (hidden from Menu; `Members only` / blocked) | None | Zero rows |
+
+---
+
 ## Tech Stack
 
 - React + Vite (JavaScript)

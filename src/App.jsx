@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
-import { HandCoins, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { needsCircleChoice } from './lib/circleHelpers';
 import AppShell from './layouts/AppShell';
@@ -19,10 +19,12 @@ import MemberDetailPage from './pages/MemberDetailPage';
 import MembersPage from './pages/MembersPage';
 import NewEventPage from './pages/NewEventPage';
 import NewPostPage from './pages/NewPostPage';
+import OrganiseEventDetailPage from './pages/OrganiseEventDetailPage';
 import OrganiseEventPage from './pages/OrganiseEventPage';
 import PostDetailPage from './pages/PostDetailPage';
 import PostsPage from './pages/PostsPage';
 import ProfilePage from './pages/ProfilePage';
+import SaalaPage from './pages/SaalaPage';
 import SettlePage from './pages/SettlePage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import HealthPage from './pages/HealthPage';
@@ -126,20 +128,10 @@ function AppRoutes() {
           <Route path="/events/new" element={<Navigate to="/expenses/new" replace />} />
           <Route path="/events/:id" element={<RedirectEventDetail />} />
           <Route path="/organise" element={<OrganiseEventPage />} />
+          <Route path="/organise/:id" element={<OrganiseEventDetailPage />} />
           <Route path="/daily" element={<DailyPage />} />
           <Route path="/settle" element={<SettlePage />} />
-          <Route
-            path="/saala"
-            element={
-              <ComingSoonPage
-                title="Saala (Loan)"
-                description="Coming soon — post friendly loan requests straight into group chat and keep track of contributions."
-                milestoneLabel="Coming soon"
-                icon={HandCoins}
-                illustration="saala"
-              />
-            }
-          />
+          <Route path="/saala" element={<SaalaPage />} />
         </Route>
 
         <Route element={<RequireRole role="admin" />}>

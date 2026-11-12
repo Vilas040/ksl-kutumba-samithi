@@ -19,6 +19,8 @@ import Avatar from '../components/Avatar';
 import ChatConversationList from '../components/ChatConversationList';
 import ChatMessageBubble from '../components/ChatMessageBubble';
 import ConfirmDialog from '../components/ConfirmDialog';
+import SaalaLendModal from '../components/SaalaLendModal';
+import SettleUpSheet from '../components/SettleUpSheet';
 import StickerPickerPanel from '../components/StickerPickerPanel';
 import { Badge, EmptyState, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -70,6 +72,15 @@ export default function ChatPage() {
   // Batch-signed chat media URLs: { [media_path]: url }
   const [mediaUrls, setMediaUrls] = useState({});
   const signedPathsRef = useRef(new Set());
+
+  // Live Saala cards shown inside chat threads: { [saala_request_id]: cardRow }
+  const [saalaCardsById, setSaalaCardsById] = useState({});
+  const [lendModalReq, setLendModalReq] = useState(null);
+  const [saalaPayState, setSaalaPayState] = useState({
+    open: false,
+    request: null,
+    amountPaise: null,
+  });
 
   // 1:1 WhatsApp contact
   const [directWhatsappUrl, setDirectWhatsappUrl] = useState('');
@@ -237,6 +248,40 @@ export default function ChatPage() {
     [conversations, activeConversationId]
   );
 
+  const loadSaalaCards = useCallback(async (requestIds) => {
+    if (!supabase || !user?.id || !Array.isArray(requestIds) || requestIds.length === 0) {
+      return;
+    }
+    const uniqueIds = Array.from(new Set(requestIds.filter(Boolean)));
+    if (uniqueIds.length === 0) return;
+
+    try {
+      const { data, error } = await supabase.rpc('get_saala_cards', {
+        p_request_ids: uniqueIds,
+      });
+      if (error || !Array.isArray(data)) return;
+      setSaalaCardsById((prev) => {
+        const next = { ...prev };
+        for (const row of data) {
+          if (row?.id) next[row.id] = row;
+        }
+        return next;
+      });
+    } catch {
+      // Non-fatal if migration hasn't been run yet
+    }
+  }, [user?.id]);
+
+  // Hydrate Saala cards whenever thread messages change
+  useEffect(() => {
+    const ids = messages
+      .filter((m) => m.kind === 'saala_card' && m.saala_request_id)
+      .map((m) => m.saala_request_id);
+    if (ids.length > 0) {
+      loadSaalaCards(ids);
+    }
+  }, [messages, loadSaalaCards]);
+
   // Batch sign chat-media URLs cleanly for un-expired, non-deleted media
   const ensureMediaSigned = useCallback(async (msgList) => {
     if (!supabase || !Array.isArray(msgList) || msgList.length === 0) return;
@@ -314,7 +359,7 @@ export default function ChatPage() {
         const { data, error } = await supabase
           .from('messages')
           .select(
-            'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, created_at, deleted_at'
+            'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, created_at, deleted_at'
           )
           .eq('conversation_id', convId)
           .order('created_at', { ascending: false })
@@ -452,10 +497,36 @@ export default function ChatPage() {
 
     let convChannel = null;
     let msgChannel = null;
+    let saalaChannel = null;
 
     setRealtimeState('CONNECTING');
 
     try {
+      saalaChannel = supabase
+        .channel(`ksl-chat-saala-${user.id}`)
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'saala_requests' },
+          (payload) => {
+            const updated = payload?.new;
+            if (!updated?.id) return;
+            setSaalaCardsById((prev) => {
+              if (!prev[updated.id]) return prev;
+              return {
+                ...prev,
+                [updated.id]: {
+                  ...prev[updated.id],
+                  confirmed_paise: updated.confirmed_paise,
+                  repaid_paise: updated.repaid_paise,
+                  status: updated.status,
+                  due_date: updated.due_date,
+                },
+              };
+            });
+          }
+        )
+        .subscribe();
+
       convChannel = supabase
         .channel(`ksl-chat-list-${user.id}`)
         .on(
@@ -542,7 +613,19 @@ export default function ChatPage() {
       }
     };
 
+    const onSaalaUpdated = () => {
+      loadConversations({ silent: true });
+      const ids = messages
+        .filter((m) => m.kind === 'saala_card' && m.saala_request_id)
+        .map((m) => m.saala_request_id);
+      if (ids.length > 0) loadSaalaCards(ids);
+      if (activeConversationId) {
+        loadLatestMessages(activeConversationId, { silent: true });
+      }
+    };
+
     document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('ksl:saala-updated', onSaalaUpdated);
 
     const fallbackInterval = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
@@ -554,9 +637,11 @@ export default function ChatPage() {
 
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('ksl:saala-updated', onSaalaUpdated);
       window.clearInterval(fallbackInterval);
       if (convChannel) supabase.removeChannel(convChannel).catch(() => {});
       if (msgChannel) supabase.removeChannel(msgChannel).catch(() => {});
+      if (saalaChannel) supabase.removeChannel(saalaChannel).catch(() => {});
     };
   }, [
     activeConversationId,
@@ -582,7 +667,7 @@ export default function ChatPage() {
       const { data, error } = await supabase
         .from('messages')
         .select(
-          'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, created_at, deleted_at'
+          'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, created_at, deleted_at'
         )
         .eq('conversation_id', activeConversationId)
         .or(`created_at.lt.${ts},and(created_at.eq.${ts},id.lt.${oldest.id})`)
@@ -1242,6 +1327,8 @@ export default function ChatPage() {
                     const showSenderHeader =
                       !prev ||
                       showDateDivider ||
+                      prev.kind === 'saala_card' ||
+                      prev.kind === 'system' ||
                       prev.sender_id !== msg.sender_id;
 
                     const senderProfile = profileMap[msg.sender_id];
@@ -1278,6 +1365,7 @@ export default function ChatPage() {
                             ...msg,
                             sticker_label: msg.sticker_label || stickerInfo?.label,
                           }}
+                          currentUserId={user?.id}
                           isMine={msg.sender_id === user?.id}
                           isGroup={Boolean(isGroup)}
                           showSenderHeader={showSenderHeader}
@@ -1285,6 +1373,12 @@ export default function ChatPage() {
                           senderAvatarUrl={senderAvatarUrl}
                           stickerUrl={resolvedStickerUrl}
                           mediaUrl={resolvedMediaUrl}
+                          saalaCard={
+                            msg.saala_request_id
+                              ? saalaCardsById[msg.saala_request_id] || null
+                              : null
+                          }
+                          onLendSaala={(card) => setLendModalReq(card)}
                           onOpenImage={(url) => setLightboxUrl(url)}
                           onRequestDelete={(target) => setDeleteTarget(target)}
                           onRetryFailed={handleRetryFailed}
@@ -1520,6 +1614,63 @@ export default function ChatPage() {
           if (!deletingMessage) setDeleteTarget(null);
         }}
         onConfirm={handleConfirmDeleteMessage}
+      />
+
+      {/* Saala Lend Amount Step from Chat Card */}
+      <SaalaLendModal
+        open={Boolean(lendModalReq)}
+        request={lendModalReq}
+        onClose={() => setLendModalReq(null)}
+        onContinue={(req, amountPaise) => {
+          setLendModalReq(null);
+          setSaalaPayState({
+            open: true,
+            request: req,
+            amountPaise,
+          });
+        }}
+      />
+
+      {/* Existing Pay Screen (UPI link / QR / Cash fallback) reused for Lending */}
+      <SettleUpSheet
+        open={saalaPayState.open}
+        currentUserId={user?.id}
+        participants={
+          saalaPayState.request
+            ? [
+                {
+                  user_id: saalaPayState.request.borrower_id,
+                  display_name: saalaPayState.request.borrower_name || 'KSL Friend',
+                },
+              ]
+            : []
+        }
+        initialAmountPaise={saalaPayState.amountPaise}
+        saalaConfig={
+          saalaPayState.request
+            ? {
+                kind: 'contribution',
+                requestId: saalaPayState.request.id,
+                targetUserId: saalaPayState.request.borrower_id,
+                targetName: saalaPayState.request.borrower_name || 'KSL Friend',
+                reason: saalaPayState.request.reason || '',
+                amountEditable: false,
+                subtitle: `Saala contribution · ${saalaPayState.request.reason || ''}`,
+              }
+            : null
+        }
+        onClose={() =>
+          setSaalaPayState({ open: false, request: null, amountPaise: null })
+        }
+        onSaved={() => {
+          const reqId = saalaPayState.request?.id;
+          setSaalaPayState({ open: false, request: null, amountPaise: null });
+          if (reqId) loadSaalaCards([reqId]);
+          if (activeConversationId) {
+            loadLatestMessages(activeConversationId, { silent: true });
+          }
+          loadConversations({ silent: true });
+        }}
       />
     </section>
   );

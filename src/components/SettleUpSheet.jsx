@@ -19,11 +19,14 @@ import {
   validateRupeesInput,
 } from '../lib/money';
 import { buildUpiPayLink } from '../lib/upi';
+import { emitChatUpdated } from '../hooks/useChatUnread';
+import { emitSaalaUpdated } from '../hooks/useSaalaWaitingCount';
 import { emitSettleUpdated } from '../hooks/useSettleWaitingCount';
 import {
   MAX_SETTLEMENT_REF_LENGTH,
   formatEventError,
 } from '../lib/eventHelpers';
+import { SAALA_MIN_PAISE, formatSaalaError } from '../lib/saalaHelpers';
 import { formatSettleError, validateBatchItemsPayload } from '../lib/settleHelpers';
 import { supabase } from '../lib/supabase';
 
@@ -54,14 +57,52 @@ export default function SettleUpSheet({
   initialAmountPaise = null,
   batchItems = null,
   batchSummaryLabel = '',
+  saalaConfig = null,
   onClose,
   onSaved,
 }) {
-  const isBatchMode = Array.isArray(batchItems) && batchItems.length > 0;
-  const receiverChoices = useMemo(
-    () => (participants || []).filter((p) => p.user_id !== currentUserId),
-    [participants, currentUserId]
-  );
+  const isSaalaMode = Boolean(saalaConfig && saalaConfig.requestId);
+  const isBatchMode = !isSaalaMode && Array.isArray(batchItems) && batchItems.length > 0;
+  const isReceiverLocked = isBatchMode || isSaalaMode;
+  const isAmountLocked =
+    isBatchMode || (isSaalaMode && saalaConfig.amountEditable === false);
+
+  const maxAmountLimit = useMemo(() => {
+    if (isSaalaMode && saalaConfig.maxAmountPaise !== undefined && saalaConfig.maxAmountPaise !== null) {
+      try {
+        return BigInt(saalaConfig.maxAmountPaise);
+      } catch {
+        return MAX_EXPENSE_PAISE;
+      }
+    }
+    return MAX_EXPENSE_PAISE;
+  }, [isSaalaMode, saalaConfig]);
+
+  const minAmountLimit = useMemo(() => {
+    if (isSaalaMode) {
+      if (saalaConfig.minAmountPaise !== undefined && saalaConfig.minAmountPaise !== null) {
+        try {
+          return BigInt(saalaConfig.minAmountPaise);
+        } catch {
+          return SAALA_MIN_PAISE;
+        }
+      }
+      return SAALA_MIN_PAISE;
+    }
+    return 1n;
+  }, [isSaalaMode, saalaConfig]);
+
+  const receiverChoices = useMemo(() => {
+    if (isSaalaMode && saalaConfig.targetUserId) {
+      return [
+        {
+          user_id: saalaConfig.targetUserId,
+          display_name: saalaConfig.targetName || 'KSL Friend',
+        },
+      ];
+    }
+    return (participants || []).filter((p) => p.user_id !== currentUserId);
+  }, [isSaalaMode, saalaConfig, participants, currentUserId]);
 
   const [receiverId, setReceiverId] = useState('');
   const [amountText, setAmountText] = useState('');
@@ -83,15 +124,21 @@ export default function SettleUpSheet({
     setReference('');
 
     const fallbackId = receiverChoices[0]?.user_id || '';
+    const preferredId = isSaalaMode ? saalaConfig?.targetUserId : initialReceiverId;
     const nextReceiver =
-      initialReceiverId && receiverChoices.some((p) => p.user_id === initialReceiverId)
-        ? initialReceiverId
+      preferredId && receiverChoices.some((p) => p.user_id === preferredId)
+        ? preferredId
         : fallbackId;
     setReceiverId(nextReceiver);
 
-    if (initialAmountPaise !== null && initialAmountPaise !== undefined) {
+    const seedAmount =
+      isSaalaMode && initialAmountPaise === null && saalaConfig?.initialAmountPaise !== undefined
+        ? saalaConfig.initialAmountPaise
+        : initialAmountPaise;
+
+    if (seedAmount !== null && seedAmount !== undefined) {
       try {
-        setAmountText(paiseToInputString(BigInt(initialAmountPaise)));
+        setAmountText(paiseToInputString(BigInt(seedAmount)));
       } catch {
         setAmountText('');
       }
@@ -99,7 +146,7 @@ export default function SettleUpSheet({
       setAmountText('');
     }
     setMethod('upi');
-  }, [open, initialReceiverId, initialAmountPaise, receiverChoices]);
+  }, [open, initialReceiverId, initialAmountPaise, receiverChoices, isSaalaMode, saalaConfig]);
 
   // Fetch receiver UPI contact cleanly via SECURITY DEFINER RPC (respects show_upi toggle)
   useEffect(() => {
@@ -162,25 +209,35 @@ export default function SettleUpSheet({
 
   const parsedAmount = useMemo(() => {
     if (!amountText.trim()) return { paise: null, error: '' };
-    return validateRupeesInput(amountText, {
+    const res = validateRupeesInput(amountText, {
       allowZero: false,
-      maxPaise: MAX_EXPENSE_PAISE,
+      maxPaise: maxAmountLimit,
     });
-  }, [amountText]);
+    if (!res.error && res.paise !== null && BigInt(res.paise) < minAmountLimit) {
+      return {
+        paise: null,
+        error: `Amount must be at least ${formatPaise(minAmountLimit)}.`,
+      };
+    }
+    return res;
+  }, [amountText, maxAmountLimit, minAmountLimit]);
 
   const upiLink = useMemo(() => {
     if (!receiverUpiId || parsedAmount.paise === null) return '';
     try {
+      const noteText = isSaalaMode
+        ? `KSL Saala${saalaConfig?.reason ? `: ${saalaConfig.reason}` : ''}`
+        : `KSL ${eventName || 'Settlement'}`;
       return buildUpiPayLink({
         vpa: receiverUpiId,
         name: receiverName,
         amountPaise: parsedAmount.paise,
-        note: `KSL ${eventName || 'Settlement'}`.slice(0, 50),
+        note: noteText.slice(0, 50),
       });
     } catch {
       return '';
     }
-  }, [receiverUpiId, receiverName, parsedAmount.paise, eventName]);
+  }, [receiverUpiId, receiverName, parsedAmount.paise, eventName, isSaalaMode, saalaConfig]);
 
   if (!open) return null;
 
@@ -208,8 +265,15 @@ export default function SettleUpSheet({
     try {
       amountPaise = parseRupeesToPaise(amountText, {
         allowZero: false,
-        maxPaise: MAX_EXPENSE_PAISE,
+        maxPaise: maxAmountLimit,
       });
+      if (BigInt(amountPaise) < minAmountLimit) {
+        setFormError({
+          message: `Amount must be at least ${formatPaise(minAmountLimit)}.`,
+          code: 'AMT_MIN',
+        });
+        return;
+      }
     } catch (err) {
       setFormError({
         message: err?.message || 'Enter a valid settlement amount.',
@@ -234,6 +298,37 @@ export default function SettleUpSheet({
 
     setSubmitting(true);
     try {
+      if (isSaalaMode) {
+        const isContrib = saalaConfig.kind === 'contribution';
+        const rpcName = isContrib ? 'mark_contribution_paid' : 'mark_repayment_paid';
+        const rpcArgs = isContrib
+          ? {
+              p_request_id: saalaConfig.requestId,
+              p_amount_paise: amountPaise,
+              p_method: method,
+              p_reference: trimmedRef || null,
+            }
+          : {
+              p_request_id: saalaConfig.requestId,
+              p_lender_id: receiverId,
+              p_amount_paise: amountPaise,
+              p_method: method,
+              p_reference: trimmedRef || null,
+            };
+
+        const { error: rpcError } = await supabase.rpc(rpcName, rpcArgs);
+        if (rpcError) {
+          setFormError(
+            formatSaalaError(rpcError, 'Could not record this Saala payment.')
+          );
+          return;
+        }
+        emitSaalaUpdated();
+        emitChatUpdated();
+        onSaved();
+        return;
+      }
+
       if (isBatchMode) {
         try {
           validateBatchItemsPayload(batchItems, amountPaise);
@@ -279,7 +374,11 @@ export default function SettleUpSheet({
       onSaved();
     } catch (err) {
       setFormError(
-        (isBatchMode ? formatSettleError : formatEventError)(
+        (isSaalaMode
+          ? formatSaalaError
+          : isBatchMode
+            ? formatSettleError
+            : formatEventError)(
           err,
           'Could not record this payment.'
         )
@@ -289,16 +388,25 @@ export default function SettleUpSheet({
     }
   }
 
+  const sheetTitle = isSaalaMode
+    ? saalaConfig.kind === 'contribution'
+      ? `Lend to ${receiverName}`
+      : `Repay ${receiverName}`
+    : `Settle up with ${receiverName}`;
+
+  const sheetSubtitle = isSaalaMode
+    ? saalaConfig.subtitle ||
+      `Saala loan · Pay via UPI or cash, then tap "I've paid"`
+    : batchSummaryLabel
+      ? `${batchSummaryLabel} · Pay via UPI or cash, then tap "I've paid"`
+      : 'Pay via UPI or cash, then tap "I\'ve paid"';
+
   return (
     <SheetModal
       open={open}
       titleId="settle-sheet-title"
-      title={`Settle up with ${receiverName}`}
-      subtitle={
-        batchSummaryLabel
-          ? `${batchSummaryLabel} · Pay via UPI or cash, then tap "I've paid"`
-          : 'Pay via UPI or cash, then tap "I\'ve paid"'
-      }
+      title={sheetTitle}
+      subtitle={sheetSubtitle}
       onClose={onClose}
       closeLabel="Close settle up sheet"
       closeDisabled={submitting}
@@ -359,10 +467,10 @@ export default function SettleUpSheet({
             <select
               id="settle-receiver"
               value={receiverId}
-              disabled={isBatchMode}
+              disabled={isReceiverLocked}
               onChange={(e) => setReceiverId(e.target.value)}
               className={`${CONTROL_INPUT_CLASSES} font-bold ${
-                isBatchMode ? 'opacity-80 cursor-not-allowed' : 'cursor-pointer'
+                isReceiverLocked ? 'opacity-80 cursor-not-allowed' : 'cursor-pointer'
               }`}
             >
               {receiverChoices.map((p) => (
@@ -385,21 +493,25 @@ export default function SettleUpSheet({
               type="text"
               inputMode="decimal"
               value={amountText}
-              readOnly={isBatchMode}
+              readOnly={isAmountLocked}
               onChange={(e) => {
-                if (!isBatchMode) setAmountText(e.target.value);
+                if (!isAmountLocked) setAmountText(e.target.value);
               }}
               onFocus={scrollInputIntoView}
               placeholder="e.g., 250"
               required
               className={`${CONTROL_INPUT_CLASSES} font-bold ksl-num ${
-                isBatchMode ? 'opacity-85 cursor-not-allowed' : ''
+                isAmountLocked ? 'opacity-85 cursor-not-allowed' : ''
               }`}
             />
             {isBatchMode ? (
               <p className="text-[11px] font-medium text-[var(--ksl-text-muted)]">
                 Full daily running total across {batchItems.length}{' '}
                 {batchItems.length === 1 ? 'entry' : 'entries'}
+              </p>
+            ) : isSaalaMode && saalaConfig.kind === 'repayment' ? (
+              <p className="text-[11px] font-medium text-[var(--ksl-text-muted)] ksl-num">
+                Up to {formatPaise(maxAmountLimit)} outstanding
               </p>
             ) : null}
             {parsedAmount.error && amountText.trim() ? (

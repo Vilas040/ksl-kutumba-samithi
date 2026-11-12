@@ -1,10 +1,12 @@
 import { AlertCircle, Clock, ImageOff, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import Avatar from './Avatar';
+import SaalaChatCard from './SaalaChatCard';
 import { getButtonClasses } from './ui';
 import { formatChatMessageTime } from '../lib/chatHelpers';
 
 export default function ChatMessageBubble({
   message,
+  currentUserId,
   isMine,
   isGroup,
   showSenderHeader,
@@ -12,6 +14,8 @@ export default function ChatMessageBubble({
   senderAvatarUrl,
   stickerUrl,
   mediaUrl,
+  saalaCard,
+  onLendSaala,
   onOpenImage,
   onRequestDelete,
   onRetryFailed,
@@ -24,6 +28,37 @@ export default function ChatMessageBubble({
     (message.kind === 'image' || message.kind === 'video');
 
   const timeLabel = formatChatMessageTime(message.created_at);
+
+  if (message.kind === 'system' && !isDeleted) {
+    return (
+      <div className="flex justify-center py-1 min-w-0">
+        <div
+          role="note"
+          className="max-w-[92%] sm:max-w-[80%] px-3.5 py-1.5 rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] text-center text-xs font-semibold text-[var(--ksl-text-muted)] break-words"
+        >
+          <span>{message.body}</span>
+          {timeLabel ? (
+            <span className="ml-2 text-[10px] font-medium text-[var(--ksl-text-subtle)] ksl-num">
+              {timeLabel}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  if (message.kind === 'saala_card' && !isDeleted) {
+    return (
+      <div className="flex justify-center py-1.5 min-w-0">
+        <SaalaChatCard
+          card={saalaCard}
+          currentUserId={currentUserId}
+          timeLabel={timeLabel}
+          onLendClick={onLendSaala}
+        />
+      </div>
+    );
+  }
 
   if (isDeleted) {
     return (

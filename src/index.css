@@ -227,3 +227,17 @@ body:has(input:focus, textarea:focus, select:focus) .mobile-main-pad {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+.leaflet-container.leaflet-touch .leaflet-bar a,
+.leaflet-container .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 18px;
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}

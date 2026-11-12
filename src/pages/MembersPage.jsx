@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, RefreshCw, Shield, Users } from 'lucide-react';
+import { ChevronRight, Eye, RefreshCw, Shield, Users } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import {
   Badge,
@@ -10,11 +10,12 @@ import {
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
-import { formatRoleLabel } from '../lib/authHelpers';
+import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 import { supabase } from '../lib/supabase';
 
 export default function MembersPage() {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
+  const isMemberOrAdmin = hasRequiredRole(role, 'member');
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -24,19 +25,14 @@ export default function MembersPage() {
     setLoading(true);
     setError('');
     try {
-      const { data, error: fetchErr } = await supabase
-        .from('profiles')
-        .select('id, display_name, avatar_url, bio, role')
-        .in('role', ['member', 'admin'])
-        .eq('is_blocked', false)
-        .order('display_name', { ascending: true });
+      const { data, error: fetchErr } = await supabase.rpc('get_members_directory');
 
       if (fetchErr) {
         setError('Could not load the members directory right now.');
         return;
       }
 
-      setMembers(data || []);
+      setMembers(Array.isArray(data) ? data : []);
     } catch {
       setError('Could not load the members directory right now.');
     } finally {
@@ -49,7 +45,7 @@ export default function MembersPage() {
   }, [loadMembers]);
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-5 sm:space-y-6">
       <PageHeader
         kicker="KSL Members Directory"
         kickerIcon={Users}
@@ -59,7 +55,11 @@ export default function MembersPage() {
             Members <span className="ksl-num">({members.length})</span>
           </span>
         }
-        subtitle="Tap any friend to see their bio and shared WhatsApp or UPI details."
+        subtitle={
+          isMemberOrAdmin
+            ? 'Tap any friend to see their bio and shared WhatsApp or UPI details.'
+            : 'Tap any member to read their display name and bio.'
+        }
         actions={
           <button
             type="button"
@@ -75,6 +75,21 @@ export default function MembersPage() {
           </button>
         }
       />
+
+      {!isMemberOrAdmin ? (
+        <div
+          role="note"
+          className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] px-3.5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-[var(--ksl-text-muted)]"
+        >
+          <Eye
+            className="w-4 h-4 shrink-0 text-[var(--ksl-teal-text)]"
+            aria-hidden="true"
+          />
+          <span className="break-words">
+            You are viewing as a visitor &mdash; only names, photos, and bios are shown.
+          </span>
+        </div>
+      ) : null}
 
       {loading ? (
         <MemberGridSkeleton count={6} />

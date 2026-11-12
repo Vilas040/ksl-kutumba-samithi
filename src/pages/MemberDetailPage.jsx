@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Check,
   Copy,
+  Eye,
   Loader2,
   Lock,
   MessageCircle,
@@ -14,14 +15,15 @@ import {
 import Avatar from '../components/Avatar';
 import { Badge, Card, CardListSkeleton, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
-import { formatRoleLabel } from '../lib/authHelpers';
+import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 import { buildWhatsAppUrl } from '../lib/contactHelpers';
 import { supabase } from '../lib/supabase';
 
 export default function MemberDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
+  const isMemberOrAdmin = hasRequiredRole(role, 'member');
 
   const [member, setMember] = useState(null);
   const [contact, setContact] = useState({ phone_e164: null, upi_id: null });
@@ -37,14 +39,10 @@ export default function MemberDetailPage() {
 
     try {
       const [profileRes, contactRes] = await Promise.all([
-        supabase
-          .from('profiles')
-          .select('id, display_name, avatar_url, bio, role')
-          .eq('id', id)
-          .in('role', ['member', 'admin'])
-          .eq('is_blocked', false)
-          .maybeSingle(),
-        supabase.rpc('get_member_contact', { target: id }),
+        supabase.rpc('get_member_profile', { target: id }),
+        isMemberOrAdmin
+          ? supabase.rpc('get_member_contact', { target: id })
+          : Promise.resolve({ data: null, error: null }),
       ]);
 
       if (profileRes.error) {
@@ -52,14 +50,18 @@ export default function MemberDetailPage() {
         return;
       }
 
-      if (!profileRes.data) {
+      const memberRow = Array.isArray(profileRes.data)
+        ? profileRes.data[0] || null
+        : profileRes.data || null;
+
+      if (!memberRow) {
         setMember(null);
         return;
       }
 
-      setMember(profileRes.data);
+      setMember(memberRow);
 
-      if (!contactRes.error && contactRes.data) {
+      if (isMemberOrAdmin && !contactRes.error && contactRes.data) {
         const row = Array.isArray(contactRes.data)
           ? contactRes.data[0]
           : contactRes.data;
@@ -75,7 +77,7 @@ export default function MemberDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, isMemberOrAdmin]);
 
   useEffect(() => {
     loadMemberDetail();
@@ -122,6 +124,19 @@ export default function MemberDetailPage() {
           <span>Back to Members</span>
         </Link>
       </div>
+
+      {!isMemberOrAdmin ? (
+        <div
+          role="note"
+          className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] px-3.5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-[var(--ksl-text-muted)]"
+        >
+          <Eye
+            className="w-4 h-4 shrink-0 text-[var(--ksl-teal-text)]"
+            aria-hidden="true"
+          />
+          <span className="break-words">You are viewing as a visitor.</span>
+        </div>
+      ) : null}
 
       {loading ? (
         <CardListSkeleton count={2} />
@@ -173,7 +188,7 @@ export default function MemberDetailPage() {
                   {formatRoleLabel(member.role)}
                 </Badge>
 
-                {member.id !== user?.id ? (
+                {isMemberOrAdmin && member.id !== user?.id ? (
                   <button
                     type="button"
                     disabled={startingChat}
@@ -206,7 +221,8 @@ export default function MemberDetailPage() {
             </p>
           </div>
 
-          {/* Shared Contact Section */}
+          {/* Shared Contact Section (Members & Admin ONLY — hidden for Visitors) */}
+          {isMemberOrAdmin ? (
           <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-4 sm:p-5 space-y-4">
             <p className="text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-subtle)]">
               Contact &amp; UPI
@@ -281,6 +297,7 @@ export default function MemberDetailPage() {
               </div>
             )}
           </div>
+          ) : null}
         </Card>
       )}
     </section>

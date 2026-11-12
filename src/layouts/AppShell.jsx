@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
 import {
   Activity,
+  CalendarPlus,
   Camera,
   ChevronRight,
+  HandCoins,
   Home,
   IndianRupee,
   LogIn,
   Menu,
   MessageCircle,
+  Receipt,
   ShieldCheck,
   User,
   Users,
@@ -52,7 +55,14 @@ export default function AppShell() {
           ? [
               { to: '/chat', label: 'Chat', icon: MessageCircle },
               { to: '/expenses', label: 'Expenses', icon: IndianRupee },
-              { to: '/members', label: 'Members', icon: Users },
+            ]
+          : []),
+        { to: '/members', label: 'Members', icon: Users },
+        ...(isMemberOrAdmin
+          ? [
+              { to: '/organise', label: 'Organise an event', icon: CalendarPlus },
+              { to: '/daily', label: 'Daily expense', icon: Receipt },
+              { to: '/saala', label: 'Saala (Loan)', icon: HandCoins },
             ]
           : []),
         ...(isAdmin
@@ -66,7 +76,7 @@ export default function AppShell() {
         { to: '/login', label: 'Log in', icon: LogIn },
       ];
 
-  // Primary phone bottom bar: max 4 direct tabs + "More" sheet keeps every target generous from 320px up
+  // Primary phone bottom bar: max 4 direct tabs + "Menu" drawer keeps every target >= 44px with 8px gap from 320px up
   const mobilePrimaryItems = session
     ? isMemberOrAdmin
       ? [
@@ -78,16 +88,16 @@ export default function AppShell() {
       : [
           { to: '/', label: 'Home', icon: Home, end: true },
           { to: '/posts', label: 'Posts', icon: Camera },
-          { to: '/profile', label: 'Profile', icon: User },
+          { to: '/members', label: 'Members', icon: Users },
         ]
     : sidebarNavItems;
 
   const isMoreRouteActive = session
     ? isMemberOrAdmin
-      ? ['/members', '/profile', '/admin', '/health'].some((p) =>
-          location.pathname.startsWith(p)
+      ? ['/organise', '/daily', '/saala', '/members', '/profile', '/admin', '/health'].some(
+          (p) => location.pathname.startsWith(p)
         )
-      : location.pathname.startsWith('/health')
+      : ['/profile', '/health'].some((p) => location.pathname.startsWith(p))
     : false;
 
   const drawerLinks = session
@@ -95,17 +105,37 @@ export default function AppShell() {
         ...(isMemberOrAdmin
           ? [
               {
-                to: '/members',
-                label: 'Members Directory',
-                subtitle: 'Profiles, WhatsApp & UPI details',
-                icon: Users,
+                to: '/organise',
+                label: 'Organise an event',
+                subtitle: 'Plan upcoming group outings & events',
+                icon: CalendarPlus,
+              },
+              {
+                to: '/daily',
+                label: 'Daily expense',
+                subtitle: 'Quick daily snacks & hangout tracking (soon)',
+                icon: Receipt,
+              },
+              {
+                to: '/saala',
+                label: 'Saala (Loan)',
+                subtitle: 'Share friendly loan requests & track help (soon)',
+                icon: HandCoins,
               },
             ]
           : []),
         {
+          to: '/members',
+          label: 'Members Directory',
+          subtitle: isMemberOrAdmin
+            ? 'Profiles, WhatsApp & UPI details'
+            : 'Member names, photos & bios (view-only)',
+          icon: Users,
+        },
+        {
           to: '/profile',
           label: 'My Profile',
-          subtitle: 'Name, bio, photo & privacy settings',
+          subtitle: 'Name, bio, photo & account settings',
           icon: User,
         },
         ...(isAdmin
@@ -342,6 +372,7 @@ export default function AppShell() {
                 onClick={() => setMoreOpen(true)}
                 aria-expanded={moreOpen}
                 aria-haspopup="dialog"
+                aria-label="Open navigation menu"
                 className={`relative flex-1 min-w-[44px] min-h-[46px] px-1 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                   moreOpen || isMoreRouteActive
                     ? 'bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)] font-extrabold'
@@ -350,7 +381,7 @@ export default function AppShell() {
               >
                 <Menu className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span className="text-[11px] leading-tight truncate max-w-full">
-                  More
+                  Menu
                 </span>
               </button>
             ) : null}

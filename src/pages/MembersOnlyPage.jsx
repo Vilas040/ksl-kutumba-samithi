@@ -26,7 +26,7 @@ export default function MembersOnlyPage({ requiredRole = 'member' }) {
           <p className="text-sm sm:text-base text-[var(--ksl-text-muted)] leading-relaxed break-words">
             {isAdminOnly
               ? `Hi ${name}! This page is restricted to KSL Kutumba Samithi admins.`
-              : `Hi ${name}! Members, Chat, and Expenses are private to approved KSL Kutumba Samithi members. Ask an admin to approve your account, then refresh the page.`}
+              : `Hi ${name}! This section is private to approved KSL Kutumba Samithi members. As a visitor you can browse Photo Posts and Member profiles (name, photo & bio). Ask an admin to approve your account for full access.`}
           </p>
         </div>
 

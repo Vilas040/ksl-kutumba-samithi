@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { HandCoins, Receipt } from 'lucide-react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import AppShell from './layouts/AppShell';
 import FirstLoginScreen from './components/FirstLoginScreen';
@@ -15,6 +16,7 @@ import MemberDetailPage from './pages/MemberDetailPage';
 import MembersPage from './pages/MembersPage';
 import NewEventPage from './pages/NewEventPage';
 import NewPostPage from './pages/NewPostPage';
+import OrganiseEventPage from './pages/OrganiseEventPage';
 import PostDetailPage from './pages/PostDetailPage';
 import PostsPage from './pages/PostsPage';
 import ProfilePage from './pages/ProfilePage';
@@ -57,6 +59,8 @@ function AppRoutes() {
         <Route element={<RequireAuth />}>
           <Route path="/posts" element={<PostsPage />} />
           <Route path="/posts/:id" element={<PostDetailPage />} />
+          <Route path="/members" element={<MembersPage />} />
+          <Route path="/members/:id" element={<MemberDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
 
@@ -70,8 +74,31 @@ function AppRoutes() {
           <Route path="/events" element={<Navigate to="/expenses" replace />} />
           <Route path="/events/new" element={<Navigate to="/expenses/new" replace />} />
           <Route path="/events/:id" element={<RedirectEventDetail />} />
-          <Route path="/members" element={<MembersPage />} />
-          <Route path="/members/:id" element={<MemberDetailPage />} />
+          <Route path="/organise" element={<OrganiseEventPage />} />
+          <Route
+            path="/daily"
+            element={
+              <ComingSoonPage
+                title="Daily expense"
+                description="Coming soon — a quick spot for logging everyday chai, auto fares, and small daily group expenses."
+                milestoneLabel="Coming soon"
+                icon={Receipt}
+                illustration="daily"
+              />
+            }
+          />
+          <Route
+            path="/saala"
+            element={
+              <ComingSoonPage
+                title="Saala (Loan)"
+                description="Coming soon — post friendly loan requests straight into group chat and keep track of contributions."
+                milestoneLabel="Coming soon"
+                icon={HandCoins}
+                illustration="saala"
+              />
+            }
+          />
         </Route>
 
         <Route element={<RequireRole role="admin" />}>

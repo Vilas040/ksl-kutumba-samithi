@@ -14,8 +14,8 @@ A private website for a friend group in Kumaraswamy Layout, Bengaluru: hangout e
 
 ## Roles
 - Login gate: Only emails on `allowed_emails` (or open visitor login when turned on) can log in, managed at `/admin`.
-- Visitor: logs in by email OTP. Sees the public landing page and photo posts. Can like, comment, share. Cannot see chat, expenses or phone numbers.
-- Member: approved by admin. Everything a visitor can do, plus profile, posting photos, group and 1:1 chat with stickers and media, expense splitter with UPI pay links, WhatsApp call button.
+- Visitor: logs in by email OTP. Sees the public landing page, photo posts (`/posts`, `/posts/:id` — can like, comment, share), and the members directory & member profiles (`/members`, `/members/:id` — display name, avatar, and bio only). Never sees phone numbers, UPI IDs, chat, expenses, or member tools (Organise an event, Daily expense, Saala).
+- Member: approved by admin. Everything a visitor can do, plus profile contacts, posting photos, group and 1:1 chat with stickers and media, expense splitter with UPI pay links, WhatsApp call button, and member menu pages (`/organise`, `/daily`, `/saala`).
 - Admin: special admin code/ID login. Approves, removes and manages members, sees the visitor log, gets an email on every new visitor login. Does not manage posts and cannot read private chats.
 
 ## Features
@@ -32,7 +32,7 @@ React + Vite (JavaScript, keep it simple), Tailwind CSS, React Router, Supabase 
 About 1 GB file storage, 500 MB database, 300 emails/day, free Supabase projects pause after a week of inactivity (add a keep-alive ping later). Compress images, cap videos, expire chat media.
 
 ## Security
-Row-level security on every table. Secrets never in browser code. Admin code stored hashed (pgcrypto bcrypt) and rate-limited (5 attempts = 15 min lockout). OTP requests rate-limited. Phone numbers and UPI IDs hidden from visitors. Admin panel gated by admin code unlock (is_admin_unlocked()) on allowed_emails, app_settings, and visitor_log. Edge Function secrets (BREVO_API_KEY, WEBHOOK_SECRET, ADMIN_EMAIL, SENDER_EMAIL) live only in Supabase, never in frontend.
+Row-level security on every table. Secrets never in browser code. Admin code stored hashed (pgcrypto bcrypt) and rate-limited (5 attempts = 15 min lockout). OTP requests rate-limited. Visitors can view posts and member profiles (display name, photo/avatar, and bio only), never phone/UPI, chat, or expenses. Phone numbers and UPI IDs stay hidden from visitors (`profile_contacts` is members/admin self-only; `get_member_contact` returns nulls for visitors). Admin panel gated by admin code unlock (`is_admin_unlocked()`) on allowed_emails, app_settings, and visitor_log. Edge Function secrets (BREVO_API_KEY, WEBHOOK_SECRET, ADMIN_EMAIL, SENDER_EMAIL) live only in Supabase, never in frontend.
 
 ## RESPONSIVENESS RULES (non-negotiable, every screen)
 1. Mobile-first: design for 360px width first, then scale up with min-width breakpoints (640, 768, 1024).
@@ -48,5 +48,11 @@ Row-level security on every table. Secrets never in browser code. Admin code sto
 11. Before calling a milestone done, check every screen at 320, 360, 390, 768, 1024 and 1440 widths and report any issues.
 
 ## Milestones
-1 Setup and landing page. 2 Email OTP login and roles. 3 Profiles and WhatsApp call button. 4 Admin panel, visitor log, new-login email. 5 Photo posts, likes, comments, share. 6 Events and expenses (equal split, balances). 7 Advanced splits, settle-up, UPI links and QR, activity log, disputes. 8 Chat (group and 1:1, stickers, media). 9 Polish, keep-alive ping, PWA install, mobile check, deploy.
+1 Setup and landing page. 2 Email OTP login and roles. 3 Profiles and WhatsApp call button. 4 Admin panel, visitor log, new-login email. 5 Photo posts, likes, comments, share. 6 Events and expenses (equal split, balances). 7 Advanced splits, settle-up, UPI links and QR, activity log, disputes. 8 Chat (group and 1:1, stickers, media). 9 New mobile-first landing page, visitor member-profile browsing (name/avatar/bio only), menu drawer & placeholder pages (`/organise`, `/daily`, `/saala`).
+
+## Roadmap (Planned — not yet built)
+- **Friend circles**: after OTP login, "I'm a friend of..." selection with Vilas / Krithik buttons.
+- **Daily expense**: lightweight daily expense tracker for members (`/daily` placeholder live).
+- **Saala (Loan)**: loan requests shared into chat and tracked contributions (`/saala` placeholder live).
+- **Organise an event**: event planning workflows (requirements to come; `/organise` empty placeholder live).
 

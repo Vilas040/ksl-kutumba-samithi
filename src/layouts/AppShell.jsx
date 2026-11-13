@@ -8,6 +8,7 @@ import {
   Home,
   IndianRupee,
   Lock,
+  Mail,
   Menu,
   MessageCircle,
   Receipt,
@@ -22,6 +23,10 @@ import BrandMark from '../components/BrandMark';
 import DesktopBengaluruDoodles from '../components/DesktopBengaluruDoodles';
 import OrganisePopupsHost from '../components/OrganisePopupsHost';
 import ThemeToggleButton from '../components/ThemeToggleButton';
+import AdminNotePopup from '../components/AdminNotePopup';
+import AdminNotesSheet from '../components/AdminNotesSheet';
+import AdminNotesHeaderButton from '../components/AdminNotesHeaderButton';
+import { AdminNotesProvider, useAdminNotesContext } from '../context/AdminNotesContext';
 import { useAuth } from '../hooks/useAuth';
 import { useChatUnread } from '../hooks/useChatUnread';
 import { useRestrictedNotice } from '../hooks/useRestrictedNotice';
@@ -30,7 +35,16 @@ import { useSettleWaitingCount } from '../hooks/useSettleWaitingCount';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 
 export default function AppShell() {
+  return (
+    <AdminNotesProvider>
+      <AppShellInner />
+    </AdminNotesProvider>
+  );
+}
+
+function AppShellInner() {
   const { session, profile, role } = useAuth();
+  const { unreadCount: adminNotesUnread, setSheetOpen, sheetOpen } = useAdminNotesContext();
   const { lastBurstId, vibratedTargetKey, triggerRestricted } = useRestrictedNotice();
   const { unreadTotal } = useChatUnread();
   const { waitingCount } = useSettleWaitingCount();
@@ -77,21 +91,23 @@ export default function AppShell() {
       ]
     : [];
 
-  // Primary phone bottom bar: shown ONLY when logged in (no logged-out Home/Posts/Log in bar)
+  // Primary phone bottom bar: 5 items (Home, Posts, Chat, Notes, Profile). Chat is exact centre (3rd of 5).
   const mobilePrimaryItems = session
-    ? isMemberOrAdmin
-      ? [
-          { to: '/', label: 'Home', icon: Home, end: true },
-          { to: '/posts', label: 'Posts', icon: Camera },
-          { to: '/chat', label: 'Chat', icon: MessageCircle },
-          { to: '/expenses', label: 'Expenses', icon: IndianRupee },
-        ]
-      : [
-          { to: '/posts', label: 'Posts', icon: Camera },
-          { to: '/chat', label: 'Chat', icon: MessageCircle, locked: true },
-          { to: '/expenses', label: 'Expenses', icon: IndianRupee, locked: true },
-          { to: '/members', label: 'Members', icon: Users, locked: true },
-        ]
+    ? [
+        { to: '/', label: 'Home', icon: Home, end: true },
+        { to: '/posts', label: 'Posts', icon: Camera },
+        { to: '/chat', label: 'Chat', icon: MessageCircle, locked: isVisitor },
+        {
+          key: 'notes',
+          label: 'Notes',
+          icon: Mail,
+          isAction: true,
+          isActive: sheetOpen,
+          onClick: () => setSheetOpen(true),
+          badgeCount: adminNotesUnread,
+        },
+        { to: '/profile', label: 'Profile', icon: User },
+      ]
     : [];
 
   const isMoreRouteActive = session
@@ -435,6 +451,7 @@ export default function AppShell() {
                     ) : null}
                   </>
                 ) : null}
+                {session ? <AdminNotesHeaderButton /> : null}
                 <ThemeToggleButton showLabel />
               </nav>
             </div>
@@ -448,6 +465,7 @@ export default function AppShell() {
                 <span className="text-[var(--ksl-text-muted)] font-normal">&bull; Kumaraswamy Layout</span>
               </NavLink>
               <div className="flex items-center gap-2 shrink-0">
+                {session ? <AdminNotesHeaderButton /> : null}
                 <ThemeToggleButton showLabel />
               </div>
             </>
@@ -456,6 +474,8 @@ export default function AppShell() {
 
         <main
           className={`relative flex-1 min-w-0 safe-x ${
+            isLandingRoute ? 'overflow-hidden' : ''
+          } ${
             isChatThreadRoute
               ? 'pb-0 md:pb-6'
               : session
@@ -485,36 +505,94 @@ export default function AppShell() {
           aria-label="Mobile navigation"
         >
           <div className="h-[60px] flex items-stretch">
-            {mobilePrimaryItems.map(({ to, label, icon: Icon, end, locked }) =>
-              locked ? (
-                <button
-                  key={to}
-                  type="button"
-                  onClick={() => triggerRestricted(label, `mob-${to}`)}
-                  aria-label={`${label} (restricted to members only)`}
-                  className="relative flex-1 basis-0 min-w-0 min-h-[44px] px-1 flex flex-col items-center justify-center gap-1 cursor-pointer overflow-hidden"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="flex flex-col items-center gap-1 blur-[2px] opacity-45 select-none text-[var(--ksl-text-muted)]"
+            {mobilePrimaryItems.map((item) => {
+              const {
+                to,
+                label,
+                icon: Icon,
+                end,
+                locked,
+                isAction,
+                onClick,
+                badgeCount,
+                isActive: itemIsActive,
+              } = item;
+
+              if (isAction) {
+                return (
+                  <button
+                    key={item.key || label}
+                    type="button"
+                    data-admin-notes-trigger="true"
+                    onClick={onClick}
+                    aria-label={
+                      badgeCount > 0
+                        ? badgeCount > 1
+                          ? `Admin notes, ${badgeCount} unread`
+                          : 'unread admin note'
+                        : 'Admin notes'
+                    }
+                    className={`relative flex-1 basis-0 min-w-0 min-h-[44px] px-1 flex flex-col items-center justify-center gap-1 transition-colors duration-150 cursor-pointer ${
+                      itemIsActive
+                        ? 'text-[var(--ksl-accent-text)]'
+                        : 'text-[var(--ksl-text-muted)] active:text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)]'
+                    }`}
                   >
-                    <Icon className="w-[22px] h-[22px] shrink-0" />
+                    {itemIsActive ? (
+                      <span
+                        className="ksl-tab-indicator absolute top-0 inset-x-0 h-[3px] bg-[var(--ksl-accent)]"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    <span className="relative inline-flex">
+                      <Icon className="w-[22px] h-[22px] shrink-0" aria-hidden="true" />
+                      {badgeCount > 0 ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[var(--accent-red)] ring-2 ring-[var(--surface)]"
+                        />
+                      ) : null}
+                    </span>
                     <span className="text-[11px] font-medium leading-none truncate max-w-full">
                       {label}
                     </span>
-                  </span>
-                  <span
-                    key={vibratedTargetKey === `mob-${to}` ? lastBurstId : 0}
-                    className={`absolute inset-0 flex items-center justify-center ${
-                      vibratedTargetKey === `mob-${to}` ? 'ksl-lock-vibrate' : ''
-                    }`}
+                  </button>
+                );
+              }
+
+              if (locked) {
+                return (
+                  <button
+                    key={to}
+                    type="button"
+                    onClick={() => triggerRestricted(label, `mob-${to}`)}
+                    aria-label={`${label} (restricted to members only)`}
+                    className="relative flex-1 basis-0 min-w-0 min-h-[44px] px-1 flex flex-col items-center justify-center gap-1 cursor-pointer overflow-hidden"
                   >
-                    <span className="w-7 h-7 rounded-full bg-[var(--ksl-surface)]/95 border border-[var(--ksl-border-strong)] text-[var(--ksl-warn-text)] shadow-ksl-sm inline-flex items-center justify-center">
-                      <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span
+                      aria-hidden="true"
+                      className="flex flex-col items-center gap-1 blur-[2px] opacity-45 select-none text-[var(--ksl-text-muted)]"
+                    >
+                      <Icon className="w-[22px] h-[22px] shrink-0" />
+                      <span className="text-[11px] font-medium leading-none truncate max-w-full">
+                        {label}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              ) : (
+                    <span
+                      key={vibratedTargetKey === `mob-${to}` ? lastBurstId : 0}
+                      className={`absolute inset-0 flex items-center justify-center ${
+                        vibratedTargetKey === `mob-${to}` ? 'ksl-lock-vibrate' : ''
+                      }`}
+                    >
+                      <span className="w-7 h-7 rounded-full bg-[var(--ksl-surface)]/95 border border-[var(--ksl-border-strong)] text-[var(--ksl-warn-text)] shadow-ksl-sm inline-flex items-center justify-center">
+                        <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                      </span>
+                    </span>
+                  </button>
+                );
+              }
+
+              return (
                 <NavLink
                   key={to}
                   to={to}
@@ -552,44 +630,8 @@ export default function AppShell() {
                     </>
                   )}
                 </NavLink>
-              )
-            )}
-
-            {session ? (
-              <button
-                type="button"
-                onClick={() => setMoreOpen(true)}
-                aria-expanded={moreOpen}
-                aria-haspopup="dialog"
-                aria-label="Open navigation menu"
-                className={`relative flex-1 basis-0 min-w-0 min-h-[44px] px-1 flex flex-col items-center justify-center gap-1 transition-colors duration-150 cursor-pointer ${
-                  moreOpen || isMoreRouteActive
-                    ? 'text-[var(--ksl-accent-text)]'
-                    : 'text-[var(--ksl-text-muted)] active:text-[var(--ksl-text-secondary)]'
-                }`}
-              >
-                {moreOpen || isMoreRouteActive ? (
-                  <span
-                    className="ksl-tab-indicator absolute top-0 inset-x-0 h-[3px] bg-[var(--ksl-accent)]"
-                    aria-hidden="true"
-                  />
-                ) : null}
-                <span className="relative inline-flex">
-                  <Menu className="w-[22px] h-[22px] shrink-0" aria-hidden="true" />
-                  {totalMenuWaiting > 0 ? (
-                    <span
-                      aria-label={`${totalMenuWaiting} payments waiting for confirmation`}
-                      className="ksl-num absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] text-[10px] font-medium inline-flex items-center justify-center leading-none"
-                    >
-                      {totalMenuWaiting > 99 ? '99+' : totalMenuWaiting}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="text-[11px] font-medium leading-none truncate max-w-full">
-                  Menu
-                </span>
-              </button>
-            ) : null}
+              );
+            })}
           </div>
         </nav>
       ) : null}
@@ -730,6 +772,8 @@ export default function AppShell() {
       ) : null}
 
       <OrganisePopupsHost />
+      <AdminNotePopup />
+      <AdminNotesSheet />
     </div>
   );
 }

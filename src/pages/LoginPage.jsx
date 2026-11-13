@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  KeyRound,
+  Lock,
+  Mail,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   EXPECTED_OTP_LENGTH,
@@ -10,7 +19,7 @@ import {
   getFriendlyAuthError,
 } from '../lib/authHelpers';
 import { useAuth } from '../hooks/useAuth';
-import { Badge, Card, CONTROL_INPUT_CLASSES, getButtonClasses } from '../components/ui';
+import BrandMark from '../components/BrandMark';
 
 const OTP_SEND_DENIED_MESSAGE =
   "We couldn't send a code to that email. Only people on our list can log in. Ask the admin to add you.";
@@ -45,6 +54,7 @@ export default function LoginPage() {
   const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [isSuccess, setIsSuccess] = useState(false);
 
   const lastAutoSubmittedCodeRef = useRef('');
   const otpInputRef = useRef(null);
@@ -146,14 +156,16 @@ export default function LoginPage() {
           return;
         }
 
-        // Log visitor login for the admin visitor log
-        // (the RPC is a no-op for non-visitors)
+        // Visual success moment while redirect completes concurrently
+        setIsSuccess(true);
+
+        // Log visitor login for the admin visitor log (no-op for non-visitors)
         try {
           await supabase.rpc('log_my_login', {
             ua: navigator.userAgent || null,
           });
         } catch {
-          // Non-critical: don't block login if logging fails
+          // Non-critical
         }
       } catch (err) {
         setError(getFriendlyAuthError(err));
@@ -232,45 +244,98 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="max-w-md mx-auto py-0 sm:py-6">
-      <Card variant="elevated" padding="p-5 sm:p-7" className="space-y-5">
-        <div className="space-y-2 min-w-0">
-          <Badge variant="saffron" icon={ShieldCheck}>
-            {loginMode === 'visitor' ? 'Visitor OTP Login' : 'Member OTP Login'}
-          </Badge>
-          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-semibold text-[var(--ksl-text-primary)] leading-tight break-words">
+    <div className="w-full">
+      {/* Brand block above card */}
+      <div className="ksl-auth-fade-up-1 flex flex-col items-center text-center mb-4 sm:mb-5 auth-short-hide">
+        <div className="relative mb-2.5">
+          {/* Coffee steam curl line motif in single stroke style */}
+          <svg
+            viewBox="0 0 24 14"
+            className="w-5 h-3 text-[var(--primary)] opacity-70 mx-auto mb-1 pointer-events-none select-none"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M7 11C6.2 8.5 9.5 6.5 8 2.5 M15 11C14.2 8.5 17.5 6.5 16 2.5" />
+          </svg>
+
+          {/* Rounded tile with KSL mark and soft caramel glow ring */}
+          <div className="w-14 h-14 rounded-2xl bg-[var(--surface-2)]/90 border border-[var(--border)] shadow-[0_0_24px_rgba(217,142,74,0.22)] flex items-center justify-center p-2.5 mx-auto">
+            <BrandMark sizeClass="w-full h-full" />
+          </div>
+        </div>
+
+        <h2 className="text-base sm:text-lg font-bold text-[var(--text)] tracking-tight">
+          KSL Kutumba Samithi
+        </h2>
+        <p className="text-xs text-[var(--muted)] tracking-wide">
+          Kumaraswamy Layout &middot; Bengaluru
+        </p>
+      </div>
+
+      {/* Main Auth Card */}
+      <div className="ksl-auth-fade-up-2 relative rounded-[24px] bg-[var(--surface)]/85 border border-[var(--border)] shadow-[0_16px_40px_-12px_rgba(27,20,16,0.25)] backdrop-blur-[8px] p-6 sm:p-7 space-y-5 overflow-hidden auth-short-card">
+        {/* Visual success moment after code accepted */}
+        {isSuccess ? (
+          <div
+            aria-live="polite"
+            className="absolute inset-0 rounded-[24px] bg-[var(--surface)]/95 backdrop-blur-sm flex flex-col items-center justify-center gap-3 z-30 transition-all duration-300"
+          >
+            <div className="w-14 h-14 rounded-full bg-[var(--accent-green)]/15 border border-[var(--accent-green)]/35 text-[var(--accent-green)] flex items-center justify-center">
+              <Check className="w-7 h-7 stroke-[2.5]" aria-hidden="true" />
+            </div>
+            <p className="font-semibold text-base text-[var(--text)]">Verified!</p>
+          </div>
+        ) : null}
+
+        {/* Card Header & Badge */}
+        <div className="space-y-1.5 min-w-0">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--primary)]/12 border border-[var(--primary)]/25 text-[var(--primary)] text-xs font-semibold">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {loginMode === 'visitor' ? 'Visitor OTP Login' : 'Member OTP Login'}
+            </span>
+          </div>
+
+          <h1 className="text-2xl min-[360px]:text-[28px] sm:text-[30px] font-bold text-[var(--text)] leading-tight tracking-tight break-words auth-short-title">
             {step === 'email'
               ? loginMode === 'visitor'
                 ? 'Sign in as visitor'
                 : 'Sign in to KSL Kutumba'
               : 'Enter your code'}
           </h1>
-          <p className="text-sm text-[var(--ksl-text-secondary)] leading-relaxed break-words">
+
+          <p className="text-xs min-[360px]:text-sm text-[var(--muted)] leading-relaxed break-words auth-short-hide">
             {step === 'email'
               ? loginMode === 'visitor'
                 ? 'Visitors can browse photo posts with a one-time email code.'
                 : 'No passwords needed. We will email you a one-time code.'
               : 'Type the numeric code we emailed to:'}
           </p>
+
           {step === 'otp' ? (
-            <p className="text-sm font-bold text-[var(--ksl-text-primary)] break-all">
+            <p className="text-sm font-bold text-[var(--text)] break-all pt-0.5">
               {submittedEmail}
             </p>
           ) : null}
         </div>
 
+        {/* Step 1: Email Form */}
         {step === 'email' ? (
-          <form onSubmit={handleSendCode} className="space-y-4" noValidate>
+          <form onSubmit={handleSendCode} className="space-y-4 auth-short-form" noValidate>
             <div className="space-y-1.5">
               <label
                 htmlFor="login-email"
-                className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
+                className="block text-sm font-semibold text-[var(--text)] auth-short-hide"
               >
                 Email address
               </label>
+
               <div className="relative">
                 <Mail
-                  className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-5 h-5 text-[var(--muted)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -291,52 +356,94 @@ export default function LoginPage() {
                     e.currentTarget.scrollIntoView({ block: 'nearest' })
                   }
                   placeholder="you@example.com"
-                  className={`${CONTROL_INPUT_CLASSES} pl-10`}
+                  className="w-full h-14 pl-12 pr-4 rounded-[14px] bg-[var(--surface-2)]/60 border border-[var(--border)] text-base text-[var(--text)] placeholder:text-[var(--muted)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent focus:shadow-[0_0_0_3px_rgba(217,142,74,0.18)] transition-all duration-150"
                 />
               </div>
             </div>
 
             {error ? (
-              <p
+              <div
                 role="alert"
-                className="text-sm font-semibold text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] rounded-xl px-3.5 py-2.5 break-words"
+                className="ksl-shake flex items-start gap-2.5 px-4 py-3 rounded-xl bg-[var(--accent-red)]/10 border border-[var(--accent-red)]/25 text-[var(--accent-red-text)] text-sm font-medium leading-snug break-words"
               >
-                {error}
-              </p>
+                <AlertCircle
+                  className="w-4 h-4 shrink-0 mt-0.5 text-[var(--accent-red)]"
+                  aria-hidden="true"
+                />
+                <span className="flex-1">{error}</span>
+              </div>
             ) : null}
 
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className="space-y-2 pt-1">
               <button
                 type="submit"
                 disabled={submitting}
-                className={getButtonClasses({ variant: 'primary', className: 'flex-1' })}
+                className="relative w-full h-14 rounded-[14px] bg-[var(--primary)] hover:opacity-95 text-[var(--on-primary)] font-semibold text-base shadow-[0_8px_20px_-4px_rgba(217,142,74,0.4)] active:scale-[0.98] transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                {submitting ? 'Sending code...' : 'Send code'}
+                {submitting ? (
+                  <>
+                    <RefreshCw className="w-5 h-5 animate-spin" aria-hidden="true" />
+                    <span>Sending code...</span>
+                  </>
+                ) : (
+                  <span>Send code</span>
+                )}
               </button>
 
               <Link
                 to="/"
-                className={getButtonClasses({ variant: 'secondary' })}
+                className="block text-center text-xs text-[var(--muted)] hover:text-[var(--text)] transition-colors py-1.5"
               >
-                <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>Home</span>
+                &larr; Back to Home
               </Link>
             </div>
           </form>
         ) : (
+          /* Step 2: One-time Code Form */
           <form onSubmit={handleOtpSubmit} className="space-y-4" noValidate>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label
                 htmlFor="login-otp"
-                className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
+                className="block text-sm font-semibold text-[var(--text)]"
               >
                 One-time code ({EXPECTED_OTP_LENGTH} digits)
               </label>
+
               <div className="relative">
-                <KeyRound
-                  className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                {/* Visual segmented boxes row underneath */}
+                <div
                   aria-hidden="true"
-                />
+                  className="grid gap-2 sm:gap-2.5 w-full pointer-events-none select-none"
+                  style={{
+                    gridTemplateColumns: `repeat(${EXPECTED_OTP_LENGTH}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {Array.from({ length: EXPECTED_OTP_LENGTH }, (_, i) => {
+                    const char = otpInput[i] || '';
+                    const isCurrent = otpInput.length === i;
+                    return (
+                      <div
+                        key={i}
+                        className={`h-14 rounded-[14px] border flex items-center justify-center font-mono text-2xl font-bold transition-all duration-150 ${
+                          char
+                            ? 'border-[var(--primary)] bg-[var(--surface-2)]/90 text-[var(--text)] shadow-sm'
+                            : isCurrent
+                            ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/25 bg-[var(--surface-2)]/50 text-transparent'
+                            : 'border-[var(--border)] bg-[var(--surface-2)]/40 text-[var(--muted)]/30'
+                        }`}
+                      >
+                        {char ||
+                          (isCurrent ? (
+                            <span className="w-0.5 h-6 bg-[var(--primary)] animate-pulse" />
+                          ) : (
+                            ''
+                          ))}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Accessible native input overlay covering the segments */}
                 <input
                   ref={otpInputRef}
                   id="login-otp"
@@ -350,11 +457,12 @@ export default function LoginPage() {
                   onFocus={(e) =>
                     e.currentTarget.scrollIntoView({ block: 'nearest' })
                   }
-                  placeholder="123456"
-                  className={`${CONTROL_INPUT_CLASSES} min-h-[48px] pl-10 text-lg font-semibold tracking-[0.28em] text-center ksl-num placeholder:tracking-[0.28em]`}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-text select-all"
+                  aria-label={`Enter ${EXPECTED_OTP_LENGTH}-digit login code`}
                 />
               </div>
-              <p className="text-xs text-[var(--ksl-text-secondary)]">
+
+              <p className="text-xs text-[var(--muted)]">
                 Submits automatically when {EXPECTED_OTP_LENGTH} digits are
                 entered.
               </p>
@@ -363,61 +471,107 @@ export default function LoginPage() {
             {info ? (
               <p
                 role="status"
-                className="text-sm font-semibold text-[var(--ksl-accent-text)] bg-[var(--ksl-accent-soft)] border border-[var(--ksl-border)] rounded-xl px-3.5 py-2.5 break-words"
+                className="text-xs sm:text-sm font-semibold text-[var(--link)] bg-[var(--primary)]/10 border border-[var(--primary)]/20 rounded-xl px-3.5 py-2.5 break-words"
               >
                 {info}
               </p>
             ) : null}
 
             {error ? (
-              <p
+              <div
                 role="alert"
-                className="text-sm font-semibold text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] rounded-xl px-3.5 py-2.5 break-words"
+                className="ksl-shake flex items-start gap-2.5 px-4 py-3 rounded-xl bg-[var(--accent-red)]/10 border border-[var(--accent-red)]/25 text-[var(--accent-red-text)] text-sm font-medium leading-snug break-words"
               >
-                {error}
-              </p>
+                <AlertCircle
+                  className="w-4 h-4 shrink-0 mt-0.5 text-[var(--accent-red)]"
+                  aria-hidden="true"
+                />
+                <span className="flex-1">{error}</span>
+              </div>
             ) : null}
 
             <button
               type="submit"
               disabled={submitting || otpInput.length < MIN_OTP_LENGTH}
-              className={getButtonClasses({ variant: 'primary', fullWidth: true })}
+              className="w-full h-14 rounded-[14px] bg-[var(--primary)] hover:opacity-95 text-[var(--on-primary)] font-semibold text-base shadow-[0_8px_20px_-4px_rgba(217,142,74,0.4)] active:scale-[0.98] transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              {submitting ? 'Verifying...' : 'Verify code'}
+              {submitting ? (
+                <>
+                  <RefreshCw className="w-5 h-5 animate-spin" aria-hidden="true" />
+                  <span>Verifying...</span>
+                </>
+              ) : (
+                <span>Verify code</span>
+              )}
             </button>
 
-            <div className="flex flex-col sm:flex-row gap-3">
+            {/* Resend code & Use different email actions */}
+            <div className="flex items-center justify-between pt-1">
               <button
                 type="button"
                 onClick={handleResendCode}
                 disabled={cooldown > 0 || resending || submitting}
-                className={getButtonClasses({ variant: 'subtle', size: 'sm', className: 'flex-1' })}
+                className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-[var(--primary)] hover:underline disabled:opacity-50 disabled:no-underline min-h-[44px]"
               >
-                <RefreshCw
-                  className={`w-5 h-5 shrink-0 ${resending ? 'animate-spin' : ''}`}
-                  aria-hidden="true"
-                />
-                <span className="ksl-num">
-                  {cooldown > 0
-                    ? `Resend code (${cooldown}s)`
-                    : resending
-                      ? 'Sending...'
-                      : 'Resend code'}
-                </span>
+                {cooldown > 0 ? (
+                  <>
+                    {/* Small circular SVG countdown */}
+                    <svg className="w-4 h-4 -rotate-90 shrink-0" viewBox="0 0 24 24">
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                        className="stroke-[var(--border)]"
+                        strokeWidth="2.5"
+                        fill="none"
+                      />
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                        className="stroke-[var(--primary)] transition-all duration-1000 ease-linear"
+                        strokeWidth="2.5"
+                        strokeDasharray={56.54}
+                        strokeDashoffset={
+                          56.54 * (1 - cooldown / RESEND_COOLDOWN_SECONDS)
+                        }
+                        strokeLinecap="round"
+                        fill="none"
+                      />
+                    </svg>
+                    <span>Resend code ({cooldown}s)</span>
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        resending ? 'animate-spin' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{resending ? 'Sending...' : 'Resend code'}</span>
+                  </>
+                )}
               </button>
 
               <button
                 type="button"
                 onClick={handleUseDifferentEmail}
                 disabled={submitting}
-                className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'flex-1' })}
+                className="text-xs sm:text-sm font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors min-h-[44px] flex items-center"
               >
                 Use a different email
               </button>
             </div>
           </form>
         )}
-      </Card>
-    </section>
+      </div>
+
+      {/* Trust line under the card */}
+      <div className="ksl-auth-fade-up-3 flex items-center justify-center gap-1.5 text-xs text-[var(--muted)] text-center pt-3 auth-short-hide">
+        <Lock className="w-3.5 h-3.5 shrink-0 opacity-70" aria-hidden="true" />
+        <span>Invite-only. Only approved emails get a code.</span>
+      </div>
+    </div>
   );
 }

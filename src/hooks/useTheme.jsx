@@ -33,7 +33,7 @@ function applyThemeToDocument(resolvedTheme) {
   root.style.colorScheme = resolvedTheme;
 
   const metaColors = document.querySelectorAll('meta[name="theme-color"]');
-  const hex = resolvedTheme === 'dark' ? '#0b0f17' : '#f6f8fc';
+  const hex = resolvedTheme === 'dark' ? '#1B1410' : '#FAF3E8';
   metaColors.forEach((meta) => {
     if (!meta.hasAttribute('media')) {
       meta.setAttribute('content', hex);

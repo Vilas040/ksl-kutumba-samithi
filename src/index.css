@@ -13,87 +13,94 @@
 :root {
   color-scheme: dark;
 
-  /* Surfaces */
-  --ksl-bg: #0b0f17;
-  --ksl-surface: #121826;
-  --ksl-surface-muted: #1a2233;
-  --ksl-surface-hover: #232d42;
-  --ksl-border: #1f2937;
-  --ksl-border-strong: #374151;
+  /* Theme tokens (palette "Filter coffee" - Dark) */
+  --bg: #1B1410;
+  --surface: #2A201A;
+  --surface-2: #35291F;
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text: #F6EEE3;
+  --text-secondary: #D4C5B5;
+  --muted: #B9A898;
+  --primary: #D98E4A;
+  --on-primary: #1F1209;
+  --link: #E5A367;
+  --accent-green: #5FA37B;
+  --accent-green-text: #7DBB97;
+  --accent-red: #D1493F;
+  --accent-red-text: #E57368;
+  --accent-green-glow: rgba(95, 163, 123, 0.06);
 
-  /* Text */
-  --ksl-text-primary: #f9fafb;
-  --ksl-text-secondary: #d1d5db;
-  --ksl-text-muted: #9ca3af;
+  /* Legacy & mapped variables */
+  --ksl-bg: var(--bg);
+  --ksl-surface: var(--surface);
+  --ksl-surface-muted: var(--surface-2);
+  --ksl-surface-hover: #3B2E24;
+  --ksl-border: var(--border);
+  --ksl-border-strong: var(--border-strong);
 
-  /* Accent - Royal Cobalt Blue (Wix Studio studio-clean aesthetic) */
-  --ksl-accent: #2563eb;
-  --ksl-accent-hover: #1d4ed8;
-  --ksl-accent-text: #60a5fa;
-  --ksl-accent-soft: rgba(37, 99, 235, 0.16);
-  --ksl-on-accent: #ffffff;
-  --ksl-gradient-button: linear-gradient(135deg, #2563eb, #1d4ed8);
-  --ksl-gradient-accent: linear-gradient(135deg, #3b82f6, #0d9488);
-  --ksl-cover-bg: linear-gradient(135deg, #0f172a 0%, #172554 55%, #1e293b 100%);
+  --ksl-text-primary: var(--text);
+  --ksl-text-secondary: var(--text-secondary);
+  --ksl-text-muted: var(--muted);
 
-  /* Status */
-  --ksl-success: #34d399;
-  --ksl-success-soft: rgba(52, 211, 153, 0.14);
-  --ksl-warn-text: #fbbf24;
-  --ksl-warn-soft: rgba(251, 191, 36, 0.14);
-  --ksl-danger: #dc2626;
-  --ksl-danger-hover: #b91c1c;
-  --ksl-danger-text: #fca5a5;
-  --ksl-danger-soft: rgba(248, 113, 113, 0.14);
-  --ksl-danger-border: rgba(248, 113, 113, 0.34);
+  --ksl-accent: var(--primary);
+  --ksl-accent-hover: #C67D38;
+  --ksl-accent-text: var(--link);
+  --ksl-accent-soft: rgba(217, 142, 74, 0.14);
+  --ksl-on-accent: var(--on-primary);
+  --ksl-gradient-button: linear-gradient(135deg, #D98E4A, #C67D38);
+  --ksl-gradient-accent: linear-gradient(135deg, #D98E4A, var(--accent-green));
+  --ksl-cover-bg: linear-gradient(135deg, #2A201A 0%, #1B1410 100%);
+
+  --ksl-success: var(--accent-green);
+  --ksl-success-soft: rgba(95, 163, 123, 0.14);
+  --ksl-warn-text: var(--primary);
+  --ksl-warn-soft: rgba(217, 142, 74, 0.14);
+  --ksl-danger: var(--accent-red);
+  --ksl-danger-hover: #B83A30;
+  --ksl-danger-text: var(--accent-red-text);
+  --ksl-danger-soft: rgba(209, 73, 63, 0.14);
+  --ksl-danger-border: rgba(209, 73, 63, 0.32);
   --ksl-on-danger: #ffffff;
 
-  /* Neutral/info status */
-  --ksl-info-text: #93c5fd;
-  --ksl-info-soft: rgba(59, 130, 246, 0.14);
+  --ksl-info-text: var(--accent-green-text);
+  --ksl-info-soft: rgba(95, 163, 123, 0.14);
 
-  /* WhatsApp brand colour */
-  --ksl-whatsapp: #25d366;
-  --ksl-whatsapp-hover: #1eb956;
-  --ksl-on-whatsapp: #082414;
+  --ksl-whatsapp: #5FA37B;
+  --ksl-whatsapp-hover: #4E8B67;
+  --ksl-on-whatsapp: #1F1209;
 
-  /* Overlays & fixed surfaces */
-  --ksl-overlay: rgba(5, 8, 15, 0.68);
+  --ksl-overlay: rgba(15, 10, 8, 0.72);
   --ksl-on-media: #ffffff;
-  --ksl-media-scrim: rgba(5, 8, 15, 0.7);
-  --ksl-media-scrim-soft: rgba(5, 8, 15, 0.3);
-  --ksl-lightbox: rgba(5, 8, 15, 0.95);
+  --ksl-media-scrim: rgba(15, 10, 8, 0.75);
+  --ksl-media-scrim-soft: rgba(15, 10, 8, 0.3);
+  --ksl-lightbox: rgba(15, 10, 8, 0.96);
   --ksl-video-bg: #000000;
-  --ksl-qr-surface: #ffffff;
-  --ksl-qr-ink: #111827;
+  --ksl-qr-surface: #FAF3E8;
+  --ksl-qr-ink: #1B1410;
 
-  /* Avatar fallback tint */
-  --ksl-avatar-1: rgba(37, 99, 235, 0.18);
-  --ksl-avatar-2: rgba(15, 118, 110, 0.2);
-  --ksl-avatar-3: rgba(37, 99, 235, 0.18);
-  --ksl-avatar-4: rgba(15, 118, 110, 0.2);
-  --ksl-avatar-5: rgba(37, 99, 235, 0.18);
+  --ksl-avatar-1: rgba(217, 142, 74, 0.18);
+  --ksl-avatar-2: rgba(95, 163, 123, 0.18);
+  --ksl-avatar-3: rgba(217, 142, 74, 0.18);
+  --ksl-avatar-4: rgba(95, 163, 123, 0.18);
+  --ksl-avatar-5: rgba(217, 142, 74, 0.18);
 
-  /* Elevation */
-  --ksl-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --ksl-shadow-md: 0 8px 20px -6px rgba(0, 0, 0, 0.45);
-  --ksl-shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
+  --ksl-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --ksl-shadow-md: 0 8px 24px -6px rgba(0, 0, 0, 0.5);
+  --ksl-shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.55);
 
-  /* Glass */
-  --ksl-glass-surface: rgba(11, 15, 23, 0.88);
-  --ksl-glass-blur: 10px;
-  --ksl-plate-bg: rgba(18, 24, 38, 0.54);
-  --ksl-plate-subtle-bg: rgba(26, 34, 51, 0.54);
+  --ksl-glass-surface: rgba(42, 32, 26, 0.88);
+  --ksl-glass-blur: 12px;
+  --ksl-plate-bg: rgba(42, 32, 26, 0.70);
+  --ksl-plate-subtle-bg: rgba(53, 41, 31, 0.65);
 
-  /* Typography */
   --ksl-font-sans:
-    "Wix Madefor Text", "Noto Sans Kannada", ui-sans-serif, system-ui,
-    -apple-system, "Segoe UI", Roboto, sans-serif;
+    "Wix Madefor Text", "Noto Sans Kannada", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --ksl-font-display:
-    "Wix Madefor Display", "Wix Madefor Text", "Noto Sans Kannada", ui-sans-serif,
-    system-ui, sans-serif;
+    "Wix Madefor Display", "Wix Madefor Text", "Noto Sans Kannada", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ksl-font-kannada:
+    "Noto Sans Kannada", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  /* Spacing - fixed at the small end, fluid above */
   --ksl-space-1: 4px;
   --ksl-space-2: 8px;
   --ksl-space-3: 12px;
@@ -102,75 +109,94 @@
   --ksl-space-6: clamp(18px, 2vw + 14px, 24px);
   --ksl-space-8: clamp(24px, 2.8vw + 16px, 32px);
 
-  /* Safe areas */
   --ksl-safe-top: env(safe-area-inset-top, 0px);
   --ksl-safe-bottom: env(safe-area-inset-bottom, 0px);
   --ksl-safe-left: env(safe-area-inset-left, 0px);
   --ksl-safe-right: env(safe-area-inset-right, 0px);
 
-  /* Motion */
   --ksl-duration-fast: 0.12s;
   --ksl-duration-base: 0.2s;
   --ksl-duration-slow: 0.35s;
   --ksl-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Light theme - clean ice-white studio canvas & cobalt blue accent */
+/* Light theme - Filter Coffee Light */
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --ksl-bg: #f6f8fc;
-  --ksl-surface: #ffffff;
-  --ksl-surface-muted: #eff2f8;
-  --ksl-surface-hover: #e4e9f4;
-  --ksl-border: #e5e7eb;
-  --ksl-border-strong: #d1d5db;
+  --bg: #FAF3E8;
+  --surface: #FFFFFF;
+  --surface-2: #F1E6D6;
+  --border: rgba(43, 29, 20, 0.12);
+  --border-strong: rgba(43, 29, 20, 0.22);
+  --text: #2B1D14;
+  --text-secondary: #4A3B30;
+  --muted: #6B5646;
+  --primary: #D98E4A;
+  --on-primary: #1F1209;
+  --link: #9A5A1F;
+  --accent-green: #3F7D5C;
+  --accent-green-text: #3F7D5C;
+  --accent-red: #B83A30;
+  --accent-red-text: #B83A30;
+  --accent-green-glow: rgba(63, 125, 92, 0.06);
 
-  --ksl-text-primary: #111827;
-  --ksl-text-secondary: #4b5563;
-  --ksl-text-muted: #6b7280;
+  --ksl-bg: var(--bg);
+  --ksl-surface: var(--surface);
+  --ksl-surface-muted: var(--surface-2);
+  --ksl-surface-hover: #EBE0D0;
+  --ksl-border: var(--border);
+  --ksl-border-strong: var(--border-strong);
 
-  --ksl-accent: #1d4ed8;
-  --ksl-accent-hover: #1e40af;
-  --ksl-accent-text: #1d4ed8;
-  --ksl-accent-soft: #eef4ff;
-  --ksl-on-accent: #ffffff;
-  --ksl-gradient-button: linear-gradient(135deg, #1d4ed8, #2563eb);
-  --ksl-gradient-accent: linear-gradient(135deg, #2563eb, #0f766e);
-  --ksl-cover-bg: linear-gradient(135deg, #dbeafe 0%, #eff6ff 55%, #c7d2fe 100%);
+  --ksl-text-primary: var(--text);
+  --ksl-text-secondary: var(--text-secondary);
+  --ksl-text-muted: var(--muted);
 
-  --ksl-success: #0f766e;
-  --ksl-success-soft: #f0fdfa;
-  --ksl-warn-text: #b45309;
-  --ksl-warn-soft: #fffbeb;
-  --ksl-danger: #dc2626;
-  --ksl-danger-hover: #b91c1c;
-  --ksl-danger-text: #b91c1c;
-  --ksl-danger-soft: #fef2f2;
-  --ksl-danger-border: #fecaca;
+  --ksl-accent: var(--primary);
+  --ksl-accent-hover: #C67D38;
+  --ksl-accent-text: var(--link);
+  --ksl-accent-soft: rgba(217, 142, 74, 0.12);
+  --ksl-on-accent: var(--on-primary);
+  --ksl-gradient-button: linear-gradient(135deg, #D98E4A, #C67D38);
+  --ksl-gradient-accent: linear-gradient(135deg, #D98E4A, var(--accent-green));
+  --ksl-cover-bg: linear-gradient(135deg, #F1E6D6 0%, #FAF3E8 100%);
+
+  --ksl-success: var(--accent-green);
+  --ksl-success-soft: rgba(63, 125, 92, 0.12);
+  --ksl-warn-text: #B36829;
+  --ksl-warn-soft: rgba(217, 142, 74, 0.12);
+  --ksl-danger: var(--accent-red);
+  --ksl-danger-hover: #9B2E25;
+  --ksl-danger-text: var(--accent-red-text);
+  --ksl-danger-soft: rgba(184, 58, 48, 0.12);
+  --ksl-danger-border: rgba(184, 58, 48, 0.25);
   --ksl-on-danger: #ffffff;
 
-  --ksl-info-text: #1d4ed8;
-  --ksl-info-soft: #eff6ff;
+  --ksl-info-text: var(--accent-green);
+  --ksl-info-soft: rgba(63, 125, 92, 0.12);
 
-  --ksl-overlay: rgba(15, 23, 42, 0.42);
-  --ksl-media-scrim: rgba(15, 23, 42, 0.62);
-  --ksl-media-scrim-soft: rgba(15, 23, 42, 0.18);
-  --ksl-lightbox: rgba(10, 12, 20, 0.94);
+  --ksl-whatsapp: #3F7D5C;
+  --ksl-whatsapp-hover: #33674B;
+  --ksl-on-whatsapp: #ffffff;
 
-  --ksl-avatar-1: rgba(29, 78, 216, 0.1);
-  --ksl-avatar-2: rgba(15, 118, 110, 0.12);
-  --ksl-avatar-3: rgba(29, 78, 216, 0.1);
-  --ksl-avatar-4: rgba(15, 118, 110, 0.12);
-  --ksl-avatar-5: rgba(29, 78, 216, 0.1);
+  --ksl-overlay: rgba(43, 29, 20, 0.45);
+  --ksl-media-scrim: rgba(43, 29, 20, 0.65);
+  --ksl-media-scrim-soft: rgba(43, 29, 20, 0.22);
+  --ksl-lightbox: rgba(27, 20, 16, 0.96);
 
-  --ksl-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --ksl-shadow-md: 0 6px 18px -6px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --ksl-shadow-sheet: 0 -8px 32px rgba(15, 23, 42, 0.14);
+  --ksl-avatar-1: rgba(217, 142, 74, 0.14);
+  --ksl-avatar-2: rgba(63, 125, 92, 0.14);
+  --ksl-avatar-3: rgba(217, 142, 74, 0.14);
+  --ksl-avatar-4: rgba(63, 125, 92, 0.14);
+  --ksl-avatar-5: rgba(217, 142, 74, 0.14);
 
-  --ksl-glass-surface: rgba(255, 255, 255, 0.88);
-  --ksl-plate-bg: rgba(255, 255, 255, 0.56);
-  --ksl-plate-subtle-bg: rgba(239, 242, 248, 0.6);
+  --ksl-shadow-sm: 0 1px 3px rgba(43, 29, 20, 0.08);
+  --ksl-shadow-md: 0 8px 24px -6px rgba(43, 29, 20, 0.12), 0 2px 6px rgba(43, 29, 20, 0.04);
+  --ksl-shadow-sheet: 0 -8px 32px rgba(43, 29, 20, 0.16);
+
+  --ksl-glass-surface: rgba(255, 255, 255, 0.90);
+  --ksl-plate-bg: rgba(255, 255, 255, 0.75);
+  --ksl-plate-subtle-bg: rgba(241, 230, 214, 0.70);
 }
 
 /* Visitors who have not chosen a theme and whose OS prefers light. */
@@ -178,56 +204,79 @@
   :root:not([data-theme="dark"]) {
     color-scheme: light;
 
-    --ksl-bg: #f6f8fc;
-    --ksl-surface: #ffffff;
-    --ksl-surface-muted: #eff2f8;
-    --ksl-surface-hover: #e4e9f4;
-    --ksl-border: #e5e7eb;
-    --ksl-border-strong: #d1d5db;
+    --bg: #FAF3E8;
+    --surface: #FFFFFF;
+    --surface-2: #F1E6D6;
+    --border: rgba(43, 29, 20, 0.12);
+    --border-strong: rgba(43, 29, 20, 0.22);
+    --text: #2B1D14;
+    --text-secondary: #4A3B30;
+    --muted: #6B5646;
+    --primary: #D98E4A;
+    --on-primary: #1F1209;
+    --link: #9A5A1F;
+    --accent-green: #3F7D5C;
+    --accent-green-text: #3F7D5C;
+    --accent-red: #B83A30;
+    --accent-red-text: #B83A30;
+    --accent-green-glow: rgba(63, 125, 92, 0.06);
 
-    --ksl-text-primary: #111827;
-    --ksl-text-secondary: #4b5563;
-    --ksl-text-muted: #6b7280;
+    --ksl-bg: var(--bg);
+    --ksl-surface: var(--surface);
+    --ksl-surface-muted: var(--surface-2);
+    --ksl-surface-hover: #EBE0D0;
+    --ksl-border: var(--border);
+    --ksl-border-strong: var(--border-strong);
 
-    --ksl-accent: #1d4ed8;
-    --ksl-accent-hover: #1e40af;
-    --ksl-accent-text: #1d4ed8;
-    --ksl-accent-soft: #eef4ff;
-    --ksl-gradient-button: linear-gradient(135deg, #1d4ed8, #2563eb);
-    --ksl-gradient-accent: linear-gradient(135deg, #2563eb, #0f766e);
-    --ksl-cover-bg: linear-gradient(135deg, #dbeafe 0%, #eff6ff 55%, #c7d2fe 100%);
+    --ksl-text-primary: var(--text);
+    --ksl-text-secondary: var(--text-secondary);
+    --ksl-text-muted: var(--muted);
 
-    --ksl-success: #0f766e;
-    --ksl-success-soft: #f0fdfa;
-    --ksl-warn-text: #b45309;
-    --ksl-warn-soft: #fffbeb;
-    --ksl-danger: #dc2626;
-    --ksl-danger-hover: #b91c1c;
-    --ksl-danger-text: #b91c1c;
-    --ksl-danger-soft: #fef2f2;
-    --ksl-danger-border: #fecaca;
+    --ksl-accent: var(--primary);
+    --ksl-accent-hover: #C67D38;
+    --ksl-accent-text: var(--link);
+    --ksl-accent-soft: rgba(217, 142, 74, 0.12);
+    --ksl-on-accent: var(--on-primary);
+    --ksl-gradient-button: linear-gradient(135deg, #D98E4A, #C67D38);
+    --ksl-gradient-accent: linear-gradient(135deg, #D98E4A, var(--accent-green));
+    --ksl-cover-bg: linear-gradient(135deg, #F1E6D6 0%, #FAF3E8 100%);
 
-    --ksl-info-text: #1d4ed8;
-    --ksl-info-soft: #eff6ff;
+    --ksl-success: var(--accent-green);
+    --ksl-success-soft: rgba(63, 125, 92, 0.12);
+    --ksl-warn-text: #B36829;
+    --ksl-warn-soft: rgba(217, 142, 74, 0.12);
+    --ksl-danger: var(--accent-red);
+    --ksl-danger-hover: #9B2E25;
+    --ksl-danger-text: var(--accent-red-text);
+    --ksl-danger-soft: rgba(184, 58, 48, 0.12);
+    --ksl-danger-border: rgba(184, 58, 48, 0.25);
+    --ksl-on-danger: #ffffff;
 
-    --ksl-overlay: rgba(15, 23, 42, 0.42);
-    --ksl-media-scrim: rgba(15, 23, 42, 0.62);
-    --ksl-media-scrim-soft: rgba(15, 23, 42, 0.18);
-    --ksl-lightbox: rgba(10, 12, 20, 0.94);
+    --ksl-info-text: var(--accent-green);
+    --ksl-info-soft: rgba(63, 125, 92, 0.12);
 
-    --ksl-avatar-1: rgba(29, 78, 216, 0.1);
-    --ksl-avatar-2: rgba(15, 118, 110, 0.12);
-    --ksl-avatar-3: rgba(29, 78, 216, 0.1);
-    --ksl-avatar-4: rgba(15, 118, 110, 0.12);
-    --ksl-avatar-5: rgba(29, 78, 216, 0.1);
+    --ksl-whatsapp: #3F7D5C;
+    --ksl-whatsapp-hover: #33674B;
+    --ksl-on-whatsapp: #ffffff;
 
-    --ksl-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-    --ksl-shadow-md: 0 6px 18px -6px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
-    --ksl-shadow-sheet: 0 -8px 32px rgba(15, 23, 42, 0.14);
+    --ksl-overlay: rgba(43, 29, 20, 0.45);
+    --ksl-media-scrim: rgba(43, 29, 20, 0.65);
+    --ksl-media-scrim-soft: rgba(43, 29, 20, 0.22);
+    --ksl-lightbox: rgba(27, 20, 16, 0.96);
 
-    --ksl-glass-surface: rgba(255, 255, 255, 0.88);
-    --ksl-plate-bg: rgba(255, 255, 255, 0.56);
-    --ksl-plate-subtle-bg: rgba(239, 242, 248, 0.6);
+    --ksl-avatar-1: rgba(217, 142, 74, 0.14);
+    --ksl-avatar-2: rgba(63, 125, 92, 0.14);
+    --ksl-avatar-3: rgba(217, 142, 74, 0.14);
+    --ksl-avatar-4: rgba(63, 125, 92, 0.14);
+    --ksl-avatar-5: rgba(217, 142, 74, 0.14);
+
+    --ksl-shadow-sm: 0 1px 3px rgba(43, 29, 20, 0.08);
+    --ksl-shadow-md: 0 8px 24px -6px rgba(43, 29, 20, 0.12), 0 2px 6px rgba(43, 29, 20, 0.04);
+    --ksl-shadow-sheet: 0 -8px 32px rgba(43, 29, 20, 0.16);
+
+    --ksl-glass-surface: rgba(255, 255, 255, 0.90);
+    --ksl-plate-bg: rgba(255, 255, 255, 0.75);
+    --ksl-plate-subtle-bg: rgba(241, 230, 214, 0.70);
   }
 }
 
@@ -253,18 +302,10 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Subtle top studio glow instead of loud grid lines */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image: radial-gradient(circle 520px at 85% 0%, var(--ksl-accent-soft), transparent 72%);
-  }
-
-  :lang(kn) {
-    font-family: "Noto Sans Kannada", var(--ksl-font-sans);
+  :lang(kn),
+  [lang="kn"],
+  .font-kannada {
+    font-family: var(--ksl-font-kannada);
   }
 
   h1,
@@ -336,19 +377,19 @@
 }
 
 .ksl-gradient-text {
-  background-image: linear-gradient(135deg, #60a5fa, #34d399);
+  background-image: linear-gradient(135deg, #D98E4A, #7DBB97);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
 }
 
 :root[data-theme="light"] .ksl-gradient-text {
-  background-image: linear-gradient(135deg, #1d4ed8, #0f766e);
+  background-image: linear-gradient(135deg, #9A5A1F, #3F7D5C);
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) .ksl-gradient-text {
-    background-image: linear-gradient(135deg, #1d4ed8, #0f766e);
+    background-image: linear-gradient(135deg, #9A5A1F, #3F7D5C);
   }
 }
 
@@ -477,6 +518,139 @@
   animation: ksl-pop-in 220ms var(--ksl-ease-standard) both;
 }
 
+/* Auth error gentle shake */
+@keyframes ksl-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+.ksl-shake {
+  animation: ksl-shake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Auth background slow drifting glow */
+@keyframes ksl-auth-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.08;
+  }
+  50% {
+    transform: translate3d(14px, -18px, 0) scale(1.08);
+    opacity: 0.13;
+  }
+}
+
+.ksl-auth-drift {
+  animation: ksl-auth-drift 12s ease-in-out infinite;
+}
+
+/* Auth sequential entrance */
+@keyframes ksl-auth-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ksl-auth-fade-up-1 {
+  animation: ksl-auth-fade-up 350ms cubic-bezier(0.4, 0, 0.2, 1) 0ms both;
+}
+.ksl-auth-fade-up-2 {
+  animation: ksl-auth-fade-up 350ms cubic-bezier(0.4, 0, 0.2, 1) 80ms both;
+}
+.ksl-auth-fade-up-3 {
+  animation: ksl-auth-fade-up 350ms cubic-bezier(0.4, 0, 0.2, 1) 160ms both;
+}
+
+/* Friend-of celebration animations */
+@keyframes ksl-badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.78);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ksl-badge-pop {
+  animation: ksl-badge-pop 400ms cubic-bezier(0.2, 0.9, 0.4, 1.15) both;
+}
+
+@keyframes ksl-circle-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  45% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ksl-circle-ring-1 {
+  animation: ksl-circle-pulse 900ms cubic-bezier(0.2, 0.9, 0.4, 1) 80ms both;
+}
+.ksl-circle-ring-2 {
+  animation: ksl-circle-pulse 1000ms cubic-bezier(0.2, 0.9, 0.4, 1) 160ms both;
+}
+.ksl-circle-ring-3 {
+  animation: ksl-circle-pulse 1100ms cubic-bezier(0.2, 0.9, 0.4, 1) 240ms both;
+}
+
+@keyframes ksl-confetti-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.4), calc(var(--dy) * 0.4)) scale(1.1);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.25), calc(var(--dy) * 1.25 + 10px)) scale(0.6);
+  }
+}
+
+.ksl-confetti-particle {
+  animation: ksl-confetti-burst 1.2s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
+}
+
+.ksl-friend-fade-1 {
+  animation: ksl-auth-fade-up 350ms cubic-bezier(0.4, 0, 0.2, 1) 80ms both;
+}
+.ksl-friend-fade-2 {
+  animation: ksl-auth-fade-up 350ms cubic-bezier(0.4, 0, 0.2, 1) 160ms both;
+}
+.ksl-friend-fade-3 {
+  animation: ksl-auth-fade-up 350ms cubic-bezier(0.4, 0, 0.2, 1) 240ms both;
+}
+.ksl-friend-fade-4 {
+  animation: ksl-auth-fade-up 350ms cubic-bezier(0.4, 0, 0.2, 1) 320ms both;
+}
+.ksl-friend-fade-5 {
+  animation: ksl-auth-fade-up 350ms cubic-bezier(0.4, 0, 0.2, 1) 400ms both;
+}
+
 @keyframes ksl-card-fade {
   0% {
     opacity: 0;
@@ -490,6 +664,22 @@
 
 .ksl-card-fade {
   animation: ksl-card-fade 450ms var(--ksl-ease-standard) both;
+}
+
+/* Home shortcut tiles entrance animation */
+@keyframes ksl-tile-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ksl-tile-entrance {
+  animation: ksl-tile-in 240ms cubic-bezier(0.2, 0.8, 0.4, 1) both;
 }
 
 /* Lightweight GPU-only 3D spherical photo orb (phone-first sizing) */
@@ -538,31 +728,15 @@
   animation: ksl-cta-gleam 4s var(--ksl-ease-standard) infinite;
 }
 
-/* Smooth fade + enlarge + shrink + fade-out cycle for randomly positioned member names */
-@keyframes ksl-lava-cycle {
-  0% {
-    opacity: 0;
-    transform: translate3d(-50%, -50%, 0) scale(0.58);
-  }
-  28% {
-    opacity: 1;
-    transform: translate3d(-50%, -50%, 0) scale(1.1);
-  }
-  62% {
-    opacity: 1;
-    transform: translate3d(-50%, -50%, 0) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-50%, -50%, 0) scale(0.68);
-  }
-}
-
-.ksl-lava-bubble {
-  animation-name: ksl-lava-cycle;
-  animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
-  animation-fill-mode: both;
+/* Kutumba Circle members card name item (GPU opacity & transform only) */
+.ksl-circle-name {
+  position: absolute;
+  opacity: 0;
+  transform: translate3d(-50%, -50%, 0);
   will-change: opacity, transform;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
 }
 
 /* Lock icon vibration when a visitor clicks a members-only feature */
@@ -590,6 +764,30 @@
 
 .ksl-lock-vibrate {
   animation: ksl-lock-vibrate 440ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Filter coffee floating Kannada chips: slow 8-12s float, 6px travel */
+@keyframes ksl-chip-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.ksl-chip-float-1 {
+  animation: ksl-chip-float 9s ease-in-out infinite;
+}
+.ksl-chip-float-2 {
+  animation: ksl-chip-float 10.5s ease-in-out infinite;
+}
+.ksl-chip-float-3 {
+  animation: ksl-chip-float 11.5s ease-in-out infinite;
+}
+.ksl-chip-float-4 {
+  animation: ksl-chip-float 8.5s ease-in-out infinite;
 }
 
 /* Desktop ambient floating doodles (GPU transform only) */
@@ -639,6 +837,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ksl-chip-float-1,
+  .ksl-chip-float-2,
+  .ksl-chip-float-3,
+  .ksl-chip-float-4,
   .ksl-float-a,
   .ksl-float-b,
   .ksl-steam,
@@ -649,8 +851,27 @@
   .ksl-doodle-a,
   .ksl-doodle-b,
   .ksl-doodle-c,
-  .ksl-pop-in {
+  .ksl-pop-in,
+  .ksl-shake,
+  .ksl-auth-drift,
+  .ksl-auth-fade-up-1,
+  .ksl-auth-fade-up-2,
+  .ksl-auth-fade-up-3,
+  .ksl-badge-pop,
+  .ksl-circle-ring-1,
+  .ksl-circle-ring-2,
+  .ksl-circle-ring-3,
+  .ksl-confetti-particle,
+  .ksl-friend-fade-1,
+  .ksl-friend-fade-2,
+  .ksl-friend-fade-3,
+  .ksl-friend-fade-4,
+  .ksl-friend-fade-5,
+  .ksl-tile-entrance {
     animation: none !important;
+  }
+  .ksl-confetti-particle {
+    display: none !important;
   }
   .ksl-orb-ring {
     animation: none !important;
@@ -864,6 +1085,39 @@
 
   .mobile-main-pad {
     padding-bottom: 1.5rem;
+  }
+}
+
+/* Compact layout for authentication screens on short viewports (e.g. mobile keyboard open) */
+@media (max-height: 520px) {
+  .auth-short-hide {
+    display: none !important;
+  }
+
+  .auth-short-header {
+    min-height: 36px !important;
+    padding-top: 0.25rem !important;
+  }
+
+  .auth-short-main {
+    padding-top: 0.25rem !important;
+    padding-bottom: 0.5rem !important;
+    justify-content: flex-start !important;
+  }
+
+  .auth-short-card {
+    padding: 0.875rem 1rem !important;
+    gap: 0.625rem !important;
+  }
+
+  .auth-short-title {
+    font-size: 1.125rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .auth-short-form {
+    margin-top: 0.5rem !important;
+    gap: 0.5rem !important;
   }
 }
 

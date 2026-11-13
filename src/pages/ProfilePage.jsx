@@ -4,6 +4,7 @@ import {
   Camera,
   CheckCircle2,
   ChevronRight,
+  Cake,
   History,
   Loader2,
   LogOut,
@@ -35,9 +36,11 @@ import {
 } from '../lib/contactHelpers';
 import { compressAvatarImage } from '../lib/imageCompression';
 import { supabase } from '../lib/supabase';
+import BirthdayPicker from '../components/BirthdayPicker';
+import { formatBirthdayDisplay, validateBirthdayDate } from '../lib/homeHelpers';
 
 export default function ProfilePage() {
-  const { user, profile, role, circles, refreshProfile, signOut } = useAuth();
+  const { user, profile, role, circles, refreshProfile, signOut, birthday, setMyBirthday } = useAuth();
   const isMemberOrAdmin = hasRequiredRole(role, 'member');
   const friendOfLine = formatFriendOfLine(circles);
 
@@ -54,6 +57,23 @@ export default function ProfilePage() {
   const [showPhone, setShowPhone] = useState(false);
   const [showUpi, setShowUpi] = useState(false);
   const [contactsLoading, setContactsLoading] = useState(false);
+
+  // Member/admin birthday fields
+  const [bDay, setBDay] = useState(birthday?.day || '');
+  const [bMonth, setBMonth] = useState(birthday?.month || '');
+  const [bYear, setBYear] = useState(birthday?.year || '');
+  const [editingBirthday, setEditingBirthday] = useState(false);
+  const [birthdaySaving, setBirthdaySaving] = useState(false);
+  const [birthdayError, setBirthdayError] = useState('');
+  const [birthdaySuccess, setBirthdaySuccess] = useState('');
+
+  useEffect(() => {
+    if (birthday) {
+      setBDay(birthday.day || '');
+      setBMonth(birthday.month || '');
+      setBYear(birthday.year || '');
+    }
+  }, [birthday]);
 
   const [compressing, setCompressing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -145,6 +165,35 @@ export default function ProfilePage() {
     setRemoveAvatar(true);
     setSuccess('');
     setError('');
+  }
+
+  async function handleSaveBirthday(e) {
+    if (e) e.preventDefault();
+    setBirthdayError('');
+    setBirthdaySuccess('');
+
+    const validation = validateBirthdayDate(bDay, bMonth, bYear);
+    if (!validation.valid) {
+      setBirthdayError(validation.error);
+      return;
+    }
+
+    setBirthdaySaving(true);
+    try {
+      const res = await setMyBirthday({
+        day: Number(bDay),
+        month: Number(bMonth),
+        year: bYear ? Number(bYear) : null,
+      });
+      if (res?.error) {
+        setBirthdayError(res.error);
+      } else {
+        setBirthdaySuccess('Birthday updated!');
+        setEditingBirthday(false);
+      }
+    } finally {
+      setBirthdaySaving(false);
+    }
   }
 
   async function handleSave(e) {
@@ -574,6 +623,79 @@ export default function ProfilePage() {
                       />
                     </button>
                   </div>
+                </div>
+
+                <hr className="border-[var(--ksl-border)]" />
+
+                {/* Birthday Row */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-3 min-w-0">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex items-center gap-1.5 font-semibold text-sm text-[var(--ksl-text-primary)]">
+                        <Cake className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
+                        <span>Birthday</span>
+                      </div>
+                      <p className="text-xs text-[var(--ksl-text-secondary)]">
+                        {birthday?.day && birthday?.month
+                          ? formatBirthdayDisplay(birthday.day, birthday.month, birthday.year)
+                          : 'Not set yet'}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingBirthday((v) => !v);
+                        setBirthdayError('');
+                        setBirthdaySuccess('');
+                      }}
+                      className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                    >
+                      {editingBirthday ? 'Cancel' : 'Change'}
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-[var(--muted)]">
+                    Only your day and month are shown to other members. Your year stays private.
+                  </p>
+
+                  {editingBirthday ? (
+                    <div className="p-4 rounded-2xl bg-[var(--surface-2)]/60 border border-[var(--border)] space-y-3">
+                      <BirthdayPicker
+                        day={bDay}
+                        month={bMonth}
+                        year={bYear}
+                        onDayChange={setBDay}
+                        onMonthChange={setBMonth}
+                        onYearChange={setBYear}
+                        disabled={birthdaySaving}
+                      />
+
+                      {birthdayError ? (
+                        <p className="text-xs font-semibold text-[var(--ksl-danger-text)]">
+                          {birthdayError}
+                        </p>
+                      ) : null}
+
+                      <div className="flex justify-end pt-1">
+                        <button
+                          type="button"
+                          disabled={birthdaySaving || !bDay || !bMonth}
+                          onClick={handleSaveBirthday}
+                          className={getButtonClasses({ variant: 'primary', size: 'sm' })}
+                        >
+                          {birthdaySaving ? 'Saving...' : 'Save birthday'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {birthdaySuccess ? (
+                    <p className="text-xs font-semibold text-[var(--ksl-accent-text)] flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{birthdaySuccess}</span>
+                    </p>
+                  ) : null}
                 </div>
               </>
             )}

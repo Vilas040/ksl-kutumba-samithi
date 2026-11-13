@@ -14,6 +14,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Mail,
   MoreHorizontal,
   RefreshCw,
   Save,
@@ -28,6 +29,8 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import Avatar from '../components/Avatar';
 import ConfirmDialog from '../components/ConfirmDialog';
+import AdminNotePopup from '../components/AdminNotePopup';
+import { emitAdminNotesUpdated } from '../hooks/useAdminNotes';
 import {
   Badge,
   CONTROL_INPUT_CLASSES,
@@ -438,6 +441,7 @@ const ADMIN_TABS = [
   { key: 'emails', label: 'Emails', icon: Users },
   { key: 'visitors', label: 'Visitors', icon: Eye },
   { key: 'circles', label: 'Circles', icon: CircleDot },
+  { key: 'notes', label: 'Notes', icon: Mail },
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -565,7 +569,7 @@ function AdminPanelInner({ lockSession }) {
             aria-haspopup="menu"
             onClick={() => setMoreOpen((v) => !v)}
             className={`min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
-              activeTab === 'settings' || activeTab === 'circles' || moreOpen
+              activeTab === 'settings' || activeTab === 'circles' || activeTab === 'notes' || moreOpen
                 ? 'bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
                 : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)]'
             }`}
@@ -592,6 +596,20 @@ function AdminPanelInner({ lockSession }) {
             >
               <CircleDot className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Circles</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => selectTab('notes')}
+              className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-3 cursor-pointer ${
+                activeTab === 'notes'
+                  ? 'bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]'
+                  : 'text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)]'
+              }`}
+            >
+              <Mail className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span>Notes</span>
             </button>
 
             <button
@@ -643,6 +661,9 @@ function AdminPanelInner({ lockSession }) {
       )}
       {activeTab === 'circles' && (
         <CirclesTab onError={setActionError} onSuccess={setActionSuccess} />
+      )}
+      {activeTab === 'notes' && (
+        <NotesTab onError={setActionError} onSuccess={setActionSuccess} />
       )}
       {activeTab === 'settings' && (
         <SettingsTab onError={setActionError} onSuccess={setActionSuccess} />
@@ -2212,6 +2233,383 @@ function CirclesTab({ onError, onSuccess }) {
         onCancel={() => {
           if (!busyMemberId) setRemoveConfirm(null);
         }}
+      />
+    </div>
+  );
+}
+
+// ============================================================================
+// NOTES TAB (Milestone 14 Admin Notes writing & history)
+// ============================================================================
+function NotesTab({ onError, onSuccess }) {
+  const [notes, setNotes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [fetchError, setFetchError] = useState('');
+
+  // Form fields
+  const [title, setTitle] = useState('');
+  const [message, setMessage] = useState('');
+  const [audience, setAudience] = useState('members');
+  const [expiry, setExpiry] = useState('never');
+
+  // Preview popup
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  // Retire confirm dialog
+  const [retireTarget, setRetireTarget] = useState(null);
+  const [retireBusy, setRetireBusy] = useState(false);
+
+  const fetchNotes = useCallback(async () => {
+    if (!supabase) return;
+    setLoading(true);
+    setFetchError('');
+    try {
+      const { data, error } = await supabase.rpc('admin_list_notes');
+      if (error) throw error;
+      setNotes(data || []);
+    } catch (err) {
+      setFetchError(err.message || 'Could not load admin notes.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNotes();
+  }, [fetchNotes]);
+
+  async function handleSendNote(e) {
+    e.preventDefault();
+    if (!message.trim() || sending) return;
+    onError('');
+    onSuccess('');
+    setSending(true);
+
+    try {
+      const expiryHours = expiry === 'never' ? null : Number(expiry);
+      const { error } = await supabase.rpc('create_admin_note', {
+        title: title.trim() || null,
+        body: message.trim(),
+        audience,
+        expires_in_hours: expiryHours,
+      });
+
+      if (error) {
+        if (error.message?.includes('Maximum limit')) {
+          onError('Maximum limit of 10 active admin notes reached. Please retire an existing note first.');
+        } else {
+          onError(error.message || 'Could not send admin note.');
+        }
+        return;
+      }
+
+      onSuccess('Admin note sent successfully.');
+      setTitle('');
+      setMessage('');
+      setAudience('members');
+      setExpiry('never');
+      await fetchNotes();
+      emitAdminNotesUpdated();
+    } catch (err) {
+      onError(err.message || 'Could not send admin note.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleConfirmRetire() {
+    if (!retireTarget) return;
+    setRetireBusy(true);
+    onError('');
+    onSuccess('');
+    try {
+      const { error } = await supabase.rpc('retire_admin_note', {
+        note_id: retireTarget.id,
+      });
+      if (error) throw error;
+      onSuccess('Admin note retired.');
+      setRetireTarget(null);
+      await fetchNotes();
+      emitAdminNotesUpdated();
+    } catch (err) {
+      onError(err.message || 'Could not retire note.');
+    } finally {
+      setRetireBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Create Note Card */}
+      <Card as="section" className="space-y-4">
+        <div className="space-y-1 min-w-0">
+          <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] flex items-center gap-2">
+            <Mail className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
+            <span>Send admin note</span>
+          </h2>
+          <p className="text-sm text-[var(--ksl-text-secondary)] break-words">
+            Send an announcement to members or visitors. Shows as a central popup and stays in the header notes tray.
+          </p>
+        </div>
+
+        <form onSubmit={handleSendNote} className="space-y-4">
+          {/* Title */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="admin-note-title"
+                className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
+              >
+                Title <span className="text-xs font-normal text-[var(--ksl-text-secondary)]">(optional)</span>
+              </label>
+              <span className="text-xs text-[var(--ksl-text-secondary)]">{title.length}/60</span>
+            </div>
+            <input
+              id="admin-note-title"
+              type="text"
+              maxLength={60}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Gathering this Sunday at 5 PM"
+              className={CONTROL_INPUT_CLASSES}
+            />
+          </div>
+
+          {/* Message */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="admin-note-message"
+                className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
+              >
+                Message
+              </label>
+              <span className="text-xs text-[var(--ksl-text-secondary)]">{message.length}/600</span>
+            </div>
+            <textarea
+              id="admin-note-message"
+              rows={4}
+              maxLength={600}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Type your announcement or note..."
+              className={`${CONTROL_INPUT_CLASSES} min-h-[100px] py-3`}
+            />
+          </div>
+
+          {/* Audience & Expiry selectors */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="admin-note-audience"
+                className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
+              >
+                Audience
+              </label>
+              <select
+                id="admin-note-audience"
+                value={audience}
+                onChange={(e) => setAudience(e.target.value)}
+                className={CONTROL_INPUT_CLASSES}
+              >
+                <option value="members">Members only</option>
+                <option value="everyone">Everyone who logs in</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="admin-note-expiry"
+                className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
+              >
+                Expiry
+              </label>
+              <select
+                id="admin-note-expiry"
+                value={expiry}
+                onChange={(e) => setExpiry(e.target.value)}
+                className={CONTROL_INPUT_CLASSES}
+              >
+                <option value="never">Never (stays until retired)</option>
+                <option value="24">24 hours</option>
+                <option value="168">7 days</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Buttons: Preview & Send */}
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              disabled={!message.trim()}
+              className={getButtonClasses({
+                variant: 'secondary',
+                size: 'md',
+                className: 'min-w-[100px]',
+              })}
+            >
+              Preview
+            </button>
+
+            <button
+              type="submit"
+              disabled={sending || !message.trim()}
+              className={getButtonClasses({
+                variant: 'primary',
+                size: 'md',
+                className: 'min-w-[120px]',
+              })}
+            >
+              {sending ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                  <span>Sending...</span>
+                </>
+              ) : (
+                'Send note'
+              )}
+            </button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Preview Modal */}
+      {previewOpen ? (
+        <AdminNotePopup
+          previewNote={{
+            id: 'preview',
+            title: title.trim() || null,
+            body: message,
+            created_at: new Date().toISOString(),
+          }}
+          onPreviewClose={() => setPreviewOpen(false)}
+        />
+      ) : null}
+
+      {/* Notes List Section */}
+      <Card as="section" className="space-y-4">
+        <div className="flex items-center justify-between gap-3 min-w-0">
+          <div>
+            <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)]">
+              Notes history
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--ksl-text-secondary)]">
+              Latest 50 admin notes with seen and read statistics.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={fetchNotes}
+            disabled={loading}
+            aria-label="Refresh notes"
+            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] cursor-pointer"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+
+        {fetchError ? (
+          <div
+            role="alert"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 text-sm font-semibold text-[var(--ksl-danger-text)] break-words"
+          >
+            {fetchError}
+          </div>
+        ) : loading && notes.length === 0 ? (
+          <CardListSkeleton count={3} />
+        ) : notes.length === 0 ? (
+          <EmptyState
+            title="No admin notes yet"
+            description="Notes you send will appear here with delivery statistics and retirement controls."
+          />
+        ) : (
+          <div className="space-y-3">
+            {notes.map((note) => {
+              const displayTitle =
+                note.title ||
+                (note.body.length > 50 ? `${note.body.slice(0, 50)}...` : note.body);
+
+              return (
+                <article
+                  key={note.id}
+                  className="rounded-2xl p-4 sm:p-5 bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-3 min-w-0">
+                    <div className="space-y-1.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] break-words font-display">
+                          {displayTitle}
+                        </h3>
+                        <Badge
+                          variant={
+                            note.status === 'active'
+                              ? 'info'
+                              : note.status === 'expired'
+                              ? 'warn'
+                              : 'neutral'
+                          }
+                        >
+                          {note.status === 'active'
+                            ? 'Active'
+                            : note.status === 'expired'
+                            ? 'Expired'
+                            : 'Retired'}
+                        </Badge>
+                        <Badge variant={note.audience === 'everyone' ? 'teal' : 'saffron'}>
+                          {note.audience === 'everyone' ? 'Everyone' : 'Members only'}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-[var(--ksl-text-secondary)]">
+                        Sent: {formatDateIST(note.created_at)}
+                        {note.expires_at ? ` · Expires: ${formatDateIST(note.expires_at)}` : ''}
+                        {note.retired_at ? ` · Retired: ${formatDateIST(note.retired_at)}` : ''}
+                      </p>
+                    </div>
+
+                    {note.status === 'active' ? (
+                      <button
+                        type="button"
+                        onClick={() => setRetireTarget(note)}
+                        className={getButtonClasses({
+                          variant: 'danger',
+                          size: 'sm',
+                          className: 'shrink-0',
+                        })}
+                      >
+                        Retire
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div className="text-xs sm:text-sm text-[var(--ksl-text-primary)] whitespace-pre-wrap break-words leading-relaxed border-t border-[var(--ksl-border)]/60 pt-2.5">
+                    {note.body}
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-[var(--ksl-text-secondary)] pt-1">
+                    <span>
+                      Seen by {note.seen_count ?? 0}, read by {note.read_count ?? 0}
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
+      {/* Retire ConfirmDialog */}
+      <ConfirmDialog
+        open={Boolean(retireTarget)}
+        title="Retire this note?"
+        message="This will immediately retire the note. Members will no longer see it pop up or find it in their notes list."
+        confirmLabel="Retire note"
+        cancelLabel="Cancel"
+        destructive={true}
+        busy={retireBusy}
+        onConfirm={handleConfirmRetire}
+        onCancel={() => setRetireTarget(null)}
       />
     </div>
   );

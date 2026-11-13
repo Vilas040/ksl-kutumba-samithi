@@ -21,6 +21,8 @@ export function AuthProvider({ children }) {
   const [circles, setCircles] = useState([]);
   const [circlesLoaded, setCirclesLoaded] = useState(false);
   const [circlesError, setCirclesError] = useState(null);
+  const [birthday, setBirthday] = useState(null);
+  const [birthdayLoaded, setBirthdayLoaded] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -107,6 +109,73 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const loadUserBirthday = useCallback(async (loadedProfile) => {
+    if (
+      !supabase ||
+      !loadedProfile?.id ||
+      loadedProfile.is_blocked ||
+      !['member', 'admin'].includes(loadedProfile.role)
+    ) {
+      setBirthday(null);
+      setBirthdayLoaded(false);
+      return null;
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('get_my_birthday');
+      if (error) {
+        setBirthday(null);
+        setBirthdayLoaded(true);
+        return null;
+      }
+      if (Array.isArray(data) && data.length > 0) {
+        setBirthday(data[0]);
+      } else {
+        setBirthday(null);
+      }
+      setBirthdayLoaded(true);
+      return data?.[0] ?? null;
+    } catch {
+      setBirthday(null);
+      setBirthdayLoaded(true);
+      return null;
+    }
+  }, []);
+
+  const setMyBirthday = useCallback(async ({ day, month, year = null }) => {
+    if (!supabase) return { error: 'Database not connected.' };
+    try {
+      const { error } = await supabase.rpc('set_my_birthday', {
+        day: Number(day),
+        month: Number(month),
+        year: year ? Number(year) : null,
+      });
+      if (error) {
+        return { error: error.message || 'Could not save birthday.' };
+      }
+      const updated = {
+        day: Number(day),
+        month: Number(month),
+        year: year ? Number(year) : null,
+      };
+      setBirthday(updated);
+      setBirthdayLoaded(true);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('ksl:birthday-updated'));
+      }
+      return { error: null };
+    } catch (err) {
+      return { error: err.message || 'Could not save birthday.' };
+    }
+  }, []);
+
+  const refreshBirthday = useCallback(async () => {
+    if (profile) {
+      return await loadUserBirthday(profile);
+    }
+    return null;
+  }, [profile, loadUserBirthday]);
+
   const fetchProfile = useCallback(
     async (userId) => {
       if (!supabase || !userId) {
@@ -116,6 +185,8 @@ export function AuthProvider({ children }) {
         setCircles([]);
         setCirclesError(null);
         setCirclesLoaded(false);
+        setBirthday(null);
+        setBirthdayLoaded(false);
         setProfileLoading(false);
         return null;
       }
@@ -209,7 +280,7 @@ export function AuthProvider({ children }) {
         setProfileError(null);
         loadedUserIdRef.current = userId;
         setProfile(data);
-        await loadUserCircles(data);
+        await Promise.all([loadUserCircles(data), loadUserBirthday(data)]);
         if (data) {
           maybeTouchLastSeen(data);
         }
@@ -220,13 +291,17 @@ export function AuthProvider({ children }) {
         setCircles([]);
         setCirclesError(null);
         setCirclesLoaded(false);
+        setBirthday(null);
+        setBirthdayLoaded(false);
+        setBirthday(null);
+        setBirthdayLoaded(false);
         setProfileError(getSafeErrorCode(err, 'ACCOUNT_LOAD'));
         return null;
       } finally {
         setProfileLoading(false);
       }
     },
-    [maybeTouchLastSeen, loadUserCircles]
+    [maybeTouchLastSeen, loadUserCircles, loadUserBirthday]
   );
 
   useEffect(() => {
@@ -285,6 +360,8 @@ export function AuthProvider({ children }) {
         setCircles([]);
         setCirclesError(null);
         setCirclesLoaded(false);
+        setBirthday(null);
+        setBirthdayLoaded(false);
         setProfileLoading(false);
         setAuthLoading(false);
       }
@@ -351,6 +428,8 @@ export function AuthProvider({ children }) {
     setCircles([]);
     setCirclesError(null);
     setCirclesLoaded(false);
+    setBirthday(null);
+    setBirthdayLoaded(false);
   }, []);
 
   const clearBlockedState = useCallback(() => {
@@ -371,6 +450,10 @@ export function AuthProvider({ children }) {
       circles,
       circlesLoaded,
       circlesError,
+      birthday,
+      birthdayLoaded,
+      setMyBirthday,
+      refreshBirthday,
       isBlocked,
       loading,
       profileError,
@@ -389,6 +472,10 @@ export function AuthProvider({ children }) {
       circles,
       circlesLoaded,
       circlesError,
+      birthday,
+      birthdayLoaded,
+      setMyBirthday,
+      refreshBirthday,
       isBlocked,
       loading,
       profileError,

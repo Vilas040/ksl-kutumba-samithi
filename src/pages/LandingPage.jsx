@@ -2,104 +2,94 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
-  CalendarPlus,
-  Camera,
   Eye,
-  IndianRupee,
   KeyRound,
   Lock,
   LogOut,
-  MessageCircle,
-  Users,
 } from 'lucide-react';
 import { Badge, getButtonClasses } from '../components/ui';
+import BrandMark from '../components/BrandMark';
+import ShortcutTiles from '../components/ShortcutTiles';
+import NotificationCarousel from '../components/NotificationCarousel';
+import HomeBalanceCard from '../components/HomeBalanceCard';
+import OnThisDayCard from '../components/OnThisDayCard';
+import NextBirthdayCard from '../components/NextBirthdayCard';
 import { LANDING_CONTENT } from '../content/landing';
 import { useAuth } from '../hooks/useAuth';
-import { useRestrictedNotice } from '../hooks/useRestrictedNotice';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 
-const SCATTER_POCKETS = [
-  { x: 22, y: 22 },
-  { x: 52, y: 18 },
-  { x: 80, y: 24 },
-  { x: 19, y: 52 },
-  { x: 50, y: 49 },
-  { x: 81, y: 54 },
-  { x: 24, y: 80 },
-  { x: 53, y: 82 },
-  { x: 79, y: 78 },
+const COLOR_CLASSES = [
+  'text-[var(--text)]',
+  'text-[var(--primary)]',
+  'text-[var(--text)]',
+  'text-[var(--muted)]',
 ];
 
-const LAVA_WORDMARK_STYLES = [
-  'font-display text-lg sm:text-2xl font-extrabold tracking-tight text-[var(--ksl-text-primary)]',
-  'font-sans text-base sm:text-xl font-semibold tracking-tight text-[var(--ksl-text-secondary)]',
-  'font-display text-sm sm:text-lg font-bold uppercase tracking-[0.16em] text-[var(--ksl-accent-text)]',
-  'font-display text-lg sm:text-2xl italic font-bold text-[var(--ksl-text-primary)]',
-  'font-sans text-base sm:text-xl font-extrabold tracking-tight text-[var(--ksl-text-primary)]',
-  'font-display text-base sm:text-xl font-semibold tracking-wide text-[var(--ksl-text-secondary)]',
-];
+class PauseableTimer {
+  constructor(callback, delay, isInitiallyPaused = false) {
+    this.callback = callback;
+    this.remaining = Math.max(0, delay);
+    this.timerId = null;
+    this.startTime = null;
+    this.isPaused = isInitiallyPaused;
+    if (!isInitiallyPaused) {
+      this.resume();
+    }
+  }
 
-function PhotoSphereHero() {
-  const tiles = LANDING_CONTENT.samplePhotos || [];
+  pause() {
+    if (this.isPaused || this.timerId === null) return;
+    this.isPaused = true;
+    window.clearTimeout(this.timerId);
+    this.timerId = null;
+    if (this.startTime !== null) {
+      this.remaining -= (Date.now() - this.startTime);
+      if (this.remaining < 0) this.remaining = 0;
+    }
+  }
+
+  resume() {
+    if (!this.isPaused && this.timerId !== null) return;
+    this.isPaused = false;
+    this.startTime = Date.now();
+    this.timerId = window.setTimeout(() => {
+      this.timerId = null;
+      this.callback();
+    }, Math.max(0, this.remaining));
+  }
+
+  clear() {
+    if (this.timerId !== null) {
+      window.clearTimeout(this.timerId);
+      this.timerId = null;
+    }
+    this.isPaused = true;
+  }
+}
+
+function HeroBrandCard() {
   const { centerPill } = LANDING_CONTENT;
 
   return (
     <section
-      aria-label="KSL Kutumba Samithi photo collage sphere"
-      className="relative w-full max-w-[440px] sm:max-w-[500px] mx-auto h-[304px] min-[390px]:h-[328px] sm:h-[388px] flex items-center justify-center"
+      aria-label="KSL Kutumba Samithi"
+      className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[370px] lg:max-w-md mx-auto pt-1 sm:pt-2"
     >
-      {/* Translucent blur square behind the ball covering the orb's full size */}
       <div
-        aria-hidden="true"
-        data-blur-plate="orb-square"
-        className="pointer-events-none absolute w-[288px] min-[390px]:w-[312px] sm:w-[372px] aspect-square rounded-[28px] sm:rounded-[36px] ksl-blur-plate border border-[var(--ksl-border-strong)]/70 shadow-[0_18px_46px_-18px_rgba(15,23,42,0.38)]"
-      />
-
-      {/* Subtle single radial backdrop glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute w-[276px] min-[390px]:w-[300px] sm:w-[356px] aspect-square rounded-full opacity-70"
-        style={{
-          background:
-            'radial-gradient(circle, var(--ksl-accent-soft) 0%, transparent 72%)',
-        }}
-      />
-
-      {/* Symmetrical 14-tile 3D Geodesic Sphere (single GPU composite animation) */}
-      <div
-        className="ksl-orb-stage absolute inset-0 flex items-center justify-center pointer-events-none"
-        aria-hidden="true"
+        data-blur-plate="hero-brand"
+        className="rounded-2xl bg-[var(--surface)]/85 border border-[var(--border)] shadow-ksl-sm px-4 py-2.5 sm:px-5 sm:py-3 flex items-center justify-center gap-3 text-center"
       >
-        <div className="ksl-orb-ring relative w-0 h-0">
-          {tiles.map((tile) => (
-            <div
-              key={tile.id}
-              className="ksl-orb-tile absolute left-0 top-0 w-[52px] h-[52px] min-[390px]:w-[58px] min-[390px]:h-[58px] sm:w-[70px] sm:h-[70px] aspect-square rounded-2xl overflow-hidden border border-white/25 shadow-ksl-sm"
-              style={{
-                transform: `translate3d(-50%, -50%, 0) rotateY(${tile.theta}deg) rotateX(${tile.phi}deg) translateZ(var(--ksl-orb-r))`,
-              }}
-            >
-              <img
-                src={tile.src}
-                alt={tile.alt}
-                loading="eager"
-                decoding="async"
-                className="w-full h-full object-cover block select-none"
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Slim single-line Kannada Pill across equator so the ball stays open */}
-      <div className="relative z-20 flex items-center justify-center px-2 w-full">
-        <div className="max-w-full rounded-full bg-[var(--ksl-surface)]/95 border border-[var(--ksl-border-strong)] shadow-[0_10px_24px_-8px_rgba(15,23,42,0.34)] px-3.5 py-1.5 sm:px-5 sm:py-2 text-center">
+        <BrandMark sizeClass="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
+        <div className="min-w-0 text-left">
           <h1
             lang="kn"
-            className="font-display text-[11.5px] min-[360px]:text-[12.5px] min-[390px]:text-[13.5px] sm:text-base font-semibold leading-tight tracking-normal text-[var(--ksl-text-primary)] whitespace-nowrap"
+            className="font-kannada text-xs min-[360px]:text-sm sm:text-base font-semibold leading-tight text-[var(--text)] tracking-normal truncate"
           >
             {centerPill.kannadaTitle}
           </h1>
+          <p className="text-[11px] sm:text-xs text-[var(--muted)] leading-tight tracking-wide font-medium">
+            Kumaraswamy Layout &middot; Bengaluru
+          </p>
         </div>
       </div>
     </section>
@@ -111,14 +101,14 @@ function MemberAccessButton({ label, disabled }) {
     <Link
       to="/login?mode=member"
       aria-disabled={disabled ? 'true' : undefined}
-      className="group relative inline-flex w-full max-w-[260px] rounded-full p-[1.5px] bg-gradient-to-r from-[#3b82f6] via-[#06b6d4] to-[#10b981] shadow-[0_12px_30px_-8px_rgba(37,99,235,0.52)] hover:shadow-[0_16px_38px_-6px_rgba(37,99,235,0.7)] transition-all duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-accent)]"
+      className="group relative inline-flex w-full max-w-[260px] rounded-full p-[1.5px] bg-gradient-to-r from-[var(--primary)] via-[#E5A367] to-[var(--primary)] shadow-[0_8px_20px_-6px_rgba(217,142,74,0.45)] hover:shadow-[0_12px_26px_-6px_rgba(217,142,74,0.6)] transition-all duration-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
     >
-      <span className="relative overflow-hidden w-full min-h-[48px] px-5 py-2.5 rounded-full bg-[var(--ksl-accent)] group-hover:bg-[var(--ksl-accent-hover)] text-[var(--ksl-on-accent)] inline-flex items-center justify-center gap-3 font-display font-bold text-sm sm:text-base transition-colors">
+      <span className="relative overflow-hidden w-full min-h-[44px] sm:min-h-[48px] px-5 py-2.5 rounded-full bg-[var(--primary)] group-hover:opacity-95 text-[var(--on-primary)] inline-flex items-center justify-center gap-3 font-display font-bold text-sm sm:text-base transition-opacity">
         <span
           aria-hidden="true"
-          className="ksl-cta-gleam pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+          className="ksl-cta-gleam pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent"
         />
-        <span className="w-7 h-7 rounded-full bg-white/15 inline-flex items-center justify-center shrink-0">
+        <span className="w-7 h-7 rounded-full bg-black/15 inline-flex items-center justify-center shrink-0">
           <KeyRound className="w-4 h-4" aria-hidden="true" />
         </span>
         <span className="whitespace-nowrap">{label}</span>
@@ -131,145 +121,440 @@ function MemberAccessButton({ label, disabled }) {
   );
 }
 
-function createInitialBubbles(pool) {
-  const count = Math.min(4, pool.length, SCATTER_POCKETS.length);
-  const initialPockets = [0, 5, 3, 8];
-  return Array.from({ length: count }, (_, idx) => {
-    const pocketIdx = initialPockets[idx % initialPockets.length];
-    const pocket = SCATTER_POCKETS[pocketIdx];
-    return {
-      slot: idx,
-      name: pool[idx],
-      pocketIdx,
-      x: pocket.x,
-      y: pocket.y,
-      styleIdx: idx,
-      durationMs: 4200 + idx * 450,
-      delayMs: idx * 650,
-      cycle: 0,
-    };
-  });
-}
-
-function MemberLavaWall() {
-  const pool = LANDING_CONTENT.amongMembers?.names || [];
-  const [bubbles, setBubbles] = useState(() => createInitialBubbles(pool));
+function MemberLavaWall({ names = LANDING_CONTENT.amongMembers?.names || [] }) {
+  const pool = names;
+  const containerRef = useRef(null);
+  const cardRef = useRef(null);
+  const runnerElsRef = useRef([]);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const respawningTimersRef = useRef(new Set());
+  const [isDesktop, setIsDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.('(min-width: 640px)').matches
+  );
 
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     if (mq?.matches) setReducedMotion(true);
-    const timers = respawningTimersRef.current;
-    return () => {
-      timers.forEach((id) => window.clearTimeout(id));
-      timers.clear();
-    };
+    const handler = (e) => setReducedMotion(e.matches);
+    mq?.addEventListener?.('change', handler);
+    return () => mq?.removeEventListener?.('change', handler);
   }, []);
 
-  function handleBubbleEnd(slotIdx) {
-    if (reducedMotion || pool.length === 0) return;
+  useEffect(() => {
+    const mq = window.matchMedia?.('(min-width: 640px)');
+    const handler = (e) => setIsDesktop(e.matches);
+    mq?.addEventListener?.('change', handler);
+    return () => mq?.removeEventListener?.('change', handler);
+  }, []);
 
-    const pauseTimer = window.setTimeout(() => {
-      respawningTimersRef.current.delete(pauseTimer);
-      setBubbles((prev) => {
-        const usedNames = new Set(prev.filter((b) => b.slot !== slotIdx).map((b) => b.name));
-        const usedPockets = new Set(
-          prev.filter((b) => b.slot !== slotIdx).map((b) => b.pocketIdx)
-        );
+  const maxActive = isDesktop ? Math.min(5, pool.length) : Math.min(3, pool.length);
 
-        const nameCandidates = pool.filter((n) => !usedNames.has(n));
-        const nextName =
-          nameCandidates.length > 0
-            ? nameCandidates[Math.floor(Math.random() * nameCandidates.length)]
-            : pool[Math.floor(Math.random() * pool.length)];
+  useEffect(() => {
+    if (reducedMotion || pool.length <= 1) return;
 
-        const pocketCandidates = SCATTER_POCKETS.map((_, i) => i).filter(
-          (i) => !usedPockets.has(i)
-        );
-        const nextPocketIdx =
-          pocketCandidates.length > 0
-            ? pocketCandidates[Math.floor(Math.random() * pocketCandidates.length)]
-            : Math.floor(Math.random() * SCATTER_POCKETS.length);
+    const cols = isDesktop ? 3 : 2;
+    const rows = 4;
+    const totalSlots = cols * rows; // 12 on desktop, 8 on phone
+    const allSlotIndices = Array.from({ length: totalSlots }, (_, i) => i);
+    const CYCLE_DURATION = 2200; // Slower, calm, continuous pace (enlarge + shrink)
+    const staggerInterval = Math.round(CYCLE_DURATION / Math.max(1, maxActive));
 
-        const base = SCATTER_POCKETS[nextPocketIdx];
-        const jitterX = Math.round((Math.random() - 0.5) * 8);
-        const jitterY = Math.round((Math.random() - 0.5) * 8);
+    let isTabVisible = typeof document !== 'undefined' ? !document.hidden : true;
+    let isIntersecting = true;
+    let isGloballyPaused = !isTabVisible || !isIntersecting;
+    let lastPoppedSlot = -1;
+    const recentNames = [];
 
-        return prev.map((b) =>
-          b.slot === slotIdx
-            ? {
-                slot: slotIdx,
-                name: nextName,
-                pocketIdx: nextPocketIdx,
-                x: Math.max(15, Math.min(85, base.x + jitterX)),
-                y: Math.max(18, Math.min(84, base.y + jitterY)),
-                styleIdx: Math.floor(Math.random() * LAVA_WORDMARK_STYLES.length),
-                durationMs: 3800 + Math.floor(Math.random() * 1400),
-                delayMs: 0,
-                cycle: b.cycle + 1,
-              }
-            : b
-        );
+    const runners = Array.from({ length: maxActive }, (_, i) => ({
+      id: i,
+      el: runnerElsRef.current[i],
+      currentSlot: -1,
+      lastSlot: -1,
+      currentName: null,
+      lastName: null,
+      colorIndex: i,
+      activeAnim: null,
+      activeTimer: null,
+      phase: 'idle',
+    }));
+
+    function pickContrastingSlot(availableSlots, refSlot) {
+      if (availableSlots.length <= 1 || refSlot < 0) {
+        return availableSlots[Math.floor(Math.random() * availableSlots.length)];
+      }
+
+      const lastR = Math.floor(refSlot / cols);
+      const lastC = refSlot % cols;
+
+      const scored = availableSlots.map((s) => {
+        const r = Math.floor(s / cols);
+        const c = s % cols;
+        const dy = (r - lastR) / rows;
+        const dx = (c - lastC) / cols;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        return { slot: s, dist };
       });
-    }, 120 + Math.floor(Math.random() * 320));
 
-    respawningTimersRef.current.add(pauseTimer);
+      // Sort descending by distance from the reference slot
+      scored.sort((a, b) => b.dist - a.dist);
+
+      // Prefer slots with high spatial contrast (e.g. opposite corners/quadrants)
+      const cutoff = Math.max(1, Math.min(scored.length, Math.ceil(scored.length * 0.55)));
+      const topCandidates = scored.slice(0, cutoff);
+      const chosen = topCandidates[Math.floor(Math.random() * topCandidates.length)];
+      return chosen.slot;
+    }
+
+    function pauseAll() {
+      isGloballyPaused = true;
+      for (const r of runners) {
+        if (r.activeAnim && typeof r.activeAnim.pause === 'function') {
+          try {
+            r.activeAnim.pause();
+          } catch {}
+        }
+        if (r.activeTimer) {
+          r.activeTimer.pause();
+        }
+      }
+    }
+
+    function resumeAll() {
+      isGloballyPaused = false;
+      for (const r of runners) {
+        if (r.activeAnim && typeof r.activeAnim.play === 'function') {
+          try {
+            r.activeAnim.play();
+          } catch {}
+        }
+        if (r.activeTimer) {
+          r.activeTimer.resume();
+        }
+      }
+    }
+
+    function clearAll() {
+      for (const r of runners) {
+        if (r.activeAnim) {
+          try {
+            r.activeAnim.cancel();
+          } catch {}
+          r.activeAnim = null;
+        }
+        if (r.activeTimer) {
+          r.activeTimer.clear();
+          r.activeTimer = null;
+        }
+        if (r.el) {
+          r.el.style.opacity = '0';
+        }
+      }
+    }
+
+    function runCycle(runner) {
+      const el = runner.el;
+      if (!el) return;
+
+      if (runner.activeAnim) {
+        try {
+          runner.activeAnim.cancel();
+        } catch {}
+        runner.activeAnim = null;
+      }
+
+      // 1. Pick name: not currently active on other runners, and avoid recent repetition
+      const otherActiveNames = new Set(
+        runners.filter((r) => r !== runner && r.currentName).map((r) => r.currentName)
+      );
+      let nameCandidates = pool.filter((n) => !otherActiveNames.has(n) && n !== runner.lastName);
+      if (nameCandidates.length > 2) {
+        const fresh = nameCandidates.filter((n) => !recentNames.includes(n));
+        if (fresh.length > 0) {
+          nameCandidates = fresh;
+        }
+      }
+      if (nameCandidates.length === 0) {
+        nameCandidates = pool.filter((n) => !otherActiveNames.has(n));
+      }
+      if (nameCandidates.length === 0) {
+        nameCandidates = pool;
+      }
+      const nextName = nameCandidates[Math.floor(Math.random() * nameCandidates.length)];
+
+      recentNames.push(nextName);
+      if (recentNames.length > 4) {
+        recentNames.shift();
+      }
+
+      // 2. Pick slot: contrasting from the last popped slot across opposite quadrants
+      const otherOccupiedSlots = new Set(
+        runners.filter((r) => r !== runner && r.currentSlot >= 0).map((r) => r.currentSlot)
+      );
+      let slotCandidates = allSlotIndices.filter(
+        (s) => !otherOccupiedSlots.has(s) && s !== runner.lastSlot
+      );
+      if (slotCandidates.length === 0) {
+        slotCandidates = allSlotIndices.filter((s) => !otherOccupiedSlots.has(s));
+      }
+      if (slotCandidates.length === 0) {
+        slotCandidates = allSlotIndices;
+      }
+
+      const refSlot = lastPoppedSlot >= 0 ? lastPoppedSlot : runner.lastSlot;
+      const nextSlot = pickContrastingSlot(slotCandidates, refSlot);
+      lastPoppedSlot = nextSlot;
+
+      // 3. Compute slot coordinates with subtle random offset
+      const c = nextSlot % cols;
+      const r = Math.floor(nextSlot / cols);
+      const mx = 6;
+      const my = 6;
+      const u = (c + 0.5) / cols;
+      const v = (r + 0.5) / rows;
+      const baseX = mx + u * (100 - 2 * mx);
+      const baseY = my + v * (100 - 2 * my);
+
+      const dx = (Math.random() - 0.5) * 6; // +/- 3%
+      const dy = (Math.random() - 0.5) * 5; // +/- 2.5%
+      const posX = (baseX + dx).toFixed(2);
+      const posY = (baseY + dy).toFixed(2);
+
+      // 4. Color from theme tokens
+      const colorClass = COLOR_CLASSES[runner.colorIndex % COLOR_CLASSES.length];
+      runner.colorIndex++;
+
+      // 5. Update DOM element
+      runner.currentName = nextName;
+      runner.currentSlot = nextSlot;
+      el.textContent = nextName;
+      el.title = nextName;
+      el.style.left = `${posX}%`;
+      el.style.top = `${posY}%`;
+      el.className = `ksl-circle-name font-sans font-semibold text-[clamp(1rem,2.5vw,1.5rem)] max-w-[130px] sm:max-w-[160px] truncate block text-center ${colorClass}`;
+
+      // 6. Smooth continuous enlarge and shrink motion at a fixed pace
+      // Starts shrinking immediately upon reaching set size (offset 0.5)
+      runner.phase = 'running';
+      if (typeof el.animate === 'function') {
+        const anim = el.animate(
+          [
+            {
+              opacity: 0,
+              transform: 'translate3d(-50%, -50%, 0) scale(0.68)',
+            },
+            {
+              opacity: 1,
+              transform: 'translate3d(-50%, -50%, 0) scale(1.04)',
+              offset: 0.5,
+            },
+            {
+              opacity: 0,
+              transform: 'translate3d(-50%, -50%, 0) scale(0.68)',
+              offset: 1.0,
+            },
+          ],
+          {
+            duration: CYCLE_DURATION,
+            easing: 'ease-in-out',
+          }
+        );
+        runner.activeAnim = anim;
+        if (isGloballyPaused) {
+          try {
+            anim.pause();
+          } catch {}
+        }
+        anim.onfinish = () => {
+          runner.activeAnim = null;
+          el.style.opacity = '0';
+          el.style.transform = 'translate3d(-50%, -50%, 0) scale(0.68)';
+          try {
+            anim.cancel();
+          } catch {}
+
+          runner.lastSlot = runner.currentSlot;
+          runner.lastName = runner.currentName;
+          runner.currentSlot = -1;
+          runner.currentName = null;
+
+          // Continuous movement: immediately start next enlarge/shrink cycle
+          runCycle(runner);
+        };
+      } else {
+        el.style.opacity = '1';
+        el.style.transform = 'translate3d(-50%, -50%, 0) scale(1)';
+        runner.activeTimer = new PauseableTimer(
+          () => {
+            runner.lastSlot = runner.currentSlot;
+            runner.lastName = runner.currentName;
+            runner.currentSlot = -1;
+            runner.currentName = null;
+            runCycle(runner);
+          },
+          CYCLE_DURATION,
+          isGloballyPaused
+        );
+      }
+    }
+
+    // Continuous stagger across the full cycle duration for uninterrupted rhythm
+    for (const runner of runners) {
+      const staggerDelay = runner.id * staggerInterval;
+      if (staggerDelay === 0) {
+        runCycle(runner);
+      } else {
+        runner.phase = 'stagger';
+        runner.activeTimer = new PauseableTimer(
+          () => {
+            runCycle(runner);
+          },
+          staggerDelay,
+          isGloballyPaused
+        );
+      }
+    }
+
+    const handleVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      const shouldPause = !isTabVisible || !isIntersecting;
+      if (shouldPause !== isGloballyPaused) {
+        if (shouldPause) {
+          pauseAll();
+        } else {
+          resumeAll();
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    let observer = null;
+    if (typeof IntersectionObserver !== 'undefined' && cardRef.current) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          isIntersecting = entry ? entry.isIntersecting : true;
+          const shouldPause = !isTabVisible || !isIntersecting;
+          if (shouldPause !== isGloballyPaused) {
+            if (shouldPause) {
+              pauseAll();
+            } else {
+              resumeAll();
+            }
+          }
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(cardRef.current);
+    }
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      observer?.disconnect();
+      clearAll();
+    };
+  }, [isDesktop, pool, maxActive, reducedMotion]);
+
+  if (pool.length === 0) return null;
+
+  if (pool.length === 1) {
+    return (
+      <section
+        ref={cardRef}
+        aria-label="Among our members"
+        data-blur-plate="lava-wall"
+        className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[370px] lg:max-w-md mx-auto rounded-3xl bg-[var(--surface)]/90 border border-[var(--border)] shadow-ksl-sm px-4 py-5 sm:px-6 text-center space-y-3"
+      >
+        <div className="space-y-1">
+          <p className="ksl-eyebrow">{LANDING_CONTENT.amongMembers.eyebrow}</p>
+          <h2 className="font-display text-base sm:text-xl font-bold uppercase tracking-tight text-[var(--text)]">
+            {LANDING_CONTENT.amongMembers.heading}
+          </h2>
+        </div>
+        <div className="relative w-full h-[120px] sm:h-[130px] flex items-center justify-center p-4">
+          <span className="font-sans font-semibold text-[clamp(1rem,2.5vw,1.5rem)] text-[var(--text)] truncate max-w-[220px]">
+            {pool[0]}
+          </span>
+        </div>
+      </section>
+    );
   }
 
-  if (bubbles.length === 0) return null;
+  if (reducedMotion) {
+    return (
+      <section
+        ref={cardRef}
+        aria-label="Among our members"
+        data-blur-plate="lava-wall"
+        className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[370px] lg:max-w-md mx-auto rounded-3xl bg-[var(--surface)]/90 border border-[var(--border)] shadow-ksl-sm px-4 py-5 sm:px-6 text-center space-y-3"
+      >
+        <div className="space-y-1">
+          <p className="ksl-eyebrow">{LANDING_CONTENT.amongMembers.eyebrow}</p>
+          <h2 className="font-display text-base sm:text-xl font-bold uppercase tracking-tight text-[var(--text)]">
+            {LANDING_CONTENT.amongMembers.heading}
+          </h2>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 py-4 px-2 min-h-[160px]">
+          {pool.map((name, i) => (
+            <span
+              key={name}
+              className={`px-3 py-1 rounded-full bg-[var(--surface-2)]/60 border border-[var(--border)] text-sm sm:text-base font-semibold ${
+                COLOR_CLASSES[i % COLOR_CLASSES.length]
+              }`}
+            >
+              {name}
+            </span>
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
+      ref={cardRef}
       aria-label="Among our members"
       data-blur-plate="lava-wall"
-      className="w-full max-w-xl mx-auto rounded-3xl ksl-blur-plate border border-[var(--ksl-border-strong)]/70 shadow-ksl-sm px-4 py-6 sm:px-6 text-center space-y-3"
+      className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[370px] lg:max-w-md mx-auto rounded-3xl bg-[var(--surface)]/90 border border-[var(--border)] shadow-ksl-sm px-4 py-5 sm:px-6 text-center space-y-3"
     >
       <div className="space-y-1">
         <p className="ksl-eyebrow">{LANDING_CONTENT.amongMembers.eyebrow}</p>
-        <h2 className="font-display text-lg sm:text-2xl font-bold uppercase tracking-tight text-[var(--ksl-text-primary)]">
+        <h2 className="font-display text-base sm:text-xl font-bold uppercase tracking-tight text-[var(--text)]">
           {LANDING_CONTENT.amongMembers.heading}
         </h2>
       </div>
 
-      {/* Fixed-height 2D scatter zone: random coordinates + smooth fade & enlarge/shrink */}
-      <div className="relative w-full h-[176px] sm:h-[204px] overflow-hidden">
-        {bubbles.map((b) => (
+      {/* Screen reader accessible list */}
+      <ul className="sr-only">
+        {pool.map((name) => (
+          <li key={name}>{name}</li>
+        ))}
+      </ul>
+
+      {/* Fixed-height animated stage with at least 16px padding from edges */}
+      <div
+        ref={containerRef}
+        aria-hidden="true"
+        className="relative w-full h-[250px] sm:h-[195px] overflow-hidden select-none p-4"
+      >
+        {Array.from({ length: maxActive }, (_, i) => (
           <span
-            key={`${b.slot}-${b.cycle}`}
-            onAnimationEnd={() => handleBubbleEnd(b.slot)}
-            style={{
-              left: `${b.x}%`,
-              top: `${b.y}%`,
-              animationDuration: `${b.durationMs}ms`,
-              animationDelay: `${b.delayMs}ms`,
+            key={i}
+            ref={(el) => {
+              runnerElsRef.current[i] = el;
             }}
-            className={`ksl-lava-bubble absolute whitespace-nowrap select-none pointer-events-none ${
-              LAVA_WORDMARK_STYLES[b.styleIdx % LAVA_WORDMARK_STYLES.length]
-            }`}
-          >
-            {b.name}
-          </span>
+            className="ksl-circle-name font-sans font-semibold text-[clamp(1rem,2.5vw,1.5rem)] max-w-[130px] sm:max-w-[160px] truncate block text-center"
+          />
         ))}
       </div>
     </section>
   );
 }
 
-const VISITOR_LOCKED_TILES = [
-  { key: 'home-chat', label: 'Chat', icon: MessageCircle },
-  { key: 'home-expenses', label: 'Expenses', icon: IndianRupee },
-  { key: 'home-members', label: 'Members', icon: Users },
-  { key: 'home-organise', label: 'Organise', icon: CalendarPlus },
-];
-
 export default function LandingPage() {
   const { session, profile, role, loading, signOut } = useAuth();
-  const { lastBurstId, vibratedTargetKey, triggerRestricted } = useRestrictedNotice();
   const [signingOut, setSigningOut] = useState(false);
-
   const isMemberOrAdmin = hasRequiredRole(role, 'member');
-  const isVisitor = Boolean(session) && !isMemberOrAdmin;
+
   const friendlyName =
     profile?.display_name?.trim() || session?.user?.email || 'friend';
 
@@ -283,37 +568,16 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="ksl-stagger flex flex-col items-center gap-6 sm:gap-8 pb-4">
-      {/* ---------- Symmetric 3D Photo Ball + Pure Kannada Box ---------- */}
-      <PhotoSphereHero />
-
-      {/* ---------- Exclusivity Statement & Login Actions ---------- */}
-      <section
-        data-blur-plate="hero-cta"
-        className="w-full max-w-md mx-auto rounded-3xl ksl-blur-plate border border-[var(--ksl-border-strong)]/70 shadow-ksl-sm px-5 py-6 sm:px-7 sm:py-7 text-center space-y-5"
-      >
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)] text-xs font-semibold">
-            <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{LANDING_CONTENT.exclusivity.badge}</span>
-          </div>
-
-          <h2 className="font-display text-lg sm:text-2xl font-bold text-[var(--ksl-text-primary)] leading-snug px-1">
-            {LANDING_CONTENT.exclusivity.headline}
-          </h2>
-
-          <p className="text-xs sm:text-sm text-[var(--ksl-text-secondary)] leading-relaxed px-1">
-            {LANDING_CONTENT.exclusivity.detail}
-          </p>
-        </div>
-
-        {session ? (
-          <div className="space-y-3 pt-1 max-w-sm mx-auto">
-            <div className="flex items-center justify-between gap-2 min-w-0">
+    <div className="ksl-stagger flex flex-col items-center gap-4 pb-6 w-full">
+      {session ? (
+        <>
+          {/* ---------- Logged-in Slim Greeting Row Directly Under Header ---------- */}
+          <div className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[720px] mx-auto px-4 sm:px-0">
+            <div className="flex items-center justify-between gap-2 min-w-0 py-0.5 sm:py-1">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <p className="text-sm text-[var(--ksl-text-secondary)] truncate">
+                <p className="text-sm text-[var(--text-secondary)] truncate">
                   {LANDING_CONTENT.cta.signedInPrefix}{' '}
-                  <span className="font-semibold text-[var(--ksl-text-primary)]">
+                  <span className="font-semibold text-[var(--text)]">
                     {friendlyName}
                   </span>
                 </p>
@@ -324,7 +588,7 @@ export default function LandingPage() {
                 type="button"
                 onClick={handleSignOut}
                 disabled={signingOut}
-                className="min-h-[44px] px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                className="min-h-[44px] px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
               >
                 <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>
@@ -334,115 +598,83 @@ export default function LandingPage() {
                 </span>
               </button>
             </div>
-
-            {isVisitor ? (
-              <div className="space-y-3">
-                <Link
-                  to="/posts"
-                  className={getButtonClasses({
-                    variant: 'primary',
-                    size: 'md',
-                    fullWidth: true,
-                  })}
-                >
-                  <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{LANDING_CONTENT.cta.browsePostsLabel}</span>
-                </Link>
-
-                {/* Blurred & locked members-only shortcuts shown ONLY to visitors */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  {VISITOR_LOCKED_TILES.map(({ key, label, icon: Icon }) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => triggerRestricted(label, key)}
-                      aria-label={`${label} (restricted to members only)`}
-                      className="relative min-h-[48px] px-3.5 py-2.5 rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-center overflow-hidden cursor-pointer hover:border-[var(--ksl-border-strong)] transition-colors"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="flex items-center gap-2 blur-[2.5px] opacity-55 select-none text-xs font-semibold text-[var(--ksl-text-secondary)]"
-                      >
-                        <Icon className="w-4 h-4 shrink-0" />
-                        <span>{label}</span>
-                      </span>
-                      <span
-                        key={vibratedTargetKey === key ? lastBurstId : 0}
-                        className={`absolute inset-0 flex items-center justify-center ${
-                          vibratedTargetKey === key ? 'ksl-lock-vibrate' : ''
-                        }`}
-                      >
-                        <span className="w-7 h-7 rounded-full bg-[var(--ksl-surface)]/95 border border-[var(--ksl-border-strong)] text-[var(--ksl-warn-text)] shadow-ksl-sm inline-flex items-center justify-center">
-                          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                        </span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2.5">
-                <Link
-                  to="/posts"
-                  className={getButtonClasses({
-                    variant: 'primary',
-                    size: 'md',
-                    fullWidth: true,
-                  })}
-                >
-                  <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{LANDING_CONTENT.cta.browsePostsLabel}</span>
-                </Link>
-
-                <Link
-                  to="/members"
-                  className={getButtonClasses({
-                    variant: 'secondary',
-                    size: 'md',
-                    fullWidth: true,
-                  })}
-                >
-                  <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{LANDING_CONTENT.cta.browseMembersLabel}</span>
-                </Link>
-              </div>
-            )}
           </div>
-        ) : (
-          <div className="flex flex-col items-center gap-3 pt-1">
-            <MemberAccessButton
-              label={LANDING_CONTENT.cta.primaryLabel}
-              disabled={loading}
-            />
 
-            <Link
-              to="/login?mode=visitor"
-              aria-disabled={loading ? 'true' : undefined}
-              className={getButtonClasses({
-                variant: 'secondary',
-                size: 'md',
-                className: 'w-full max-w-[260px]',
-              })}
-            >
-              <Eye className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{LANDING_CONTENT.cta.visitorLabel}</span>
-            </Link>
+          {/* ---------- Shortcut Tiles (below greeting, above Among our members) ---------- */}
+          <ShortcutTiles role={role} />
 
-            <p className="text-xs text-[var(--ksl-text-muted)] pt-0.5">
-              {LANDING_CONTENT.cta.otpNote}
-            </p>
-          </div>
-        )}
-      </section>
+          {/* ---------- 1. Notification Carousel (members and admins only) ---------- */}
+          {isMemberOrAdmin ? <NotificationCarousel /> : null}
 
-      {/* ---------- Among Our Members Smooth Random Scatter Wall ---------- */}
-      <MemberLavaWall />
+          {/* ---------- 2. Balance Card (members and admins only) ---------- */}
+          {isMemberOrAdmin ? <HomeBalanceCard /> : null}
+
+          {/* ---------- 3. On This Day (all logged-in roles: visitor, member, admin) ---------- */}
+          <OnThisDayCard />
+
+          {/* ---------- 4. Next Birthday (members and admins only) ---------- */}
+          {isMemberOrAdmin ? <NextBirthdayCard /> : null}
+        </>
+      ) : (
+        <>
+          {/* ---------- KSL Brand Mark + Kannada Tagline Card (logged out only) ---------- */}
+          <HeroBrandCard />
+
+          {/* ---------- Exclusivity Statement & Login Actions (logged out only) ---------- */}
+          <section
+            data-blur-plate="hero-cta"
+            className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[370px] lg:max-w-md mx-auto rounded-3xl bg-[var(--surface)]/90 border border-[var(--border)] shadow-ksl-sm px-5 py-5 sm:px-6 sm:py-6 text-center space-y-4"
+          >
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[var(--ksl-accent-soft)] text-[var(--link)] text-xs font-semibold">
+                <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{LANDING_CONTENT.exclusivity.badge}</span>
+              </div>
+
+              <h2 className="font-display text-base sm:text-xl font-bold text-[var(--text)] leading-snug px-1">
+                {LANDING_CONTENT.exclusivity.headline}
+              </h2>
+
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed px-1">
+                {LANDING_CONTENT.exclusivity.detail}
+              </p>
+            </div>
+
+            <div className="flex flex-col items-center gap-2.5 pt-0.5">
+              <MemberAccessButton
+                label={LANDING_CONTENT.cta.primaryLabel}
+                disabled={loading}
+              />
+
+              <Link
+                to="/login?mode=visitor"
+                aria-disabled={loading ? 'true' : undefined}
+                className={getButtonClasses({
+                  variant: 'secondary',
+                  size: 'md',
+                  className: 'w-full max-w-[260px]',
+                })}
+              >
+                <Eye className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{LANDING_CONTENT.cta.visitorLabel}</span>
+              </Link>
+
+              <p className="text-xs text-[var(--muted)] pt-0.5">
+                {LANDING_CONTENT.cta.otpNote}
+              </p>
+            </div>
+          </section>
+
+          {/* ---------- Among Our Members Smooth Random Scatter Wall (logged-out only) ---------- */}
+          <MemberLavaWall />
+        </>
+      )}
 
       {/* ---------- Minimal Footer ---------- */}
       <footer className="pt-1 pb-2 text-center">
         <p
           data-blur-plate="footer"
-          className="inline-block rounded-full ksl-blur-plate border border-[var(--ksl-border)]/75 px-4 py-1.5 text-xs text-[var(--ksl-text-muted)]"
+          className="inline-block rounded-full bg-[var(--surface)]/80 border border-[var(--border)] px-4 py-1.5 text-xs text-[var(--muted)]"
         >
           {LANDING_CONTENT.footer.title} &middot; {LANDING_CONTENT.footer.note}
         </p>

@@ -5,7 +5,9 @@ import { RestrictedNoticeProvider } from './hooks/useRestrictedNotice';
 import { ThemeProvider } from './hooks/useTheme';
 import { needsCircleChoice } from './lib/circleHelpers';
 import AppShell from './layouts/AppShell';
+import AuthLayout from './layouts/AuthLayout';
 import FirstLoginScreen from './components/FirstLoginScreen';
+import BirthdayRequiredScreen from './components/BirthdayRequiredScreen';
 import { RequireAuth, RequireRole } from './components/RouteGuards';
 import AccessRemovedPage from './pages/AccessRemovedPage';
 import AccountLoadErrorPage from './pages/AccountLoadErrorPage';
@@ -56,6 +58,8 @@ function AppRoutes() {
     role,
     circles,
     circlesLoaded,
+    birthday,
+    birthdayLoaded,
     isBlocked,
     profileLoadFailed,
     loading,
@@ -100,15 +104,26 @@ function AppRoutes() {
     return <FriendOfPage />;
   }
 
+  const isMemberOrAdmin = Boolean(
+    session && !loading && Boolean(profile) && ['member', 'admin'].includes(role)
+  );
+
+  const needsBirthday = isMemberOrAdmin && birthdayLoaded && !birthday;
+  if (needsBirthday) {
+    return <BirthdayRequiredScreen />;
+  }
+
   return (
     <Routes>
       <Route
         path="/friend-of"
         element={<Navigate to={session ? '/' : '/login'} replace />}
       />
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+      </Route>
       <Route element={<AppShell />}>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
         <Route path="/health" element={<HealthPage />} />
 
         <Route element={<RequireAuth />}>

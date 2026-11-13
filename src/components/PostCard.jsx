@@ -8,7 +8,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Pencil,
-  Share2,
+  Send,
   Trash2,
   X,
 } from 'lucide-react';
@@ -430,17 +430,17 @@ function PostCard({
 
         {/* Action Bar (Below photo): Heart, Comment, Share */}
         <div className="px-2 py-1 flex items-center justify-between">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             {/* Heart / Like Button */}
             <button
               type="button"
               onClick={() => onToggleLike?.(post)}
               aria-pressed={Boolean(post.liked_by_me)}
               aria-label={post.liked_by_me ? 'Unlike photo' : 'Like photo'}
-              className="min-w-[48px] min-h-[48px] px-2 rounded-full inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+              className="h-11 min-h-[44px] min-w-[44px] px-2.5 rounded-full inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer active:scale-95 select-none"
             >
               <Heart
-                className={`w-[26px] h-[26px] shrink-0 transition-transform duration-150 ${
+                className={`w-6 h-6 shrink-0 transition-transform duration-150 ${
                   post.liked_by_me
                     ? 'fill-[var(--accent-red)] text-[var(--accent-red)] ksl-heart-pop'
                     : 'text-[var(--text)]'
@@ -463,9 +463,9 @@ function PostCard({
                 }
               }}
               aria-label={`Comments (${localCommentCount})`}
-              className="min-w-[48px] min-h-[48px] px-2 rounded-full inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer active:scale-90 select-none"
+              className="h-11 min-h-[44px] min-w-[44px] px-2.5 rounded-full inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer active:scale-95 select-none"
             >
-              <MessageCircle className="w-[26px] h-[26px] shrink-0 text-[var(--text)]" aria-hidden="true" />
+              <MessageCircle className="w-6 h-6 shrink-0 text-[var(--text)]" aria-hidden="true" />
               <span className="tabular-nums font-mono text-xs font-semibold text-[var(--text)]">
                 {localCommentCount}
               </span>
@@ -477,9 +477,12 @@ function PostCard({
                 type="button"
                 onClick={() => setShareSheetOpen(true)}
                 aria-label="Share post"
-                className="min-w-[48px] min-h-[48px] px-2 rounded-full inline-flex items-center justify-center text-[var(--text)] hover:bg-[var(--surface-2)] transition-all cursor-pointer active:scale-90 select-none"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer active:scale-95 select-none"
               >
-                <Share2 className="w-[24px] h-[24px] text-[var(--text)] shrink-0 transition-transform" aria-hidden="true" />
+                <Send
+                  className="w-6 h-6 shrink-0 text-[var(--text)] transition-transform duration-150"
+                  aria-hidden="true"
+                />
               </button>
             ) : null}
           </div>

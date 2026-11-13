@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -14,11 +14,17 @@ import { CONTROL_INPUT_CLASSES, SheetModal, getButtonClasses } from './ui';
 import {
   MAX_EXPENSE_PAISE,
   formatPaise,
+  paiseToFixedRupeesString,
   paiseToInputString,
   parseRupeesToPaise,
   validateRupeesInput,
 } from '../lib/money';
 import { buildUpiPayLink } from '../lib/upi';
+import {
+  copyToClipboard,
+  createUpiLaunchWatcher,
+  isInAppBrowser,
+} from '../lib/upiFallbackHelper';
 import { emitChatUpdated } from '../hooks/useChatUnread';
 import { emitSaalaUpdated } from '../hooks/useSaalaWaitingCount';
 import { emitSettleUpdated } from '../hooks/useSettleWaitingCount';
@@ -112,16 +118,47 @@ export default function SettleUpSheet({
   const [contactLoading, setContactLoading] = useState(false);
   const [receiverUpiId, setReceiverUpiId] = useState(null);
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [copiedAmount, setCopiedAmount] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+
+  const [showMobileQr, setShowMobileQr] = useState(false);
+  const [showFallbackCard, setShowFallbackCard] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
+
+  const isSubmittingRef = useRef(false);
+  const idempotencyKeyRef = useRef('');
+  const watcherRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    watcherRef.current = createUpiLaunchWatcher({
+      onFallback: () => setShowFallbackCard(true),
+      onDismiss: () => setShowFallbackCard(false),
+      timeoutMs: 2500,
+    });
+    return () => {
+      watcherRef.current?.stop();
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     setFormError(null);
     setSubmitting(false);
+    isSubmittingRef.current = false;
     setCopiedUpi(false);
+    setCopiedAmount(false);
+    setShowMobileQr(false);
+    setShowFallbackCard(isInAppBrowser());
     setReference('');
+
+    // Generate fresh idempotency key per sheet open
+    idempotencyKeyRef.current =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
     const fallbackId = receiverChoices[0]?.user_id || '';
     const preferredId = isSaalaMode ? saalaConfig?.targetUserId : initialReceiverId;
@@ -241,63 +278,84 @@ export default function SettleUpSheet({
 
   if (!open) return null;
 
+  const amountStrOnly =
+    parsedAmount.paise !== null ? paiseToFixedRupeesString(parsedAmount.paise) : '';
+
+  function showToast(msg) {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((curr) => (curr === msg ? '' : curr));
+    }, 2000);
+  }
+
   async function handleCopyUpi() {
     if (!receiverUpiId) return;
-    try {
-      await navigator.clipboard.writeText(receiverUpiId);
+    const ok = await copyToClipboard(receiverUpiId);
+    if (ok) {
       setCopiedUpi(true);
+      showToast('Copied UPI ID');
       setTimeout(() => setCopiedUpi(false), 2000);
-    } catch {
-      // Ignore clipboard permission errors
+    }
+  }
+
+  async function handleCopyAmount() {
+    if (!amountStrOnly) return;
+    const ok = await copyToClipboard(amountStrOnly);
+    if (ok) {
+      setCopiedAmount(true);
+      showToast('Copied amount');
+      setTimeout(() => setCopiedAmount(false), 2000);
     }
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
     setFormError(null);
 
-    if (!receiverId) {
-      setFormError({ message: 'Select who you are paying.', code: 'REC_REQ' });
-      return;
-    }
-
-    let amountPaise;
     try {
-      amountPaise = parseRupeesToPaise(amountText, {
-        allowZero: false,
-        maxPaise: maxAmountLimit,
-      });
-      if (BigInt(amountPaise) < minAmountLimit) {
+      if (!receiverId) {
+        setFormError({ message: 'Select who you are paying.', code: 'REC_REQ' });
+        return;
+      }
+
+      let amountPaise;
+      try {
+        amountPaise = parseRupeesToPaise(amountText, {
+          allowZero: false,
+          maxPaise: maxAmountLimit,
+        });
+        if (BigInt(amountPaise) < minAmountLimit) {
+          setFormError({
+            message: `Amount must be at least ${formatPaise(minAmountLimit)}.`,
+            code: 'AMT_MIN',
+          });
+          return;
+        }
+      } catch (err) {
         setFormError({
-          message: `Amount must be at least ${formatPaise(minAmountLimit)}.`,
-          code: 'AMT_MIN',
+          message: err?.message || 'Enter a valid settlement amount.',
+          code: 'AMT_BAD',
         });
         return;
       }
-    } catch (err) {
-      setFormError({
-        message: err?.message || 'Enter a valid settlement amount.',
-        code: 'AMT_BAD',
-      });
-      return;
-    }
 
-    const trimmedRef = reference.trim();
-    if (trimmedRef.length > MAX_SETTLEMENT_REF_LENGTH) {
-      setFormError({
-        message: `Reference note must be ${MAX_SETTLEMENT_REF_LENGTH} characters or less.`,
-        code: 'REF_LEN',
-      });
-      return;
-    }
+      const trimmedRef = reference.trim();
+      if (trimmedRef.length > MAX_SETTLEMENT_REF_LENGTH) {
+        setFormError({
+          message: `Reference note must be ${MAX_SETTLEMENT_REF_LENGTH} characters or less.`,
+          code: 'REF_LEN',
+        });
+        return;
+      }
 
-    if (!supabase) {
-      setFormError({ message: 'App is not connected right now.', code: 'NO_CLIENT' });
-      return;
-    }
+      if (!supabase) {
+        setFormError({ message: 'App is not connected right now.', code: 'NO_CLIENT' });
+        return;
+      }
 
-    setSubmitting(true);
-    try {
+      setSubmitting(true);
       if (isSaalaMode) {
         const isContrib = saalaConfig.kind === 'contribution';
         const rpcName = isContrib ? 'mark_contribution_paid' : 'mark_repayment_paid';
@@ -345,6 +403,7 @@ export default function SettleUpSheet({
           p_method: method,
           p_reference: trimmedRef || null,
           p_items: batchItems,
+          p_idempotency_key: idempotencyKeyRef.current || null,
         });
 
         if (rpcError) {
@@ -360,6 +419,7 @@ export default function SettleUpSheet({
           p_amount_paise: amountPaise,
           p_method: method,
           p_reference: trimmedRef || null,
+          p_idempotency_key: idempotencyKeyRef.current || null,
         });
 
         if (rpcError) {
@@ -385,6 +445,7 @@ export default function SettleUpSheet({
       );
     } finally {
       setSubmitting(false);
+      isSubmittingRef.current = false;
     }
   }
 
@@ -561,10 +622,11 @@ export default function SettleUpSheet({
               </div>
 
               {/* Phones (< 768px): Pay via installed UPI app */}
-              <div className="md:hidden">
+              <div className="md:hidden space-y-2">
                 <a
                   href={upiLink}
-                  className={getButtonClasses({ variant: 'teal', fullWidth: true })}
+                  onClick={() => watcherRef.current?.start()}
+                  className={getButtonClasses({ variant: 'teal', fullWidth: true, className: 'min-h-[48px]' })}
                 >
                   <span className="ksl-num">
                     Pay{' '}
@@ -575,16 +637,131 @@ export default function SettleUpSheet({
                   </span>
                   <ExternalLink className="w-5 h-5 shrink-0" aria-hidden="true" />
                 </a>
+
+                {/* Mobile Show QR code toggle */}
+                <button
+                  type="button"
+                  onClick={() => setShowMobileQr((prev) => !prev)}
+                  className={getButtonClasses({
+                    variant: 'secondary',
+                    size: 'sm',
+                    className: 'w-full min-h-[44px]',
+                  })}
+                >
+                  <QrCode className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{showMobileQr ? 'Hide QR code' : 'Show QR code'}</span>
+                </button>
               </div>
+
+              {/* Mobile QR section (lazy rendered when toggled open) */}
+              {showMobileQr ? (
+                <div className="md:hidden flex flex-col items-center gap-2 p-3.5 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)]">
+                  <QrCodeBox
+                    value={upiLink}
+                    size={220}
+                    label={`UPI QR code to pay ${receiverName} ${parsedAmount.paise !== null ? formatPaise(parsedAmount.paise) : ''}`}
+                  />
+                  <p className="text-base font-bold text-[var(--ksl-text-primary)] ksl-num">
+                    {parsedAmount.paise !== null ? formatPaise(parsedAmount.paise) : ''}
+                  </p>
+                  <p className="text-xs text-[var(--ksl-text-secondary)] inline-flex items-center gap-1.5">
+                    <QrCode className="w-3.5 h-3.5 text-[var(--ksl-text-secondary)]" aria-hidden="true" />
+                    <span>Scan with any UPI app on another phone</span>
+                  </p>
+                </div>
+              ) : null}
+
+              {/* No-App Fallback inline card */}
+              {showFallbackCard ? (
+                <div
+                  className="rounded-xl p-3.5 space-y-3 bg-[var(--ksl-surface)] border border-[var(--ksl-border)]"
+                  role="region"
+                  aria-label="Payment app fallback options"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <Info className="w-4 h-4 mt-0.5 shrink-0 text-[var(--ksl-accent-text)]" aria-hidden="true" />
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-sm font-bold text-[var(--ksl-text-primary)]">
+                        Didn&apos;t open a payment app?
+                      </p>
+                      <p className="text-xs text-[var(--ksl-text-secondary)] leading-relaxed">
+                        If you opened this link inside WhatsApp or Instagram, open it in Chrome or Safari.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    {receiverUpiId ? (
+                      <button
+                        type="button"
+                        onClick={handleCopyUpi}
+                        className="min-h-[48px] px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--ksl-surface-muted)] hover:bg-[var(--ksl-surface-elevated)] border border-[var(--ksl-border)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
+                      >
+                        {copiedUpi ? (
+                          <>
+                            <Check className="w-4 h-4 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-4 h-4 shrink-0 text-[var(--ksl-text-muted)]" aria-hidden="true" />
+                            <span>Copy UPI ID</span>
+                          </>
+                        )}
+                      </button>
+                    ) : null}
+
+                    {amountStrOnly ? (
+                      <button
+                        type="button"
+                        onClick={handleCopyAmount}
+                        className="min-h-[48px] px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--ksl-surface-muted)] hover:bg-[var(--ksl-surface-elevated)] border border-[var(--ksl-border)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
+                      >
+                        {copiedAmount ? (
+                          <>
+                            <Check className="w-4 h-4 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-4 h-4 shrink-0 text-[var(--ksl-text-muted)]" aria-hidden="true" />
+                            <span>Copy amount</span>
+                          </>
+                        )}
+                      </button>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      onClick={() => setShowMobileQr((prev) => !prev)}
+                      className="min-h-[48px] px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--ksl-surface-muted)] hover:bg-[var(--ksl-surface-elevated)] border border-[var(--ksl-border)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
+                    >
+                      <QrCode className="w-4 h-4 shrink-0 text-[var(--ksl-text-muted)]" aria-hidden="true" />
+                      <span>{showMobileQr ? 'Hide QR' : 'Show QR code'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setMethod('cash')}
+                      className="min-h-[48px] px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--ksl-surface-muted)] hover:bg-[var(--ksl-surface-elevated)] border border-[var(--ksl-border)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition cursor-pointer"
+                    >
+                      <span>Pay in cash</span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
 
               {/* Desktop (>= 768px): Locally generated QR code on crisp white card */}
               <div className="hidden md:flex flex-col items-center gap-2 pt-1">
                 <QrCodeBox
                   value={upiLink}
-                  size={200}
+                  size={220}
                   label={`UPI QR code to pay ${receiverName} ${parsedAmount.paise !== null ? formatPaise(parsedAmount.paise) : ''}`}
                 />
-                <p className="text-xs font-bold text-[var(--ksl-text-primary)] inline-flex items-center gap-1.5">
+                <p className="text-sm font-bold text-[var(--ksl-text-primary)] ksl-num">
+                  {parsedAmount.paise !== null ? formatPaise(parsedAmount.paise) : ''}
+                </p>
+                <p className="text-xs font-medium text-[var(--ksl-text-secondary)] inline-flex items-center gap-1.5">
                   <QrCode className="w-3.5 h-3.5 text-[var(--ksl-text-secondary)]" aria-hidden="true" />
                   <span>Scan with any UPI app on your phone</span>
                 </p>
@@ -666,6 +843,17 @@ export default function SettleUpSheet({
           />
         </div>
       </form>
+
+      {/* Toast feedback */}
+      {toastMessage ? (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] px-4 py-2 rounded-full bg-[var(--ksl-surface)] text-[var(--ksl-text-primary)] border border-[var(--ksl-border)] shadow-lg font-bold text-xs flex items-center gap-2 pointer-events-none transition-all duration-200"
+        >
+          <Check className="w-4 h-4 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
+          <span>{toastMessage}</span>
+        </div>
+      ) : null}
     </SheetModal>
   );
 }

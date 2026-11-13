@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Share2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Send, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useScrollLock } from '../hooks/useScrollLock';
 
 export default function PostImageViewerModal({
@@ -111,9 +111,9 @@ export default function PostImageViewerModal({
             type="button"
             onClick={onShare}
             aria-label="Share photo"
-            className="w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition-colors cursor-pointer backdrop-blur-xs"
+            className="w-11 h-11 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition-colors cursor-pointer backdrop-blur-xs active:scale-90"
           >
-            <Share2 className="w-5 h-5" />
+            <Send className="w-5 h-5" aria-hidden="true" />
           </button>
         ) : null}
         <button

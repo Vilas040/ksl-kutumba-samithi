@@ -1,3 +1,12 @@
+import {
+  CANONICAL_UPI_ID_REGEX as UPI_ID_REGEX,
+  isValidUpiId,
+  normalizeUpiId,
+  validateUpiId,
+} from './upiId';
+
+export { isValidUpiId, normalizeUpiId, validateUpiId, UPI_ID_REGEX };
+
 export const COUNTRY_CODES = [
   { code: '+91', label: 'India (+91)' },
   { code: '+1', label: 'US / Canada (+1)' },
@@ -10,7 +19,6 @@ export const COUNTRY_CODES = [
 ];
 
 export const PHONE_E164_REGEX = /^\+[1-9][0-9]{7,14}$/;
-export const UPI_ID_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
 
 export function buildE164Phone(countryCode, rawNumber) {
   const digits = String(rawNumber || '').replace(/\D/g, '');
@@ -53,22 +61,6 @@ export function parseE164Phone(e164) {
     countryCode: '+91',
     localNumber: e164.replace(/^\+/, ''),
   };
-}
-
-export function validateUpiId(rawUpi) {
-  const trimmed = String(rawUpi || '').trim();
-  if (!trimmed) {
-    return { value: null, error: null };
-  }
-
-  if (!UPI_ID_REGEX.test(trimmed)) {
-    return {
-      value: null,
-      error: 'Enter a valid UPI ID (for example: name@okaxis or 9876543210@ybl).',
-    };
-  }
-
-  return { value: trimmed, error: null };
 }
 
 export function buildWhatsAppUrl(phoneE164) {

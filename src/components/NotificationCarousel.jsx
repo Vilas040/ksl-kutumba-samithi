@@ -378,7 +378,7 @@ export default function NotificationCarousel() {
 
   if (loading && items.length === 0) {
     return (
-      <div className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[720px] mx-auto h-[112px] rounded-[20px] bg-[var(--surface-2)] animate-pulse border border-[var(--border)]" />
+      <div className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[720px] mx-auto h-[112px] rounded-[20px] md:rounded-3xl bg-[var(--surface-2)] animate-pulse border border-[var(--border)]" />
     );
   }
 
@@ -387,7 +387,7 @@ export default function NotificationCarousel() {
     return (
       <div
         ref={containerRef}
-        className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[720px] mx-auto h-[112px] px-4 sm:px-5 rounded-[20px] bg-[var(--surface)] border border-[var(--border)] shadow-ksl-sm flex items-center justify-between gap-3 text-left overflow-hidden"
+        className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[720px] mx-auto h-[112px] px-4 sm:px-5 rounded-[20px] md:rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-ksl-sm flex items-center justify-between gap-3 text-left overflow-hidden"
       >
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-full bg-[var(--primary)]/15 text-[var(--link)] flex items-center justify-center shrink-0">
@@ -431,7 +431,7 @@ export default function NotificationCarousel() {
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="relative w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[720px] mx-auto h-[112px] min-h-[112px] max-h-[112px] rounded-[20px] bg-[var(--surface)] border border-[var(--border)] shadow-ksl-sm flex flex-col justify-between overflow-hidden select-none"
+        className="relative w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[720px] mx-auto h-[112px] min-h-[112px] max-h-[112px] rounded-[20px] md:rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-ksl-sm flex flex-col justify-between overflow-hidden select-none"
       >
         {/* Slide Content Area */}
         <div

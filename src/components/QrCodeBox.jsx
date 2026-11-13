@@ -24,8 +24,8 @@ export default function QrCodeBox({ value, size = 210, label = 'UPI payment QR c
       margin: 2,
       errorCorrectionLevel: 'M',
       color: {
-        dark: 'var(--ksl-qr-ink)',
-        light: 'var(--ksl-qr-surface)',
+        dark: '#000000',
+        light: '#ffffff',
       },
     })
       .then((url) => {
@@ -49,7 +49,7 @@ export default function QrCodeBox({ value, size = 210, label = 'UPI payment QR c
   if (!dataUrl) {
     return (
       <div
-        className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-qr-surface)] flex items-center justify-center text-xs font-semibold text-[var(--ksl-qr-ink)]"
+        className="rounded-2xl border border-[var(--border)] bg-white flex items-center justify-center text-xs font-semibold text-slate-800"
         style={{ width: size, height: size }}
       >
         Generating QR...
@@ -58,13 +58,13 @@ export default function QrCodeBox({ value, size = 210, label = 'UPI payment QR c
   }
 
   return (
-    <div className="inline-flex flex-col items-center p-3 rounded-2xl bg-[var(--ksl-qr-surface)] border border-[var(--ksl-border)] shadow-ksl-sm">
+    <div className="inline-flex flex-col items-center p-4 rounded-2xl bg-white border border-[var(--border)] shadow-ksl-sm">
       <img
         src={dataUrl}
         alt={label}
         width={size}
         height={size}
-        className="max-w-full h-auto rounded-lg aspect-square"
+        className="max-w-full h-auto rounded-lg aspect-square block"
       />
     </div>
   );

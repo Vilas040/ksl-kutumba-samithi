@@ -30,6 +30,7 @@ import {
   parseE164Phone,
   validateUpiId,
 } from '../lib/contactHelpers';
+import { normalizeUpiId } from '../lib/upiId';
 import { compressAvatarImage } from '../lib/imageCompression';
 import { supabase } from '../lib/supabase';
 import BirthdayPicker from '../components/BirthdayPicker';
@@ -309,39 +310,54 @@ export default function ProfilePage() {
           ]);
       }
 
-      const { error: profileErr } = await supabase
-        .from('profiles')
-        .update({
-          display_name: cleanName,
-          bio: cleanBio || null,
-          avatar_url: finalAvatarUrl,
-        })
-        .eq('id', user.id);
+      // Atomic profile and contact save via SECURITY DEFINER RPC
+      const { data: savedData, error: saveErr } = await supabase.rpc(
+        'save_my_profile',
+        {
+          p_display_name: cleanName,
+          p_bio: cleanBio || null,
+          p_phone_e164: isMemberOrAdmin ? phoneResult.value : null,
+          p_show_phone: isMemberOrAdmin ? showPhone : false,
+          p_upi_id: isMemberOrAdmin ? upiResult.value : null,
+          p_show_upi: isMemberOrAdmin ? showUpi : false,
+          p_avatar_url: finalAvatarUrl,
+        }
+      );
 
-      if (profileErr) {
-        setError('Could not save your profile details. Please try again.');
+      if (saveErr) {
+        setError(
+          saveErr.message ||
+            'Could not save your profile details. Please try again.'
+        );
         return;
       }
 
-      if (isMemberOrAdmin) {
-        const { error: contactErr } = await supabase
-          .from('profile_contacts')
-          .upsert(
-            {
-              user_id: user.id,
-              phone_e164: phoneResult.value,
-              upi_id: upiResult.value,
-              show_phone: showPhone,
-              show_upi: showUpi,
-            },
-            { onConflict: 'user_id' }
-          );
-
-        if (contactErr) {
-          setError(
-            'Saved your name and bio, but could not save phone/UPI settings.'
-          );
-          return;
+      // Update local state directly with authoritative returned values
+      if (savedData) {
+        if (savedData.display_name !== undefined) {
+          setDisplayName(savedData.display_name);
+        }
+        if (savedData.bio !== undefined) {
+          setBio(savedData.bio || '');
+        }
+        if (savedData.avatar_url !== undefined) {
+          setAvatarUrl(savedData.avatar_url || '');
+        }
+        if (isMemberOrAdmin) {
+          if (savedData.phone_e164 !== undefined) {
+            const parsed = parseE164Phone(savedData.phone_e164);
+            setCountryCode(parsed.countryCode);
+            setPhoneLocal(parsed.localNumber);
+          }
+          if (savedData.show_phone !== undefined) {
+            setShowPhone(Boolean(savedData.show_phone));
+          }
+          if (savedData.upi_id !== undefined) {
+            setUpiId(savedData.upi_id || '');
+          }
+          if (savedData.show_upi !== undefined) {
+            setShowUpi(Boolean(savedData.show_upi));
+          }
         }
       }
 
@@ -659,6 +675,18 @@ export default function ProfilePage() {
                       spellCheck={false}
                       value={upiId}
                       onChange={(e) => setUpiId(e.target.value)}
+                      onBlur={() => {
+                        const cleaned = normalizeUpiId(upiId);
+                        if (cleaned !== null) setUpiId(cleaned);
+                      }}
+                      onPaste={(e) => {
+                        const pasted = e.clipboardData?.getData('text');
+                        if (pasted) {
+                          e.preventDefault();
+                          const cleaned = normalizeUpiId(pasted);
+                          setUpiId(cleaned || '');
+                        }
+                      }}
                       onFocus={(e) =>
                         e.currentTarget.scrollIntoView({ block: 'nearest' })
                       }

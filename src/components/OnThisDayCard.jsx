@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, Image as ImageIcon } from 'lucide-react';
+import { Calendar, Image as ImageIcon, Pause, Play } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
 
@@ -146,22 +146,38 @@ export default function OnThisDayCard() {
 
   if (!session) return null;
 
+  // Loading skeleton
   if (loading) {
     return (
-      <div className="w-full max-w-[360px] mx-auto aspect-square rounded-3xl bg-[var(--surface-2)] animate-pulse border border-[var(--border)]" />
+      <div className="w-full max-w-[360px] md:max-w-[720px] mx-auto aspect-square md:aspect-auto md:h-[280px] rounded-3xl bg-[var(--surface-2)] md:bg-[var(--surface)] animate-pulse border border-[var(--border)] shadow-ksl-sm md:p-5 md:flex md:items-center md:gap-6">
+        <div className="hidden md:block w-[clamp(240px,28vw,300px)] aspect-square shrink-0 rounded-2xl bg-[var(--surface-2)]" />
+        <div className="hidden md:flex flex-1 space-y-4 py-2 self-stretch flex-col justify-between">
+          <div className="space-y-3">
+            <div className="h-4 w-28 bg-[var(--surface-2)] rounded-md" />
+            <div className="h-6 w-48 bg-[var(--surface-2)] rounded-md" />
+            <div className="h-4 w-64 bg-[var(--surface-2)] rounded-md" />
+          </div>
+          <div className="h-4 w-24 bg-[var(--surface-2)] rounded-md" />
+        </div>
+      </div>
     );
   }
 
-  // No photos card
+  // No photos card (empty state)
   if (photos.length === 0) {
     return (
-      <div className="w-full max-w-[360px] mx-auto rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-ksl-sm p-5 text-center space-y-2">
-        <div className="w-10 h-10 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center mx-auto text-[var(--muted)]">
+      <div className="w-full max-w-[360px] md:max-w-[720px] mx-auto rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-ksl-sm p-5 text-center md:text-left space-y-2 md:space-y-0 md:flex md:items-center md:gap-4">
+        <div className="w-10 h-10 md:w-11 md:h-11 rounded-full md:rounded-2xl bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center mx-auto md:mx-0 shrink-0 text-[var(--muted)]">
           <Calendar className="w-5 h-5" aria-hidden="true" />
         </div>
-        <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
-          Photos posted on this day in earlier years will show up here.
-        </p>
+        <div className="min-w-0">
+          <p className="hidden md:block text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+            On this day
+          </p>
+          <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
+            Photos posted on this day in earlier years will show up here.
+          </p>
+        </div>
       </div>
     );
   }
@@ -170,6 +186,7 @@ export default function OnThisDayCard() {
 
   return (
     <section aria-label="On this day in earlier years" className="w-full">
+      {/* ----------------- Phone Layout (< 768px / md:hidden) ----------------- */}
       <div
         onMouseEnter={() => {
           isHoveredRef.current = true;
@@ -185,7 +202,7 @@ export default function OnThisDayCard() {
             navigate(`/posts/${currentPhoto.post_id}`);
           }
         }}
-        className="w-full max-w-[360px] mx-auto aspect-square rounded-3xl overflow-hidden relative shadow-ksl-sm border border-[var(--border)] bg-[var(--surface)] cursor-pointer group select-none"
+        className="w-full max-w-[360px] mx-auto aspect-square rounded-3xl overflow-hidden relative shadow-ksl-sm border border-[var(--border)] bg-[var(--surface)] cursor-pointer group select-none md:hidden"
       >
         {/* Images with Crossfade */}
         {photos.map((photo, index) => {
@@ -224,9 +241,7 @@ export default function OnThisDayCard() {
                 <span
                   key={i}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
-                    currentIndex === i
-                      ? 'w-5 bg-white'
-                      : 'w-1.5 bg-white/40'
+                    currentIndex === i ? 'w-5 bg-white' : 'w-1.5 bg-white/40'
                   }`}
                 />
               ))}
@@ -234,7 +249,120 @@ export default function OnThisDayCard() {
           ) : null}
         </div>
       </div>
+
+      {/* ----------------- Desktop Horizontal Layout (>= 768px / hidden md:flex) ----------------- */}
+      <div
+        onMouseEnter={() => {
+          isHoveredRef.current = true;
+        }}
+        onMouseLeave={() => {
+          isHoveredRef.current = false;
+        }}
+        onClick={() => {
+          if (currentPhoto?.post_id) {
+            navigate(`/posts/${currentPhoto.post_id}`);
+          }
+        }}
+        className="hidden md:flex w-full max-w-[720px] mx-auto rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-ksl-sm p-5 items-center gap-6 text-left cursor-pointer group select-none relative hover:border-[var(--primary)]/30 transition-colors"
+      >
+        {/* Left: Square 1:1 Slideshow Frame (clamped 240px - 320px) */}
+        <div className="w-[clamp(240px,28vw,300px)] aspect-square shrink-0 rounded-2xl overflow-hidden relative bg-[var(--surface-2)] border border-[var(--border)] shadow-sm">
+          {photos.map((photo, index) => {
+            const isActive = index === currentIndex;
+            return (
+              <img
+                key={photo.image_id || photo.storage_path}
+                src={photo.url}
+                alt={photo.caption || `Photo from ${photo.year}`}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-in-out ${
+                  isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+                }`}
+              />
+            );
+          })}
+        </div>
+
+        {/* Right: Title, Year badge, Author name, Dots and Pause control */}
+        <div className="flex-1 min-w-0 flex flex-col justify-between py-1 self-stretch">
+          {/* Top section: Title, Year badge, Author */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-[var(--primary)]/15 text-[var(--link)] flex items-center justify-center shrink-0">
+                  <Calendar className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+                  On this day
+                </span>
+              </div>
+
+              {/* Year Badge */}
+              <span className="px-3 py-1 rounded-full bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border)] text-xs font-bold shrink-0">
+                {currentPhoto.year}
+              </span>
+            </div>
+
+            {/* Author Name and optional caption */}
+            <div className="space-y-1">
+              <h3 className="font-display text-base sm:text-lg font-bold text-[var(--text)] line-clamp-1">
+                Photo by <span className="text-[var(--primary)]">{currentPhoto.author_name}</span>
+              </h3>
+              {currentPhoto.caption ? (
+                <p className="text-xs sm:text-sm text-[var(--muted)] line-clamp-2 leading-relaxed">
+                  {currentPhoto.caption}
+                </p>
+              ) : (
+                <p className="text-xs text-[var(--muted)]">
+                  Memories posted on this date in earlier years
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Bottom section: Dots & Pause Control (vertically balanced) */}
+          <div className="flex items-center justify-between gap-4 pt-3 border-t border-[var(--border)]">
+            {/* Dots */}
+            {photos.length > 1 ? (
+              <div className="flex items-center gap-1.5 min-w-0">
+                {photos.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-label={`Go to slide ${i + 1}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCurrentIndex(i);
+                    }}
+                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                      currentIndex === i
+                        ? 'w-5 bg-[var(--primary)]'
+                        : 'w-1.5 bg-[var(--border-strong)] hover:bg-[var(--muted)]'
+                    }`}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div />
+            )}
+
+            {/* Pause / Play button */}
+            {photos.length > 1 ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPaused((v) => !v);
+                }}
+                aria-label={paused ? 'Resume slideshow' : 'Pause slideshow'}
+                className="min-h-[44px] min-w-[44px] -mr-2 -mb-2 flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer rounded-lg hover:bg-[var(--surface-2)]"
+              >
+                {paused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
-

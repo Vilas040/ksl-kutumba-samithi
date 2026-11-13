@@ -1,6 +1,168 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="KSL Kutumba Samithi">
-  <rect width="192" height="192" rx="44" fill="#E86A33" />
-  <circle cx="96" cy="96" r="56" fill="none" stroke="#FFFBF5" stroke-width="12" />
-  <text x="96" y="109" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="40" font-weight="800" fill="#FFFBF5">KSL</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" role="img" aria-label="KSL Kutumba Samithi">
+  <defs>
+    <!-- Background Gradients -->
+    <radialGradient id="kslBgGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#3D2619" />
+      <stop offset="60%" stop-color="#211510" />
+      <stop offset="100%" stop-color="#140D0A" />
+    </radialGradient>
 
+    <radialGradient id="ambientSunlight" cx="50%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.22" />
+      <stop offset="50%" stop-color="#D97706" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="plateDepth" cx="48%" cy="44%" r="52%">
+      <stop offset="0%" stop-color="#2D1E17" />
+      <stop offset="70%" stop-color="#170F0C" />
+      <stop offset="100%" stop-color="#0F0907" />
+    </radialGradient>
+
+    <!-- Metallic Gold Gradients -->
+    <linearGradient id="goldLight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B2" />
+      <stop offset="30%" stop-color="#FCD34D" />
+      <stop offset="70%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+
+    <linearGradient id="goldDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="50%" stop-color="#B45309" />
+      <stop offset="85%" stop-color="#78350F" />
+      <stop offset="100%" stop-color="#451A03" />
+    </linearGradient>
+
+    <linearGradient id="goldRim" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#FFFBEB" />
+      <stop offset="25%" stop-color="#FCD34D" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="75%" stop-color="#B45309" />
+      <stop offset="100%" stop-color="#78350F" />
+    </linearGradient>
+
+    <!-- Warm Amber & Copper Gradient for 'Ku' -->
+    <linearGradient id="glyphGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#FFFBEB" />
+      <stop offset="18%" stop-color="#FDE68A" />
+      <stop offset="48%" stop-color="#F59E0B" />
+      <stop offset="82%" stop-color="#EA580C" />
+      <stop offset="100%" stop-color="#C2410C" />
+    </linearGradient>
+
+    <!-- Soft Drop Shadows -->
+    <filter id="medallionShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#000000" flood-opacity="0.75" />
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#F59E0B" flood-opacity="0.12" />
+    </filter>
+
+    <filter id="glyphShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.9" />
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.8" />
+    </filter>
+  </defs>
+
+  <!-- 1. Squircle App-Icon Base -->
+  <rect width="512" height="512" rx="116" fill="url(#kslBgGlow)" />
+  <rect width="510" height="510" x="1" y="1" rx="115" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="2" />
+  <circle cx="256" cy="256" r="236" fill="url(#ambientSunlight)" />
+
+  <!-- 2. Main Medallion Frame -->
+  <g filter="url(#medallionShadow)">
+    <!-- Outer Deep Shadow Trench -->
+    <circle cx="256" cy="256" r="214" fill="#0C0806" />
+
+    <!-- Outer Gold Beveled Rim -->
+    <circle cx="256" cy="256" r="208" fill="none" stroke="url(#goldRim)" stroke-width="11" />
+    <circle cx="256" cy="256" r="213" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.5" />
+    <circle cx="256" cy="256" r="203" fill="none" stroke="#381D0A" stroke-width="2.5" />
+
+    <!-- Braid Channel Background -->
+    <circle cx="256" cy="256" r="186" fill="none" stroke="#1F130D" stroke-width="32" />
+    <circle cx="256" cy="256" r="195" fill="none" stroke="url(#goldDark)" stroke-width="3" />
+    <circle cx="256" cy="256" r="177" fill="none" stroke="url(#goldDark)" stroke-width="3" />
+
+    <!-- Continuous Woven Unity Ribbon Ring (24-point braided weave) -->
+    <g stroke-linecap="round">
+      <line x1="433.0" y1="256.0" x2="444.4" y2="306.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="427.0" y1="301.8" x2="424.9" y2="353.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="409.3" y1="344.5" x2="393.9" y2="393.9" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="381.2" y1="381.2" x2="353.5" y2="424.9" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="344.5" y1="409.3" x2="306.5" y2="444.4" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="301.8" y1="427.0" x2="256.0" y2="451.0" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="256.0" y1="433.0" x2="205.5" y2="444.4" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="210.2" y1="427.0" x2="158.5" y2="424.9" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="167.5" y1="409.3" x2="118.1" y2="393.9" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="130.8" y1="381.2" x2="87.1" y2="353.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="102.7" y1="344.5" x2="67.6" y2="306.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="85.0" y1="301.8" x2="61.0" y2="256.0" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="79.0" y1="256.0" x2="67.6" y2="205.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="85.0" y1="210.2" x2="87.1" y2="158.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="102.7" y1="167.5" x2="118.1" y2="118.1" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="130.8" y1="130.8" x2="158.5" y2="87.1" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="167.5" y1="102.7" x2="205.5" y2="67.6" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="210.2" y1="85.0" x2="256.0" y2="61.0" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="256.0" y1="79.0" x2="306.5" y2="67.6" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="301.8" y1="85.0" x2="353.5" y2="87.1" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="344.5" y1="102.7" x2="393.9" y2="118.1" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="381.2" y1="130.8" x2="424.9" y2="158.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="409.3" y1="167.5" x2="444.4" y2="205.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="427.0" y1="210.2" x2="451.0" y2="256.0" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="451.0" y1="256.0" x2="427.0" y2="301.8" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="444.4" y1="306.5" x2="409.3" y2="344.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="424.9" y1="353.5" x2="381.2" y2="381.2" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="393.9" y1="393.9" x2="344.5" y2="409.3" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="353.5" y1="424.9" x2="301.8" y2="427.0" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="306.5" y1="444.4" x2="256.0" y2="433.0" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="256.0" y1="451.0" x2="210.2" y2="427.0" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="205.5" y1="444.4" x2="167.5" y2="409.3" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="158.5" y1="424.9" x2="130.8" y2="381.2" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="118.1" y1="393.9" x2="102.7" y2="344.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="87.1" y1="353.5" x2="85.0" y2="301.8" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="67.6" y1="306.5" x2="79.0" y2="256.0" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="61.0" y1="256.0" x2="85.0" y2="210.2" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="67.6" y1="205.5" x2="102.7" y2="167.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="87.1" y1="158.5" x2="130.8" y2="130.8" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="118.1" y1="118.1" x2="167.5" y2="102.7" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="158.5" y1="87.1" x2="210.2" y2="85.0" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="205.5" y1="67.6" x2="256.0" y2="79.0" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="256.0" y1="61.0" x2="301.8" y2="85.0" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="306.5" y1="67.6" x2="344.5" y2="102.7" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="353.5" y1="87.1" x2="381.2" y2="130.8" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="393.9" y1="118.1" x2="409.3" y2="167.5" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="424.9" y1="158.5" x2="427.0" y2="210.2" stroke="url(#goldLight)" stroke-width="5" />
+      <line x1="444.4" y1="205.5" x2="433.0" y2="256.0" stroke="url(#goldLight)" stroke-width="5" />
+    </g>
+
+    <!-- Inner Gold Beveled Rim -->
+    <circle cx="256" cy="256" r="164" fill="none" stroke="url(#goldRim)" stroke-width="9" />
+    <circle cx="256" cy="256" r="167" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5" />
+    <circle cx="256" cy="256" r="158" fill="url(#plateDepth)" />
+
+    <!-- Fine concentric watermark ring -->
+    <circle cx="256" cy="256" r="148" fill="none" stroke="#F59E0B" stroke-opacity="0.04" stroke-width="1.5" />
+  </g>
+
+  <!-- 3. The Authentic Kannada Akshara "ಕು" (Kutumba) -->
+  <g filter="url(#glyphShadow)">
+    <!-- Base Glyph with Rich Copper/Gold Gradient & Deep Stroke -->
+    <path
+      d="M56.88 2.16L56.88 2.16Q41.04 2.16 30.69-1.80Q20.34-5.76 15.39-12.15Q10.44-18.54 10.44-26.28L10.44-26.28Q10.44-32.76 12.42-37.35Q14.40-41.94 19.26-46.26L19.26-46.26L6.48-46.08L6.48-64.44L44.10-64.44Q47.52-65.88 49.59-67.95Q51.66-70.02 51.66-72.54L51.66-72.54Q51.66-74.70 50.40-76.68L50.40-76.68L6.30-76.68L6.30-99.36L60.48-99.36Q70.20-99.36 74.16-100.08Q78.12-100.80 79.92-102.06L79.92-102.06Q82.44-103.50 83.16-105.48Q83.88-107.46 83.88-110.34L83.88-110.34Q83.88-115.38 81.36-120.06Q78.84-124.74 74.16-130.14L74.16-130.14L94.14-141.84Q102.78-131.04 105.93-122.76Q109.08-114.48 109.08-105.48L109.08-105.48Q109.08-101.34 107.55-95.67Q106.02-90 101.34-85.50L101.34-85.50Q96.84-81.54 90.54-79.38Q84.24-77.22 73.44-76.86L73.44-76.86Q74.70-74.34 74.70-72.36L74.70-72.36Q74.70-67.68 72.36-64.44L72.36-64.44L108.18-64.44L108.18-46.08L95.40-46.26Q104.94-38.88 104.94-26.64L104.94-26.64Q104.94-18.90 100.08-12.33Q95.22-5.76 84.69-1.80Q74.16 2.16 56.88 2.16ZM57.60-20.16L57.60-20.16Q69.12-20.16 73.98-24.39Q78.84-28.62 78.84-34.38L78.84-34.38Q78.84-40.86 73.53-44.82Q68.22-48.78 57.60-48.78L57.60-48.78Q46.80-48.78 41.67-44.73Q36.54-40.68 36.54-34.38L36.54-34.38Q36.54-28.08 41.76-24.12Q46.98-20.16 57.60-20.16ZM130.86 2.16L130.86 2.16Q116.10 2.16 105.03-4.41Q93.96-10.98 83.34-22.32L83.34-22.32L98.46-38.88Q104.22-30.60 110.79-25.65Q117.36-20.70 126.54-20.70L126.54-20.70Q136.62-20.70 142.02-26.28Q147.42-31.86 147.42-41.76L147.42-41.76Q147.42-55.62 138.87-64.62Q130.32-73.62 117.54-79.56L117.54-79.56L131.22-101.70Q143.46-95.94 153-87.39Q162.54-78.84 168.12-67.32Q173.70-55.80 173.70-41.40L173.70-41.40Q173.70-21.78 163.08-9.81Q152.46 2.16 130.86 2.16Z"
+      transform="translate(134.5, 350.3) scale(1.35)"
+      fill="url(#glyphGrad)"
+      stroke="#9A3412"
+      stroke-width="2.5"
+    />
+    <!-- Specular Highlight Shimmer along upper curves -->
+    <path
+      d="M56.88 2.16L56.88 2.16Q41.04 2.16 30.69-1.80Q20.34-5.76 15.39-12.15Q10.44-18.54 10.44-26.28L10.44-26.28Q10.44-32.76 12.42-37.35Q14.40-41.94 19.26-46.26L19.26-46.26L6.48-46.08L6.48-64.44L44.10-64.44Q47.52-65.88 49.59-67.95Q51.66-70.02 51.66-72.54L51.66-72.54Q51.66-74.70 50.40-76.68L50.40-76.68L6.30-76.68L6.30-99.36L60.48-99.36Q70.20-99.36 74.16-100.08Q78.12-100.80 79.92-102.06L79.92-102.06Q82.44-103.50 83.16-105.48Q83.88-107.46 83.88-110.34L83.88-110.34Q83.88-115.38 81.36-120.06Q78.84-124.74 74.16-130.14L74.16-130.14L94.14-141.84Q102.78-131.04 105.93-122.76Q109.08-114.48 109.08-105.48L109.08-105.48Q109.08-101.34 107.55-95.67Q106.02-90 101.34-85.50L101.34-85.50Q96.84-81.54 90.54-79.38Q84.24-77.22 73.44-76.86L73.44-76.86Q74.70-74.34 74.70-72.36L74.70-72.36Q74.70-67.68 72.36-64.44L72.36-64.44L108.18-64.44L108.18-46.08L95.40-46.26Q104.94-38.88 104.94-26.64L104.94-26.64Q104.94-18.90 100.08-12.33Q95.22-5.76 84.69-1.80Q74.16 2.16 56.88 2.16ZM57.60-20.16L57.60-20.16Q69.12-20.16 73.98-24.39Q78.84-28.62 78.84-34.38L78.84-34.38Q78.84-40.86 73.53-44.82Q68.22-48.78 57.60-48.78L57.60-48.78Q46.80-48.78 41.67-44.73Q36.54-40.68 36.54-34.38L36.54-34.38Q36.54-28.08 41.76-24.12Q46.98-20.16 57.60-20.16ZM130.86 2.16L130.86 2.16Q116.10 2.16 105.03-4.41Q93.96-10.98 83.34-22.32L83.34-22.32L98.46-38.88Q104.22-30.60 110.79-25.65Q117.36-20.70 126.54-20.70L126.54-20.70Q136.62-20.70 142.02-26.28Q147.42-31.86 147.42-41.76L147.42-41.76Q147.42-55.62 138.87-64.62Q130.32-73.62 117.54-79.56L117.54-79.56L131.22-101.70Q143.46-95.94 153-87.39Q162.54-78.84 168.12-67.32Q173.70-55.80 173.70-41.40L173.70-41.40Q173.70-21.78 163.08-9.81Q152.46 2.16 130.86 2.16Z"
+      transform="translate(134.5, 350.3) scale(1.35)"
+      fill="none"
+      stroke="#FFFBEB"
+      stroke-width="1.2"
+      stroke-dasharray="10 14"
+      opacity="0.65"
+    />
+  </g>
+</svg>

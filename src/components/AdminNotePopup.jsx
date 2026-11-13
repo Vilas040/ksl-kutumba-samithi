@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Mail, X } from 'lucide-react';
 import { useAdminNotesContext } from '../context/AdminNotesContext';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 function formatNoteDate(isoStr) {
   if (!isoStr) return '';
@@ -34,20 +36,19 @@ export default function AdminNotePopup({ previewNote = null, onPreviewClose = nu
     }
   }, [activeNote?.id, markSeen, previewNote]);
 
-  // Lock background scroll and set initial focus
+  useScrollLock(Boolean(activeNote));
+
+  // Set initial focus
   useEffect(() => {
     if (!activeNote) return undefined;
 
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
     // Focus close button on mount
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       closeBtnRef.current?.focus();
     }, 50);
 
     return () => {
-      document.body.style.overflow = originalOverflow;
+      window.clearTimeout(timer);
     };
   }, [activeNote]);
 
@@ -170,19 +171,22 @@ export default function AdminNotePopup({ previewNote = null, onPreviewClose = nu
 
   if (!activeNote) return null;
 
-  return (
+  const content = (
     <div
       ref={backdropRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-note-popup-title"
       aria-describedby="admin-note-popup-body"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm safe-x safe-bottom"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm safe-x safe-bottom touch-none"
+      onTouchMove={(e) => {
+        if (e.target === e.currentTarget) e.preventDefault();
+      }}
     >
       <div
         ref={cardRef}
         style={{ transformOrigin: 'center center' }}
-        className="relative w-full max-w-[420px] rounded-[24px] bg-[var(--surface)] border border-[var(--border)] shadow-ksl-lg p-5 sm:p-6 text-left flex flex-col gap-4 overflow-hidden"
+        className="relative w-full max-w-[420px] rounded-[24px] bg-[var(--surface)] border border-[var(--border)] shadow-ksl-lg p-5 sm:p-6 text-left flex flex-col gap-4 overflow-hidden touch-auto overscroll-contain"
       >
         {/* Header row: badge, timestamp & 44px close icon */}
         <div className="flex items-start justify-between gap-3 min-w-0">
@@ -238,4 +242,6 @@ export default function AdminNotePopup({ previewNote = null, onPreviewClose = nu
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 }

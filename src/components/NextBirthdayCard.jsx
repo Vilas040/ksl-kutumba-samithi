@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Cake, ChevronRight, Sparkles } from 'lucide-react';
 import Avatar from './Avatar';
@@ -19,9 +19,10 @@ export default function NextBirthdayCard() {
 
   const [loading, setLoading] = useState(true);
   const [birthdayRows, setBirthdayRows] = useState([]);
+  const isMissingRef = useRef(false);
 
   const loadBirthdays = useCallback(async () => {
-    if (!supabase || !isMemberOrAdmin) {
+    if (!supabase || !isMemberOrAdmin || isMissingRef.current) {
       setBirthdayRows([]);
       setLoading(false);
       return;
@@ -32,7 +33,19 @@ export default function NextBirthdayCard() {
         limit_count: 5,
       });
 
-      if (!error && Array.isArray(data)) {
+      if (error) {
+        if (
+          error.code === 'PGRST202' ||
+          error.status === 404 ||
+          String(error.message || '').includes('Could not find the function')
+        ) {
+          isMissingRef.current = true;
+        }
+        setBirthdayRows([]);
+        return;
+      }
+
+      if (Array.isArray(data)) {
         setBirthdayRows(data);
       } else {
         setBirthdayRows([]);

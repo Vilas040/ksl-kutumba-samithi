@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Mail, X } from 'lucide-react';
 import { useAdminNotesContext } from '../context/AdminNotesContext';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 function formatNoteDate(isoStr) {
   if (!isoStr) return '';
@@ -33,15 +35,7 @@ export default function AdminNotesSheet() {
     }
   }, [sheetOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Lock background scroll when open
-  useEffect(() => {
-    if (!sheetOpen) return undefined;
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = originalOverflow;
-    };
-  }, [sheetOpen]);
+  useScrollLock(sheetOpen);
 
   // Escape key closes sheet
   useEffect(() => {
@@ -79,9 +73,9 @@ export default function AdminNotesSheet() {
     }
   };
 
-  return (
+  const content = (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4 safe-bottom"
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:p-4 safe-bottom touch-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-notes-sheet-title"
@@ -90,10 +84,13 @@ export default function AdminNotesSheet() {
           setSheetOpen(false);
         }
       }}
+      onTouchMove={(e) => {
+        if (e.target === e.currentTarget) e.preventDefault();
+      }}
     >
       <div
         ref={sheetContentRef}
-        className="w-full sm:max-w-lg max-h-[80dvh] bg-[var(--surface)] rounded-t-3xl sm:rounded-2xl border-t sm:border border-[var(--border)] flex flex-col overflow-hidden shadow-ksl-lg safe-x"
+        className="w-full sm:max-w-lg max-h-[80dvh] bg-[var(--surface)] rounded-t-3xl sm:rounded-2xl border-t sm:border border-[var(--border)] flex flex-col overflow-hidden shadow-ksl-lg safe-x touch-auto overscroll-contain"
       >
         {/* Mobile drag handle / touch target */}
         <div
@@ -193,5 +190,7 @@ export default function AdminNotesSheet() {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 }
 

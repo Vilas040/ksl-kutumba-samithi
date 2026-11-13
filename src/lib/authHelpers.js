@@ -91,3 +91,23 @@ export function getSafeErrorCode(error, fallback = 'ERR_UNKNOWN') {
   return fallback;
 }
 
+/**
+ * Validates and sanitizes a redirect destination path to prevent open redirects.
+ * Accepts only safe, same-origin relative paths starting with a single '/' (e.g. '/p/123').
+ */
+export function sanitizeRedirectPath(raw, fallback = '/') {
+  if (typeof raw !== 'string') return fallback;
+  if (/[\r\n\t]/.test(raw)) return fallback;
+  const trimmed = raw.trim();
+  if (
+    !trimmed.startsWith('/') ||
+    trimmed.startsWith('//') ||
+    trimmed.includes('\\') ||
+    /^\/[/\\]/.test(trimmed) ||
+    /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}
+

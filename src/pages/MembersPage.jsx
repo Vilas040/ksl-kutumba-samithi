@@ -7,6 +7,7 @@ import {
   EmptyState,
   MemberGridSkeleton,
   PageHeader,
+  SubPageHeader,
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -46,6 +47,29 @@ export default function MembersPage() {
 
   return (
     <section className="ksl-stagger space-y-5 sm:space-y-6">
+      <SubPageHeader
+        title={
+          <span>
+            Members <span className="ksl-num">({members.length})</span>
+          </span>
+        }
+        fallbackPath="/"
+        rightSlot={
+          <button
+            type="button"
+            onClick={loadMembers}
+            disabled={loading}
+            className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+          >
+            <RefreshCw
+              className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+        }
+      />
+
       <PageHeader
         kicker="KSL Members Directory"
         kickerIcon={Users}
@@ -59,20 +83,6 @@ export default function MembersPage() {
           isMemberOrAdmin
             ? 'Tap any friend to see their bio and shared WhatsApp or UPI details.'
             : 'Tap any member to read their display name and bio.'
-        }
-        actions={
-          <button
-            type="button"
-            onClick={loadMembers}
-            disabled={loading}
-            className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-          >
-            <RefreshCw
-              className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            <span>Refresh</span>
-          </button>
         }
       />
 

@@ -1,4 +1,6 @@
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useScrollLock } from '../../hooks/useScrollLock';
 
 export default function SheetModal({
   open = true,
@@ -13,17 +15,22 @@ export default function SheetModal({
   headerExtra = null,
   children,
 }) {
+  useScrollLock(open);
+
   if (!open) return null;
 
-  return (
+  const content = (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--ksl-overlay)] sm:p-4"
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[var(--ksl-overlay)] sm:p-4 touch-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
+      onTouchMove={(e) => {
+        if (e.target === e.currentTarget) e.preventDefault();
+      }}
     >
       <div
-        className={`w-full ${maxWidthClass} max-h-[92dvh] sm:max-h-[88dvh] bg-[var(--ksl-surface)] rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--ksl-border)] flex flex-col overflow-hidden safe-bottom`}
+        className={`w-full ${maxWidthClass} max-h-[92dvh] sm:max-h-[88dvh] bg-[var(--ksl-surface)] rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--ksl-border)] flex flex-col overflow-hidden safe-bottom touch-auto overscroll-contain`}
       >
         <div className="shrink-0 pt-2.5 pb-1 flex justify-center sm:hidden" aria-hidden="true">
           <span className="w-9 h-1 rounded-full bg-[var(--ksl-border-strong)]" />
@@ -60,7 +67,7 @@ export default function SheetModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] py-4 space-y-4">
+        <div className="flex-1 overflow-y-auto pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] py-4 space-y-4 overscroll-contain">
           {children}
         </div>
 
@@ -72,4 +79,6 @@ export default function SheetModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 }

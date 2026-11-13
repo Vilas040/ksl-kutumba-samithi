@@ -32,6 +32,7 @@ import {
   CardListSkeleton,
   EmptyState,
   PageHeader,
+  SubPageHeader,
   Tabs,
   getButtonClasses,
 } from '../components/ui';
@@ -267,13 +268,11 @@ export default function SaalaPage() {
 
   return (
     <div className="ksl-stagger space-y-6 pb-8 min-w-0">
-      <PageHeader
-        kicker="Peer loans"
-        kickerIcon={HandCoins}
+      <SubPageHeader
         title="Saala"
-        subtitle="Friendly, interest-free loans between friends — kept separate from Expenses and Settle up."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
+        fallbackPath="/"
+        rightSlot={
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => loadSaala()}
@@ -282,21 +281,28 @@ export default function SaalaPage() {
               className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
             >
               <RefreshCw
-                className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
+                className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
-              <span>Refresh</span>
+              <span className="hidden sm:inline">Refresh</span>
             </button>
             <button
               type="button"
               onClick={() => setAskOpen(true)}
-              className={getButtonClasses({ variant: 'primary' })}
+              className={getButtonClasses({ variant: 'primary', size: 'sm' })}
             >
-              <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Ask for Saala</span>
             </button>
           </div>
         }
+      />
+
+      <PageHeader
+        kicker="Peer loans"
+        kickerIcon={HandCoins}
+        title="Saala"
+        subtitle="Friendly, interest-free loans between friends — kept separate from Expenses and Settle up."
       />
 
       {error ? (

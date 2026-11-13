@@ -18,9 +18,10 @@ export default function OnThisDayCard() {
   const isVisibleRef = useRef(true);
   const touchStartXRef = useRef(0);
   const touchCurrentXRef = useRef(0);
+  const isMissingRef = useRef(false);
 
   const loadPhotos = useCallback(async () => {
-    if (!supabase || !session) {
+    if (!supabase || !session || isMissingRef.current) {
       setPhotos([]);
       setLoading(false);
       return;
@@ -31,7 +32,20 @@ export default function OnThisDayCard() {
         limit_count: 12,
       });
 
-      if (error || !Array.isArray(data) || data.length === 0) {
+      if (error) {
+        if (
+          error.code === 'PGRST202' ||
+          error.status === 404 ||
+          String(error.message || '').includes('Could not find the function')
+        ) {
+          isMissingRef.current = true;
+        }
+        setPhotos([]);
+        setLoading(false);
+        return;
+      }
+
+      if (!Array.isArray(data) || data.length === 0) {
         setPhotos([]);
         setLoading(false);
         return;

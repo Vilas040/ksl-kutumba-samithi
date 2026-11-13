@@ -37,6 +37,7 @@ import {
   Card,
   CardListSkeleton,
   EmptyState,
+  SubPageHeader,
   getButtonClasses,
 } from '../components/ui';
 
@@ -219,7 +220,8 @@ function SetAdminCodeScreen({ onDone }) {
   }
 
   return (
-    <section className="max-w-md mx-auto py-4 sm:py-8">
+    <section className="max-w-md mx-auto py-4 sm:py-8 space-y-4">
+      <SubPageHeader title="Admin setup" fallbackPath="/" />
       <Card variant="elevated" padding="p-5 sm:p-7" className="space-y-5">
         <div className="w-14 h-14 rounded-2xl bg-[var(--ksl-accent-soft)] flex items-center justify-center">
           <Key className="w-7 h-7 text-[var(--ksl-accent-text)]" aria-hidden="true" />
@@ -359,7 +361,8 @@ function EnterAdminCodeScreen({ onUnlocked }) {
   }
 
   return (
-    <section className="max-w-md mx-auto py-4 sm:py-8">
+    <section className="max-w-md mx-auto py-4 sm:py-8 space-y-4">
+      <SubPageHeader title="Admin panel" fallbackPath="/" />
       <Card variant="elevated" padding="p-5 sm:p-7" className="space-y-5">
         <div className="w-14 h-14 rounded-2xl bg-[var(--ksl-accent-soft)] flex items-center justify-center">
           <Lock className="w-7 h-7 text-[var(--ksl-accent-text)]" aria-hidden="true" />
@@ -489,6 +492,25 @@ function AdminPanelInner({ lockSession }) {
 
   return (
     <div className="space-y-5">
+      <SubPageHeader
+        title="Admin panel"
+        fallbackPath="/"
+        rightSlot={
+          <button
+            type="button"
+            onClick={handleLockAdmin}
+            disabled={locking}
+            className={getButtonClasses({
+              variant: 'secondary',
+              size: 'sm',
+            })}
+          >
+            <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">{locking ? 'Locking...' : 'Lock admin'}</span>
+          </button>
+        }
+      />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
         <div className="space-y-1.5 min-w-0">
@@ -499,20 +521,6 @@ function AdminPanelInner({ lockSession }) {
             Manage KSL Kutumba
           </h1>
         </div>
-
-        <button
-          type="button"
-          onClick={handleLockAdmin}
-          disabled={locking}
-          className={getButtonClasses({
-            variant: 'secondary',
-            size: 'sm',
-            className: 'self-start sm:self-auto shrink-0',
-          })}
-        >
-          <LogOut className="w-5 h-5 shrink-0" aria-hidden="true" />
-          <span>{locking ? 'Locking...' : 'Lock admin'}</span>
-        </button>
       </div>
 
       {/* Desktop / >= 420px Tab Bar */}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -24,6 +25,7 @@ import SettleUpSheet from '../components/SettleUpSheet';
 import StickerPickerPanel from '../components/StickerPickerPanel';
 import { Badge, EmptyState, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { useScrollLock } from '../hooks/useScrollLock';
 import { emitChatUpdated } from '../hooks/useChatUnread';
 import {
   CHAT_BODY_MAX_LENGTH,
@@ -75,6 +77,8 @@ export default function ChatPage() {
 
   // Live Saala cards shown inside chat threads: { [saala_request_id]: cardRow }
   const [saalaCardsById, setSaalaCardsById] = useState({});
+  // Shared posts shown inside chat threads: { [post_id]: postCardRow }
+  const [sharedPostsById, setSharedPostsById] = useState({});
   const [lendModalReq, setLendModalReq] = useState(null);
   const [saalaPayState, setSaalaPayState] = useState({
     open: false,
@@ -96,6 +100,7 @@ export default function ChatPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deletingMessage, setDeletingMessage] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState('');
+  useScrollLock(Boolean(show30DayModal || lightboxUrl));
 
   // Realtime connection status
   const [realtimeState, setRealtimeState] = useState('CONNECTING'); // CONNECTING | SUBSCRIBED | RECONNECTING
@@ -282,6 +287,59 @@ export default function ChatPage() {
     }
   }, [messages, loadSaalaCards]);
 
+  // Hydrate shared posts whenever thread messages change
+  const loadSharedPosts = useCallback(async (postIds) => {
+    if (!supabase || !Array.isArray(postIds) || postIds.length === 0) return;
+    const uniqueIds = Array.from(new Set(postIds.filter(Boolean)));
+    if (uniqueIds.length === 0) return;
+
+    try {
+      const { data, error } = await supabase.rpc('get_shared_posts_cards', {
+        p_post_ids: uniqueIds,
+      });
+      if (error || !Array.isArray(data)) return;
+
+      const paths = data.map((d) => d.storage_path).filter(Boolean);
+      let signedMap = {};
+      if (paths.length > 0) {
+        const { data: signedData } = await supabase.storage
+          .from('post-images')
+          .createSignedUrls(paths, 3600);
+        if (Array.isArray(signedData)) {
+          for (const item of signedData) {
+            if (item?.path && item?.signedUrl) {
+              signedMap[item.path] = item.signedUrl;
+            }
+          }
+        }
+      }
+
+      setSharedPostsById((prev) => {
+        const next = { ...prev };
+        for (const row of data) {
+          if (row?.id) {
+            next[row.id] = {
+              ...row,
+              signedUrl: signedMap[row.storage_path] || null,
+            };
+          }
+        }
+        return next;
+      });
+    } catch {
+      // Non-fatal if migration hasn't been run yet
+    }
+  }, []);
+
+  useEffect(() => {
+    const ids = messages
+      .filter((m) => m.kind === 'post_share' && m.post_id)
+      .map((m) => m.post_id);
+    if (ids.length > 0) {
+      loadSharedPosts(ids);
+    }
+  }, [messages, loadSharedPosts]);
+
   // Batch sign chat-media URLs cleanly for un-expired, non-deleted media
   const ensureMediaSigned = useCallback(async (msgList) => {
     if (!supabase || !Array.isArray(msgList) || msgList.length === 0) return;
@@ -359,7 +417,7 @@ export default function ChatPage() {
         const { data, error } = await supabase
           .from('messages')
           .select(
-            'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, created_at, deleted_at'
+            'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, post_id, created_at, deleted_at'
           )
           .eq('conversation_id', convId)
           .order('created_at', { ascending: false })
@@ -667,7 +725,7 @@ export default function ChatPage() {
       const { data, error } = await supabase
         .from('messages')
         .select(
-          'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, created_at, deleted_at'
+          'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, post_id, created_at, deleted_at'
         )
         .eq('conversation_id', activeConversationId)
         .or(`created_at.lt.${ts},and(created_at.eq.${ts},id.lt.${oldest.id})`)
@@ -1378,6 +1436,9 @@ export default function ChatPage() {
                               ? saalaCardsById[msg.saala_request_id] || null
                               : null
                           }
+                          postShareCard={
+                            msg.post_id ? sharedPostsById[msg.post_id] || null : null
+                          }
                           onLendSaala={(card) => setLendModalReq(card)}
                           onOpenImage={(url) => setLightboxUrl(url)}
                           onRequestDelete={(target) => setDeleteTarget(target)}
@@ -1530,77 +1591,89 @@ export default function ChatPage() {
       </div>
 
       {/* First-Time 30-Day Media Expiry Notice Dialog */}
-      {show30DayModal ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ksl-overlay)] p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="chat-media-notice-title"
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-[var(--ksl-warn-soft)] text-[var(--ksl-warn-text)] flex items-center justify-center shrink-0">
-                <Info className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div className="space-y-1 min-w-0">
-                <h3
-                  id="chat-media-notice-title"
-                  className="text-base font-semibold text-[var(--ksl-text-primary)]"
-                >
-                  Chat media note
-                </h3>
-                <p className="text-sm text-[var(--ksl-text-secondary)] leading-relaxed">
-                  Chat photos and videos are deleted after 30 days to keep storage
-                  free for everyone. (Videos max 30s &amp; 8 MB.)
-                </p>
-              </div>
-            </div>
+      {show30DayModal && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--ksl-overlay)] p-4 touch-none"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="chat-media-notice-title"
+              onTouchMove={(e) => {
+                if (e.target === e.currentTarget) e.preventDefault();
+              }}
+            >
+              <div className="w-full max-w-sm rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4 touch-auto overscroll-contain">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[var(--ksl-warn-soft)] text-[var(--ksl-warn-text)] flex items-center justify-center shrink-0">
+                    <Info className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <h3
+                      id="chat-media-notice-title"
+                      className="text-base font-semibold text-[var(--ksl-text-primary)]"
+                    >
+                      Chat media note
+                    </h3>
+                    <p className="text-sm text-[var(--ksl-text-secondary)] leading-relaxed">
+                      Chat photos and videos are deleted after 30 days to keep storage
+                      free for everyone. (Videos max 30s &amp; 8 MB.)
+                    </p>
+                  </div>
+                </div>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShow30DayModal(false)}
-                className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirm30DayNotice}
-                className={getButtonClasses({ variant: 'primary', size: 'sm' })}
-              >
-                Choose photo or video
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShow30DayModal(false)}
+                    className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirm30DayNotice}
+                    className={getButtonClasses({ variant: 'primary', size: 'sm' })}
+                  >
+                    Choose photo or video
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
 
       {/* Fullscreen Image Lightbox */}
-      {lightboxUrl ? (
-        <div
-          className="fixed inset-0 z-50 bg-[var(--ksl-lightbox)] flex flex-col items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Full photo preview"
-          onClick={() => setLightboxUrl('')}
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxUrl('')}
-            aria-label="Close photo preview"
-            className="self-end min-w-[44px] min-h-[44px] rounded-full bg-[var(--ksl-on-media)]/15 hover:bg-[var(--ksl-on-media)]/25 text-[var(--ksl-on-media)] flex items-center justify-center mb-3 cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-          <img
-            src={lightboxUrl}
-            alt="Full chat photo"
-            onClick={(e) => e.stopPropagation()}
-            className="max-w-full max-h-[82dvh] object-contain rounded-2xl"
-          />
-        </div>
-      ) : null}
+      {lightboxUrl && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[70] bg-[var(--ksl-lightbox)] flex flex-col items-center justify-center p-4 touch-none"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Full photo preview"
+              onClick={() => setLightboxUrl('')}
+              onTouchMove={(e) => {
+                if (e.target === e.currentTarget) e.preventDefault();
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setLightboxUrl('')}
+                aria-label="Close photo preview"
+                className="self-end min-w-[44px] min-h-[44px] rounded-full bg-[var(--ksl-on-media)]/15 hover:bg-[var(--ksl-on-media)]/25 text-[var(--ksl-on-media)] flex items-center justify-center mb-3 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <img
+                src={lightboxUrl}
+                alt="Full chat photo"
+                onClick={(e) => e.stopPropagation()}
+                className="max-w-full max-h-[82dvh] object-contain rounded-2xl"
+              />
+            </div>,
+            document.body
+          )
+        : null}
 
       {/* Delete Own Message Confirm */}
       <ConfirmDialog

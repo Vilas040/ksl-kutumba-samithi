@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Camera, Lock, X } from 'lucide-react';
 import { getButtonClasses } from '../components/ui';
+import { useScrollLock } from './useScrollLock';
 
 const RestrictedNoticeContext = createContext(null);
 
@@ -34,8 +36,12 @@ export function RestrictedNoticeProvider({ children }) {
       if (e.key === 'Escape') dismissRestricted();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    useScrollLock(Boolean(notice));
+
+  return () => window.removeEventListener('keydown', onKey);
   }, [notice, dismissRestricted]);
+
+  useScrollLock(Boolean(notice));
 
   return (
     <RestrictedNoticeContext.Provider
@@ -49,81 +55,87 @@ export function RestrictedNoticeProvider({ children }) {
     >
       {children}
 
-      {notice ? (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[var(--ksl-overlay)] backdrop-blur-xs"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="ksl-restricted-title"
-          aria-describedby="ksl-restricted-desc"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) dismissRestricted();
-          }}
-        >
-          <div className="ksl-pop-in relative w-full max-w-sm rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] shadow-ksl-md p-6 text-center space-y-4">
-            <button
-              type="button"
-              onClick={dismissRestricted}
-              aria-label="Close alert"
-              className="absolute top-3 right-3 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-muted)] hover:text-[var(--ksl-text-primary)] cursor-pointer"
-            >
-              <X className="w-5 h-5" aria-hidden="true" />
-            </button>
-
+      {notice && typeof document !== 'undefined'
+        ? createPortal(
             <div
-              key={notice.burst}
-              className="ksl-lock-vibrate mx-auto w-14 h-14 rounded-2xl bg-[var(--ksl-warn-soft)] text-[var(--ksl-warn-text)] border border-amber-500/30 flex items-center justify-center"
+              className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[var(--ksl-overlay)] backdrop-blur-xs touch-none"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="ksl-restricted-title"
+              aria-describedby="ksl-restricted-desc"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) dismissRestricted();
+              }}
+              onTouchMove={(e) => {
+                if (e.target === e.currentTarget) e.preventDefault();
+              }}
             >
-              <Lock className="w-7 h-7" aria-hidden="true" />
-            </div>
+              <div className="ksl-pop-in relative w-full max-w-sm rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] shadow-ksl-md p-6 text-center space-y-4 touch-auto overscroll-contain">
+                <button
+                  type="button"
+                  onClick={dismissRestricted}
+                  aria-label="Close alert"
+                  className="absolute top-3 right-3 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-muted)] hover:text-[var(--ksl-text-primary)] cursor-pointer"
+                >
+                  <X className="w-5 h-5" aria-hidden="true" />
+                </button>
 
-            <div className="space-y-2 pt-1">
-              <h2
-                id="ksl-restricted-title"
-                className="font-display text-lg sm:text-xl font-bold text-[var(--ksl-text-primary)]"
-              >
-                Restricted to members only
-              </h2>
-              <p
-                id="ksl-restricted-desc"
-                className="text-sm text-[var(--ksl-text-secondary)] leading-relaxed break-words"
-              >
-                <span className="font-semibold text-[var(--ksl-text-primary)]">
-                  {notice.featureName}
-                </span>{' '}
-                is private to approved KSL Kutumba Samithi members. As a visitor,
-                you can view photo posts.
-              </p>
-            </div>
+                <div
+                  key={notice.burst}
+                  className="ksl-lock-vibrate mx-auto w-14 h-14 rounded-2xl bg-[var(--ksl-warn-soft)] text-[var(--ksl-warn-text)] border border-amber-500/30 flex items-center justify-center"
+                >
+                  <Lock className="w-7 h-7" aria-hidden="true" />
+                </div>
 
-            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
-              <Link
-                to="/posts"
-                onClick={dismissRestricted}
-                className={getButtonClasses({
-                  variant: 'primary',
-                  size: 'md',
-                  fullWidth: true,
-                })}
-              >
-                <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>View posts</span>
-              </Link>
-              <button
-                type="button"
-                onClick={dismissRestricted}
-                className={getButtonClasses({
-                  variant: 'secondary',
-                  size: 'md',
-                  fullWidth: true,
-                })}
-              >
-                OK
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+                <div className="space-y-2 pt-1">
+                  <h2
+                    id="ksl-restricted-title"
+                    className="font-display text-lg sm:text-xl font-bold text-[var(--ksl-text-primary)]"
+                  >
+                    Restricted to members only
+                  </h2>
+                  <p
+                    id="ksl-restricted-desc"
+                    className="text-sm text-[var(--ksl-text-secondary)] leading-relaxed break-words"
+                  >
+                    <span className="font-semibold text-[var(--ksl-text-primary)]">
+                      {notice.featureName}
+                    </span>{' '}
+                    is private to approved KSL Kutumba Samithi members. As a visitor,
+                    you can view photo posts.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+                  <Link
+                    to="/posts"
+                    onClick={dismissRestricted}
+                    className={getButtonClasses({
+                      variant: 'primary',
+                      size: 'md',
+                      fullWidth: true,
+                    })}
+                  >
+                    <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>View posts</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={dismissRestricted}
+                    className={getButtonClasses({
+                      variant: 'secondary',
+                      size: 'md',
+                      fullWidth: true,
+                    })}
+                  >
+                    OK
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </RestrictedNoticeContext.Provider>
   );
 }

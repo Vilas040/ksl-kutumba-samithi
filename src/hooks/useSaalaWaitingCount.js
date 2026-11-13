@@ -15,9 +15,10 @@ export function useSaalaWaitingCount() {
 
   const [saalaWaitingCount, setSaalaWaitingCount] = useState(0);
   const inFlightRef = useRef(false);
+  const isMissingRef = useRef(false);
 
   const refreshSaalaWaiting = useCallback(async () => {
-    if (!supabase || !isMemberOrAdmin) {
+    if (!supabase || !isMemberOrAdmin || isMissingRef.current) {
       setSaalaWaitingCount(0);
       return;
     }
@@ -25,7 +26,18 @@ export function useSaalaWaitingCount() {
     inFlightRef.current = true;
     try {
       const { data, error } = await supabase.rpc('get_saala_waiting_count');
-      if (!error && data !== null && data !== undefined) {
+      if (error) {
+        if (
+          error.code === 'PGRST202' ||
+          error.status === 404 ||
+          String(error.message || '').includes('Could not find the function')
+        ) {
+          isMissingRef.current = true;
+        }
+        setSaalaWaitingCount(0);
+        return;
+      }
+      if (data !== null && data !== undefined) {
         setSaalaWaitingCount(Math.max(0, Number(data) || 0));
       }
     } catch {

@@ -16,9 +16,10 @@ export function useChatUnread() {
   const [unreadTotal, setUnreadTotal] = useState(0);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
   const inFlightRef = useRef(false);
+  const isMissingRef = useRef(false);
 
   const refreshUnread = useCallback(async () => {
-    if (!supabase || !isMemberOrAdmin) {
+    if (!supabase || !isMemberOrAdmin || isMissingRef.current) {
       setUnreadTotal(0);
       return;
     }
@@ -26,7 +27,18 @@ export function useChatUnread() {
     inFlightRef.current = true;
     try {
       const { data, error } = await supabase.rpc('get_my_conversations');
-      if (!error && Array.isArray(data)) {
+      if (error) {
+        if (
+          error.code === 'PGRST202' ||
+          error.status === 404 ||
+          String(error.message || '').includes('Could not find the function')
+        ) {
+          isMissingRef.current = true;
+        }
+        setUnreadTotal(0);
+        return;
+      }
+      if (Array.isArray(data)) {
         const total = data.reduce(
           (acc, row) => acc + Math.max(0, Number(row?.unread_count || 0)),
           0

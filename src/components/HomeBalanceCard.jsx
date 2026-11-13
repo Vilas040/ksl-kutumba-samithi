@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Coins, TrendingDown, TrendingUp } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
@@ -21,20 +21,35 @@ export default function HomeBalanceCard() {
     status: 'settled',
   });
 
+  const isMissingRef = useRef(false);
+
   const loadBalances = useCallback(async () => {
-    if (!supabase || !isMemberOrAdmin || !user?.id) {
+    if (!supabase || !isMemberOrAdmin || !user?.id || isMissingRef.current) {
       setLoading(false);
       return;
     }
 
     try {
-      const [pairRes, eventsRes] = await Promise.all([
+      const [pairRes, eventsRes] = await Promise.allSettled([
         supabase.rpc('get_my_daily_pair_entries'),
         supabase.rpc('get_my_events'),
       ]);
 
-      const pairEntries = Array.isArray(pairRes.data) ? pairRes.data : [];
-      const occasionEvents = Array.isArray(eventsRes.data) ? eventsRes.data : [];
+      const pairEntries =
+        pairRes.status === 'fulfilled' && !pairRes.value.error && Array.isArray(pairRes.value.data)
+          ? pairRes.value.data
+          : [];
+      const occasionEvents =
+        eventsRes.status === 'fulfilled' && !eventsRes.value.error && Array.isArray(eventsRes.value.data)
+          ? eventsRes.value.data
+          : [];
+
+      if (
+        (pairRes.status === 'fulfilled' && pairRes.value.error?.code === 'PGRST202') ||
+        (eventsRes.status === 'fulfilled' && eventsRes.value.error?.code === 'PGRST202')
+      ) {
+        isMissingRef.current = true;
+      }
 
       const dailyNetting = computeDailyPairNetting(pairEntries, user.id);
       const computed = computeHomeBalance({ dailyNetting, occasionEvents });

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Cake,
   Camera,
+  Check,
   CheckCircle2,
   ChevronRight,
-  Cake,
   History,
   Loader2,
   LogOut,
   Mail,
+  Minus,
   Phone,
   Save,
   Shield,
@@ -18,13 +20,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
-import {
-  Badge,
-  Card,
-  CONTROL_INPUT_CLASSES,
-  PageHeader,
-  getButtonClasses,
-} from '../components/ui';
+import { Badge, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 import { formatFriendOfLine } from '../lib/circleHelpers';
@@ -38,6 +34,51 @@ import { compressAvatarImage } from '../lib/imageCompression';
 import { supabase } from '../lib/supabase';
 import BirthdayPicker from '../components/BirthdayPicker';
 import { formatBirthdayDisplay, validateBirthdayDate } from '../lib/homeHelpers';
+
+function SwitchRow({ checked, onChange, label, description }) {
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onChange}
+      onKeyDown={(e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          onChange();
+        }
+      }}
+      className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[var(--surface-2)]/60 hover:bg-[var(--surface-2)] border border-[var(--border)] transition-colors cursor-pointer select-none"
+    >
+      <div className="space-y-0.5 min-w-0 flex-1">
+        <p className="text-sm font-semibold text-[var(--text)] break-words">{label}</p>
+        {description ? (
+          <p className="text-xs text-[var(--muted)] leading-relaxed break-words">
+            {description}
+          </p>
+        ) : null}
+      </div>
+
+      <div
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        className={`w-[52px] h-[32px] rounded-full p-1 transition-colors shrink-0 flex items-center ${
+          checked
+            ? 'bg-[var(--primary)] justify-end'
+            : 'bg-[var(--muted)]/25 border border-[var(--border)] justify-start'
+        }`}
+      >
+        <span className="w-6 h-6 rounded-full bg-[var(--surface)] shadow-ksl-sm flex items-center justify-center transition-transform">
+          {checked ? (
+            <Check className="w-3.5 h-3.5 text-[var(--primary)] stroke-[3]" aria-hidden="true" />
+          ) : (
+            <Minus className="w-3.5 h-3.5 text-[var(--muted)] stroke-[3]" aria-hidden="true" />
+          )}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export default function ProfilePage() {
   const { user, profile, role, circles, refreshProfile, signOut, birthday, setMyBirthday } = useAuth();
@@ -331,143 +372,177 @@ export default function ProfilePage() {
     : pendingAvatar?.previewUrl || avatarUrl || null;
   const email = profile?.email || user?.email || '—';
   const roleLabel = formatRoleLabel(role);
+  const savedDisplayName = profile?.display_name?.trim() || '';
 
   return (
-    <section className="ksl-stagger max-w-2xl mx-auto space-y-6">
-      <PageHeader
-        kicker="Account & Privacy"
-        kickerIcon={User}
-        kickerVariant="saffron"
-        title="Your Profile"
-        subtitle="Update how friends in Kumaraswamy Layout see you."
-        actions={
-          <button
-            type="button"
-            onClick={handleSignOut}
-            disabled={signingOut}
-            className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-          >
-            <LogOut className="w-5 h-5 shrink-0" aria-hidden="true" />
-            <span>{signingOut ? 'Logging out...' : 'Log out'}</span>
-          </button>
-        }
-      />
+    <section className="max-w-2xl mx-auto space-y-4 pb-[calc(140px+env(safe-area-inset-bottom,0px))] md:pb-12">
+      {/* 1. Header: Title & Saved Name Greeting */}
+      <div className="space-y-1 px-1">
+        <h1 className="font-display font-bold text-2xl sm:text-3xl text-[var(--text)] tracking-tight">
+          Your Profile
+        </h1>
+        <p className="text-lg sm:text-xl font-semibold [text-wrap:balance] truncate">
+          <span className="text-[var(--muted)]">Hello! </span>
+          {savedDisplayName ? (
+            <span className="text-[var(--text)]">{savedDisplayName}</span>
+          ) : null}
+        </p>
+      </div>
 
-      <Card as="form" onSubmit={handleSave} variant="elevated" padding="p-5 sm:p-7" className="space-y-6" noValidate>
-        {/* Top Summary & Avatar Upload */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
-          <Avatar
-            src={displayedAvatarSrc}
-            name={displayName || email}
-            sizeClass="w-20 h-20 text-2xl"
-          />
-
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <Badge
-                variant={
-                  role === 'admin'
-                    ? 'teal'
-                    : role === 'member'
-                      ? 'saffron'
-                      : 'warn'
-                }
-                icon={Shield}
-              >
-                {roleLabel}
-              </Badge>
-              <span className="inline-flex items-center gap-1.5 text-xs text-[var(--ksl-text-secondary)] min-w-0 break-all">
-                <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{email}</span>
-              </span>
-            </div>
-
-            {isMemberOrAdmin && friendOfLine ? (
-              <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--ksl-accent-text)] break-words">
-                <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{friendOfLine}</span>
-              </p>
-            ) : null}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileInputRef}
-                id="avatar-file-input"
-                type="file"
-                accept="image/*"
-                onChange={handleFileSelect}
-                className="sr-only"
-              />
-              <label
-                htmlFor="avatar-file-input"
-                className={getButtonClasses({ variant: 'subtle', size: 'sm' })}
-              >
-                {compressing ? (
-                  <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
-                ) : (
-                  <Camera className="w-5 h-5 shrink-0" aria-hidden="true" />
-                )}
-                <span>{compressing ? 'Compressing...' : 'Change photo'}</span>
-              </label>
-
-              {displayedAvatarSrc ? (
-                <button
-                  type="button"
-                  onClick={handleClearPhoto}
-                  className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
-                >
-                  <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>Remove</span>
-                </button>
-              ) : null}
-            </div>
-
-            {pendingAvatar ? (
-              <p className="text-xs font-semibold text-[var(--ksl-accent-text)] ksl-num">
-                Compressed to {Math.round(pendingAvatar.sizeBytes / 1024)} KB (
-                {pendingAvatar.width}&times;{pendingAvatar.height}) &mdash; save to
-                upload.
-              </p>
-            ) : (
-              <p className="text-xs text-[var(--ksl-text-secondary)]">
-                Auto-compressed in your browser (max 256&times;256, under 100 KB).
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Display Name & Bio */}
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="profile-display-name"
-              className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
-            >
-              Display name
-            </label>
-            <input
-              id="profile-display-name"
-              type="text"
-              maxLength={40}
-              required
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              onFocus={(e) =>
-                e.currentTarget.scrollIntoView({ block: 'nearest' })
-              }
-              className={CONTROL_INPUT_CLASSES}
+      {/* 2. Hero Card: Centered 96px Avatar with caramel ring & glow */}
+      <div
+        className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 text-center flex flex-col items-center gap-3.5"
+        style={{ animationDelay: '0ms' }}
+      >
+        <div className="relative inline-block my-1">
+          <div className="relative rounded-full ring-4 ring-[var(--primary)]/40 shadow-[0_0_28px_rgba(217,142,74,0.30)] inline-flex">
+            <Avatar
+              src={displayedAvatarSrc}
+              name={displayName || email}
+              sizeClass="w-24 h-24 text-3xl"
+              roundedClass="rounded-full"
             />
           </div>
 
+          {/* 44px round camera badge on corner */}
+          <input
+            ref={fileInputRef}
+            id="avatar-file-input"
+            type="file"
+            accept="image/*"
+            onChange={handleFileSelect}
+            className="sr-only"
+          />
+          <label
+            htmlFor="avatar-file-input"
+            aria-label="Change photo"
+            className="absolute -bottom-1 -right-1 min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-[var(--primary)] text-[var(--on-primary)] shadow-ksl-sm flex items-center justify-center cursor-pointer hover:opacity-95 active:scale-95 transition-all focus-within:ring-2 focus-within:ring-[var(--primary)]"
+          >
+            {compressing ? (
+              <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Camera className="w-5 h-5" aria-hidden="true" />
+            )}
+          </label>
+        </div>
+
+        {/* Change photo text link & remove */}
+        <div className="flex items-center justify-center gap-3">
+          <label
+            htmlFor="avatar-file-input"
+            className="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+          >
+            Change photo
+          </label>
+          {displayedAvatarSrc ? (
+            <button
+              type="button"
+              onClick={handleClearPhoto}
+              className="text-xs text-[var(--accent-red)] hover:underline cursor-pointer"
+            >
+              Remove photo
+            </button>
+          ) : null}
+        </div>
+
+        {/* Display name & Quiet Chips */}
+        <div className="space-y-2 w-full max-w-sm">
+          <h2 className="font-display font-bold text-lg text-[var(--text)] truncate">
+            {displayName || email}
+          </h2>
+
+          <div className="flex flex-wrap items-center justify-center gap-1.5 min-w-0">
+            <Badge
+              variant={
+                role === 'admin'
+                  ? 'teal'
+                  : role === 'member'
+                    ? 'saffron'
+                    : 'warn'
+              }
+              icon={Shield}
+            >
+              {roleLabel}
+            </Badge>
+
+            <span className="text-xs text-[var(--muted)] bg-[var(--surface-2)] px-2.5 py-1 rounded-full border border-[var(--border)] inline-flex items-center gap-1.5 max-w-[200px] truncate">
+              <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{email}</span>
+            </span>
+
+            {isMemberOrAdmin && friendOfLine ? (
+              <span className="text-xs font-semibold text-[var(--primary)] bg-[var(--primary)]/10 px-2.5 py-1 rounded-full border border-[var(--primary)]/20 inline-flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{friendOfLine}</span>
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Browser compression caption */}
+        {pendingAvatar ? (
+          <p className="text-xs font-semibold text-[var(--primary)] ksl-num">
+            Compressed to {Math.round(pendingAvatar.sizeBytes / 1024)} KB (
+            {pendingAvatar.width}&times;{pendingAvatar.height}) &mdash; save to upload.
+          </p>
+        ) : (
+          <p className="text-xs text-[var(--muted)]">
+            Auto-compressed in your browser (max 256&times;256, under 100 KB).
+          </p>
+        )}
+      </div>
+
+      {/* Main Profile Form */}
+      <form onSubmit={handleSave} noValidate className="space-y-4">
+        {/* Card 1: About you */}
+        <div
+          className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4"
+          style={{ animationDelay: '40ms' }}
+        >
+          <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+            <User className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
+            <span>About you</span>
+          </div>
+
+          {/* Display Name Input */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="profile-display-name"
+              className="block text-sm font-semibold text-[var(--text)]"
+            >
+              Display name
+            </label>
+            <div className="relative flex items-center">
+              <User
+                className="w-5 h-5 text-[var(--muted)] absolute left-4 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                id="profile-display-name"
+                type="text"
+                maxLength={40}
+                required
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                onFocus={(e) =>
+                  e.currentTarget.scrollIntoView({ block: 'nearest' })
+                }
+                placeholder="Your name"
+                className="w-full h-14 min-h-[56px] pl-12 pr-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+              />
+            </div>
+          </div>
+
+          {/* Bio Input */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="profile-bio"
-                className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
+                className="block text-sm font-semibold text-[var(--text)]"
               >
                 Short bio
               </label>
-              <span className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
+              <span className="text-xs text-[var(--muted)] font-mono">
                 {bio.length} / 300
               </span>
             </div>
@@ -481,109 +556,101 @@ export default function ProfilePage() {
                 e.currentTarget.scrollIntoView({ block: 'nearest' })
               }
               placeholder="Filter coffee enthusiast, cricket on Sundays..."
-              className={`${CONTROL_INPUT_CLASSES} min-h-[88px]`}
+              className="w-full p-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all resize-none min-h-[96px]"
             />
           </div>
         </div>
 
-        {/* Members & Admin Only Contact Settings */}
+        {/* Card 2: Contact and UPI (Member and Admin only) */}
         {isMemberOrAdmin ? (
-          <div className="rounded-2xl bg-[var(--ksl-surface-muted)]/70 border border-[var(--ksl-border)] p-4 sm:p-5 space-y-5">
+          <div
+            className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4"
+            style={{ animationDelay: '80ms' }}
+          >
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-[var(--ksl-text-primary)]">
-                Member Contact &amp; UPI (Optional)
-              </h2>
-              <p className="text-xs sm:text-sm text-[var(--ksl-text-secondary)] break-words">
+              <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+                <Phone className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
+                <span>Contact and UPI</span>
+              </div>
+              <p className="text-xs text-[var(--muted)] leading-relaxed">
                 Only approved members can see these, and only if you turn on the
                 switches below. Visitors never see phone numbers or UPI IDs.
               </p>
             </div>
 
             {contactsLoading ? (
-              <div className="flex items-center gap-2 text-sm text-[var(--ksl-text-secondary)]">
-                <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
+              <div className="flex items-center gap-2 py-4 text-sm text-[var(--muted)]">
+                <Loader2 className="w-5 h-5 animate-spin text-[var(--primary)]" aria-hidden="true" />
                 <span>Loading your saved contact settings...</span>
               </div>
             ) : (
-              <>
-                {/* Phone */}
-                <div className="space-y-3">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="profile-phone"
-                      className="text-sm font-semibold text-[var(--ksl-text-primary)] flex items-center gap-1.5"
+              <div className="space-y-4">
+                {/* Phone number joined row */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="profile-phone"
+                    className="block text-sm font-semibold text-[var(--text)]"
+                  >
+                    WhatsApp / Phone number
+                  </label>
+                  <div className="flex items-center h-14 min-h-[56px] rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/20 transition-all overflow-hidden">
+                    <select
+                      aria-label="Country code"
+                      value={countryCode}
+                      onChange={(e) => setCountryCode(e.target.value)}
+                      className="h-full px-3 bg-transparent text-base font-medium text-[var(--text)] border-r border-[var(--border)] cursor-pointer focus:outline-none shrink-0"
                     >
-                      <Phone className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
-                      <span>WhatsApp / Phone number</span>
-                    </label>
-                    <div className="flex flex-col min-[420px]:flex-row gap-2">
-                      <select
-                        aria-label="Country code"
-                        value={countryCode}
-                        onChange={(e) => setCountryCode(e.target.value)}
-                        className={`${CONTROL_INPUT_CLASSES} min-[420px]:w-40 shrink-0 bg-[var(--ksl-surface)] cursor-pointer`}
-                      >
-                        {COUNTRY_CODES.map((c) => (
-                          <option key={c.code} value={c.code}>
-                            {c.label}
-                          </option>
-                        ))}
-                      </select>
+                      {COUNTRY_CODES.map((c) => (
+                        <option
+                          key={c.code}
+                          value={c.code}
+                          className="bg-[var(--surface)] text-[var(--text)]"
+                        >
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
 
-                      <input
-                        id="profile-phone"
-                        type="tel"
-                        inputMode="numeric"
-                        value={phoneLocal}
-                        onChange={(e) =>
-                          setPhoneLocal(e.target.value.replace(/\D/g, ''))
-                        }
-                        onFocus={(e) =>
-                          e.currentTarget.scrollIntoView({ block: 'nearest' })
-                        }
-                        placeholder="9876543210"
-                        className={`${CONTROL_INPUT_CLASSES} flex-1 min-w-0 bg-[var(--ksl-surface)] ksl-num`}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 min-w-0">
-                    <span className="text-sm font-medium text-[var(--ksl-text-primary)] break-words">
-                      Show my phone to members
-                    </span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={showPhone}
-                      aria-label="Show my phone to members"
-                      onClick={() => setShowPhone((v) => !v)}
-                      className={`min-w-[56px] min-h-[44px] px-1.5 rounded-full flex items-center shrink-0 transition-colors cursor-pointer ${
-                        showPhone
-                          ? 'bg-[var(--ksl-accent)]'
-                          : 'bg-[var(--ksl-border-strong)]'
-                      }`}
-                    >
-                      <span
-                        className={`w-7 h-7 rounded-full bg-[var(--ksl-surface)] shadow-sm transform transition-transform ${
-                          showPhone ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
+                    <input
+                      id="profile-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      value={phoneLocal}
+                      onChange={(e) =>
+                        setPhoneLocal(e.target.value.replace(/\D/g, ''))
+                      }
+                      onFocus={(e) =>
+                        e.currentTarget.scrollIntoView({ block: 'nearest' })
+                      }
+                      placeholder="9876543210"
+                      className="h-full flex-1 min-w-0 px-3.5 bg-transparent border-none text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none ksl-num"
+                    />
                   </div>
                 </div>
 
-                <hr className="border-[var(--ksl-border)]" />
+                {/* Switch: Show my phone */}
+                <SwitchRow
+                  checked={showPhone}
+                  onChange={() => setShowPhone((v) => !v)}
+                  label="Show my phone to members"
+                  description="Allows active members to see your number and call you on WhatsApp."
+                />
 
-                {/* UPI ID */}
-                <div className="space-y-3">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="profile-upi"
-                      className="text-sm font-semibold text-[var(--ksl-text-primary)] flex items-center gap-1.5"
-                    >
-                      <Wallet className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
-                      <span>UPI ID</span>
-                    </label>
+                <hr className="border-[var(--border)]" />
+
+                {/* UPI ID input */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="profile-upi"
+                    className="block text-sm font-semibold text-[var(--text)]"
+                  >
+                    UPI ID
+                  </label>
+                  <div className="relative flex items-center">
+                    <Wallet
+                      className="w-5 h-5 text-[var(--muted)] absolute left-4 pointer-events-none"
+                      aria-hidden="true"
+                    />
                     <input
                       id="profile-upi"
                       type="text"
@@ -596,122 +663,120 @@ export default function ProfilePage() {
                         e.currentTarget.scrollIntoView({ block: 'nearest' })
                       }
                       placeholder="name@okaxis"
-                      className={`${CONTROL_INPUT_CLASSES} bg-[var(--ksl-surface)]`}
+                      className="w-full h-14 min-h-[56px] pl-12 pr-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
                     />
                   </div>
-
-                  <div className="flex items-center justify-between gap-3 min-w-0">
-                    <span className="text-sm font-medium text-[var(--ksl-text-primary)] break-words">
-                      Show my UPI ID to members
-                    </span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={showUpi}
-                      aria-label="Show my UPI ID to members"
-                      onClick={() => setShowUpi((v) => !v)}
-                      className={`min-w-[56px] min-h-[44px] px-1.5 rounded-full flex items-center shrink-0 transition-colors cursor-pointer ${
-                        showUpi
-                          ? 'bg-[var(--ksl-accent)]'
-                          : 'bg-[var(--ksl-border-strong)]'
-                      }`}
-                    >
-                      <span
-                        className={`w-7 h-7 rounded-full bg-[var(--ksl-surface)] shadow-sm transform transition-transform ${
-                          showUpi ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
-                  </div>
                 </div>
 
-                <hr className="border-[var(--ksl-border)]" />
-
-                {/* Birthday Row */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-3 min-w-0">
-                    <div className="space-y-0.5 min-w-0">
-                      <div className="flex items-center gap-1.5 font-semibold text-sm text-[var(--ksl-text-primary)]">
-                        <Cake className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
-                        <span>Birthday</span>
-                      </div>
-                      <p className="text-xs text-[var(--ksl-text-secondary)]">
-                        {birthday?.day && birthday?.month
-                          ? formatBirthdayDisplay(birthday.day, birthday.month, birthday.year)
-                          : 'Not set yet'}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingBirthday((v) => !v);
-                        setBirthdayError('');
-                        setBirthdaySuccess('');
-                      }}
-                      className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-                    >
-                      {editingBirthday ? 'Cancel' : 'Change'}
-                    </button>
-                  </div>
-
-                  <p className="text-xs text-[var(--muted)]">
-                    Only your day and month are shown to other members. Your year stays private.
-                  </p>
-
-                  {editingBirthday ? (
-                    <div className="p-4 rounded-2xl bg-[var(--surface-2)]/60 border border-[var(--border)] space-y-3">
-                      <BirthdayPicker
-                        day={bDay}
-                        month={bMonth}
-                        year={bYear}
-                        onDayChange={setBDay}
-                        onMonthChange={setBMonth}
-                        onYearChange={setBYear}
-                        disabled={birthdaySaving}
-                      />
-
-                      {birthdayError ? (
-                        <p className="text-xs font-semibold text-[var(--ksl-danger-text)]">
-                          {birthdayError}
-                        </p>
-                      ) : null}
-
-                      <div className="flex justify-end pt-1">
-                        <button
-                          type="button"
-                          disabled={birthdaySaving || !bDay || !bMonth}
-                          onClick={handleSaveBirthday}
-                          className={getButtonClasses({ variant: 'primary', size: 'sm' })}
-                        >
-                          {birthdaySaving ? 'Saving...' : 'Save birthday'}
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {birthdaySuccess ? (
-                    <p className="text-xs font-semibold text-[var(--ksl-accent-text)] flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>{birthdaySuccess}</span>
-                    </p>
-                  ) : null}
-                </div>
-              </>
+                {/* Switch: Show my UPI */}
+                <SwitchRow
+                  checked={showUpi}
+                  onChange={() => setShowUpi((v) => !v)}
+                  label="Show my UPI ID to members"
+                  description="Lets friends pay you directly with one-tap UPI links in expenses."
+                />
+              </div>
             )}
           </div>
         ) : (
-          <div className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-4 text-xs sm:text-sm text-[var(--ksl-text-secondary)] break-words">
-            You are currently a <strong className="text-[var(--ksl-text-primary)]">Visitor</strong>. Once an admin approves
-            you as a Member, you can also share an optional phone number and UPI
-            ID with the group.
+          <div
+            className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 text-sm text-[var(--muted)] leading-relaxed"
+            style={{ animationDelay: '80ms' }}
+          >
+            You are currently a <strong className="text-[var(--text)]">Visitor</strong>. Once an admin approves you as a Member, you can also share an optional phone number and UPI ID with the group.
           </div>
         )}
 
+        {/* Card 3: Birthday (Member and Admin only) */}
+        {isMemberOrAdmin ? (
+          <div
+            className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4"
+            style={{ animationDelay: '120ms' }}
+          >
+            <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+              <Cake className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
+              <span>Birthday</span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[var(--surface-2)]/60 border border-[var(--border)]">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-xl bg-[var(--primary)]/15 text-[var(--primary)] flex items-center justify-center shrink-0">
+                  <Cake className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm text-[var(--text)] truncate">
+                    {birthday?.day && birthday?.month
+                      ? formatBirthdayDisplay(birthday.day, birthday.month, birthday.year)
+                      : 'Not set yet'}
+                  </p>
+                  <p className="text-xs text-[var(--muted)]">
+                    Day &amp; month for birthday wishes
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingBirthday((v) => !v);
+                  setBirthdayError('');
+                  setBirthdaySuccess('');
+                }}
+                className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+              >
+                {editingBirthday ? 'Cancel' : 'Change'}
+              </button>
+            </div>
+
+            <p className="text-xs text-[var(--muted)] leading-relaxed">
+              Only your day and month are shown to other members. Your year stays private.
+            </p>
+
+            {editingBirthday ? (
+              <div className="p-4 rounded-2xl bg-[var(--surface-2)] border border-[var(--border)] space-y-3">
+                <BirthdayPicker
+                  day={bDay}
+                  month={bMonth}
+                  year={bYear}
+                  onDayChange={setBDay}
+                  onMonthChange={setBMonth}
+                  onYearChange={setBYear}
+                  disabled={birthdaySaving}
+                />
+
+                {birthdayError ? (
+                  <p className="text-xs font-semibold text-[var(--accent-red)]">
+                    {birthdayError}
+                  </p>
+                ) : null}
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="button"
+                    disabled={birthdaySaving || !bDay || !bMonth}
+                    onClick={handleSaveBirthday}
+                    className={getButtonClasses({ variant: 'primary', size: 'sm' })}
+                  >
+                    {birthdaySaving ? 'Saving...' : 'Save birthday'}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {birthdaySuccess ? (
+              <p className="text-xs font-semibold text-[var(--primary)] flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{birthdaySuccess}</span>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Error / Success Feedback */}
         {error ? (
           <p
             role="alert"
-            className="text-sm font-semibold text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] rounded-xl px-4 py-3 break-words"
+            className="text-sm font-semibold text-[var(--accent-red)] bg-[var(--accent-red)]/10 border border-[var(--accent-red)]/20 rounded-2xl p-4 break-words"
           >
             {error}
           </p>
@@ -720,51 +785,93 @@ export default function ProfilePage() {
         {success ? (
           <p
             role="status"
-            className="text-sm font-semibold text-[var(--ksl-accent-text)] bg-[var(--ksl-accent-soft)] border border-[var(--ksl-border)] rounded-xl px-4 py-3 flex items-center gap-2 break-words"
+            className="text-sm font-semibold text-[var(--text)] bg-[var(--primary)]/15 border border-[var(--primary)]/30 rounded-2xl p-4 flex items-center gap-2 break-words"
           >
-            <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="w-5 h-5 text-[var(--primary)] shrink-0" aria-hidden="true" />
             <span>{success}</span>
           </p>
         ) : null}
 
-        <div className="flex justify-end">
+        {/* 4. Sticky Save Button (at bottom of screen above bottom bar) */}
+        <div className="fixed bottom-[calc(60px+env(safe-area-inset-bottom,0px)+0.75rem)] inset-x-4 max-w-2xl mx-auto z-30 md:static md:w-full md:mx-0 md:pt-2">
           <button
             type="submit"
             disabled={saving || compressing}
-            className={getButtonClasses({
-              variant: 'primary',
-              className: 'w-full sm:w-auto',
-            })}
+            className="w-full h-14 min-h-[56px] rounded-full bg-[var(--primary)] text-[var(--on-primary)] font-display font-bold text-base shadow-[0_8px_20px_-4px_rgba(217,142,74,0.5)] hover:shadow-[0_12px_28px_-4px_rgba(217,142,74,0.65)] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            <Save className="w-5 h-5 shrink-0" aria-hidden="true" />
-            <span>{saving ? 'Saving...' : 'Save profile'}</span>
+            {saving ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                <span>Saving...</span>
+              </>
+            ) : (
+              <>
+                <Save className="w-5 h-5" aria-hidden="true" />
+                <span>Save profile</span>
+              </>
+            )}
           </button>
         </div>
-      </Card>
+      </form>
 
+      {/* 5. Payment History Link (Members and Admin only) */}
       {isMemberOrAdmin ? (
-        <Link
-          to="/settle#history"
-          className="ksl-pressable block rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-accent)] p-4 sm:p-5 shadow-ksl-sm hover:shadow-ksl-md transition-colors"
+        <div
+          className="ksl-profile-card"
+          style={{ animationDelay: '160ms' }}
         >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="w-11 h-11 rounded-2xl bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)] flex items-center justify-center shrink-0">
-                <History className="w-5 h-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm sm:text-base font-semibold text-[var(--ksl-text-primary)] truncate">
-                  Payment history (last 7 days)
-                </p>
-                <p className="text-xs text-[var(--ksl-text-secondary)] break-words">
-                  View your daily batch payments and trip settlements in Settle up
-                </p>
+          <Link
+            to="/settle#history"
+            className="block rounded-[20px] bg-[var(--surface)] border border-[var(--border)] hover:border-[var(--primary)] p-5 transition-colors shadow-ksl-sm hover:shadow-ksl-md"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <span className="w-11 h-11 rounded-xl bg-[var(--primary)]/15 text-[var(--primary)] flex items-center justify-center shrink-0">
+                  <History className="w-5 h-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm sm:text-base font-semibold text-[var(--text)] truncate">
+                    Payment history (last 7 days)
+                  </p>
+                  <p className="text-xs text-[var(--muted)] break-words">
+                    View your daily batch payments and trip settlements in Settle up
+                  </p>
+                </div>
               </div>
+              <ChevronRight className="w-5 h-5 text-[var(--muted)] shrink-0" aria-hidden="true" />
             </div>
-            <ChevronRight className="w-5 h-5 text-[var(--ksl-text-muted)] shrink-0" aria-hidden="true" />
-          </div>
-        </Link>
+          </Link>
+        </div>
       ) : null}
+
+      {/* 6. Account & Log Out Section at the BOTTOM */}
+      <div
+        className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 space-y-3.5"
+        style={{ animationDelay: '200ms' }}
+      >
+        <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+          <Shield className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
+          <span>Account</span>
+        </div>
+
+        <p className="text-xs text-[var(--muted)]">
+          Signed in as <span className="font-semibold text-[var(--text)]">{email}</span>
+        </p>
+
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="w-full min-h-[48px] px-4 rounded-2xl border border-[var(--accent-red)] text-[var(--accent-red)] hover:bg-[var(--accent-red)]/10 active:scale-[0.98] transition-all flex items-center justify-center gap-2 font-semibold text-sm cursor-pointer disabled:opacity-50"
+        >
+          {signingOut ? (
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <LogOut className="w-4 h-4" aria-hidden="true" />
+          )}
+          <span>{signingOut ? 'Logging out...' : 'Log out'}</span>
+        </button>
+      </div>
     </section>
   );
 }

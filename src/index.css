@@ -666,6 +666,29 @@
   animation: ksl-card-fade 450ms var(--ksl-ease-standard) both;
 }
 
+/* Profile cards entrance animation */
+@keyframes ksl-profile-card-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ksl-profile-card {
+  animation: ksl-profile-card-in 320ms var(--ksl-ease-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ksl-profile-card {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
 /* Home shortcut tiles entrance animation */
 @keyframes ksl-tile-in {
   0% {
@@ -1028,6 +1051,29 @@
   animation: ksl-heart-pop var(--ksl-duration-base) var(--ksl-ease-standard);
 }
 
+@keyframes ksl-heart-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  40% {
+    opacity: 0.95;
+    transform: scale(1.2);
+  }
+  70% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+.ksl-heart-burst {
+  animation: ksl-heart-burst 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @keyframes ksl-shimmer {
   0% {
     opacity: 0.55;
@@ -1047,6 +1093,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ksl-heart-pop,
+  .ksl-heart-burst,
   .ksl-skeleton,
   .ksl-page-in,
   .ksl-stagger > *,

@@ -29,6 +29,7 @@ import {
   CardListSkeleton,
   EmptyState,
   PageHeader,
+  SubPageHeader,
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -298,8 +299,29 @@ export default function SettlePage() {
     ];
   }, [settleSheetState, user?.id]);
 
+  const isHistoryView = location.hash === '#history';
+
   return (
     <section className="ksl-stagger space-y-6 pb-8">
+      <SubPageHeader
+        title={isHistoryView ? 'Payment history' : 'Settle up'}
+        fallbackPath={isHistoryView ? '/settle' : '/'}
+        rightSlot={
+          <button
+            type="button"
+            onClick={loadHub}
+            disabled={loading}
+            className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+          >
+            <RefreshCw
+              className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+        }
+      />
+
       <PageHeader
         kicker="Payments & Running Totals"
         kickerIcon={Wallet}

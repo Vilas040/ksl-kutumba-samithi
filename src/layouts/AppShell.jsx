@@ -32,6 +32,7 @@ import { useChatUnread } from '../hooks/useChatUnread';
 import { useRestrictedNotice } from '../hooks/useRestrictedNotice';
 import { useSaalaWaitingCount } from '../hooks/useSaalaWaitingCount';
 import { useSettleWaitingCount } from '../hooks/useSettleWaitingCount';
+import { useScrollLock } from '../hooks/useScrollLock';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 
 export default function AppShell() {
@@ -54,6 +55,7 @@ function AppShellInner() {
   const isChatThreadRoute = Boolean(useMatch('/chat/:id'));
   const isLandingRoute = location.pathname === '/';
   const [moreOpen, setMoreOpen] = useState(false);
+  useScrollLock(moreOpen);
 
   const isMemberOrAdmin = hasRequiredRole(role, 'member');
   const isVisitor = Boolean(session) && !isMemberOrAdmin;
@@ -75,30 +77,30 @@ function AppShellInner() {
 
   const sidebarNavItems = session
     ? [
-        { to: '/', label: 'Home', icon: Home, end: true },
-        { to: '/posts', label: 'Posts', icon: Camera },
-        { to: '/chat', label: 'Chat', icon: MessageCircle, locked: isVisitor },
-        { to: '/expenses', label: 'Expenses', icon: IndianRupee, locked: isVisitor },
-        { to: '/members', label: 'Members', icon: Users, locked: isVisitor },
-        { to: '/organise', label: 'Organise an event', icon: CalendarPlus, locked: isVisitor },
-        { to: '/daily', label: 'Daily expense', icon: Receipt, locked: isVisitor },
-        { to: '/settle', label: 'Settle up', icon: Wallet, locked: isVisitor },
-        { to: '/saala', label: 'Saala', icon: HandCoins, locked: isVisitor },
+        { id: 'sidebar-home', to: '/', label: 'Home', icon: Home, end: true },
+        { id: 'sidebar-posts', to: '/posts', label: 'Posts', icon: Camera },
+        { id: 'sidebar-chat', to: '/chat', label: 'Chat', icon: MessageCircle, locked: isVisitor },
+        { id: 'sidebar-expenses', to: '/expenses', label: 'Expenses', icon: IndianRupee, locked: isVisitor },
+        { id: 'sidebar-members', to: '/members', label: 'Members', icon: Users, locked: isVisitor },
+        { id: 'sidebar-organise', to: '/organise', label: 'Organise an event', icon: CalendarPlus, locked: isVisitor },
+        { id: 'sidebar-daily', to: '/daily', label: 'Daily expense', icon: Receipt, locked: isVisitor },
+        { id: 'sidebar-settle', to: '/settle', label: 'Settle up', icon: Wallet, locked: isVisitor },
+        { id: 'sidebar-saala', to: '/saala', label: 'Saala', icon: HandCoins, locked: isVisitor },
         ...(isAdmin
-          ? [{ to: '/admin', label: 'Admin', icon: ShieldCheck }]
+          ? [{ id: 'sidebar-admin', to: '/admin', label: 'Admin', icon: ShieldCheck }]
           : []),
-        { to: '/profile', label: 'Profile', icon: User },
+        { id: 'sidebar-profile', to: '/profile', label: 'Profile', icon: User },
       ]
     : [];
 
   // Primary phone bottom bar: 5 items (Home, Posts, Chat, Notes, Profile). Chat is exact centre (3rd of 5).
   const mobilePrimaryItems = session
     ? [
-        { to: '/', label: 'Home', icon: Home, end: true },
-        { to: '/posts', label: 'Posts', icon: Camera },
-        { to: '/chat', label: 'Chat', icon: MessageCircle, locked: isVisitor },
+        { id: 'mob-tab-home', to: '/', label: 'Home', icon: Home, end: true },
+        { id: 'mob-tab-posts', to: '/posts', label: 'Posts', icon: Camera },
+        { id: 'mob-tab-chat', to: '/chat', label: 'Chat', icon: MessageCircle, locked: isVisitor },
         {
-          key: 'notes',
+          id: 'mob-tab-notes',
           label: 'Notes',
           icon: Mail,
           isAction: true,
@@ -106,7 +108,7 @@ function AppShellInner() {
           onClick: () => setSheetOpen(true),
           badgeCount: adminNotesUnread,
         },
-        { to: '/profile', label: 'Profile', icon: User },
+        { id: 'mob-tab-profile', to: '/profile', label: 'Profile', icon: User },
       ]
     : [];
 
@@ -121,6 +123,7 @@ function AppShellInner() {
   const drawerLinks = session
     ? [
         {
+          id: 'drawer-organise',
           to: '/organise',
           label: 'Organise an event',
           subtitle: 'Plan upcoming group outings & events',
@@ -128,6 +131,7 @@ function AppShellInner() {
           locked: isVisitor,
         },
         {
+          id: 'drawer-daily',
           to: '/daily',
           label: 'Daily expense',
           subtitle: 'Quick everyday tea, meals & bills',
@@ -135,6 +139,7 @@ function AppShellInner() {
           locked: isVisitor,
         },
         {
+          id: 'drawer-settle',
           to: '/settle',
           label: 'Settle up',
           subtitle: 'Confirm receipts, daily totals & history',
@@ -142,6 +147,7 @@ function AppShellInner() {
           locked: isVisitor,
         },
         {
+          id: 'drawer-saala',
           to: '/saala',
           label: 'Saala',
           subtitle: 'Friendly peer loans & repayments',
@@ -149,6 +155,7 @@ function AppShellInner() {
           locked: isVisitor,
         },
         {
+          id: 'drawer-members',
           to: '/members',
           label: 'Members Directory',
           subtitle: 'Profiles, WhatsApp & UPI details',
@@ -156,6 +163,7 @@ function AppShellInner() {
           locked: isVisitor,
         },
         {
+          id: 'drawer-profile',
           to: '/profile',
           label: 'My Profile',
           subtitle: 'Name, bio, photo & account settings',
@@ -164,6 +172,7 @@ function AppShellInner() {
         ...(isAdmin
           ? [
               {
+                id: 'drawer-admin',
                 to: '/admin',
                 label: 'Admin Panel',
                 subtitle: 'Approve members & view visitor log',
@@ -200,12 +209,12 @@ function AppShellInner() {
         </div>
 
         <nav className="flex-1 p-3 flex flex-col gap-1.5 overflow-y-auto">
-          {sidebarNavItems.map(({ to, label, icon: Icon, end, locked }) =>
+          {sidebarNavItems.map(({ id, to, label, icon: Icon, end, locked }) =>
             locked ? (
               <button
-                key={to}
+                key={id}
                 type="button"
-                onClick={() => triggerRestricted(label, `sidebar-${to}`)}
+                onClick={() => triggerRestricted(label, `sidebar-${id}`)}
                 aria-label={`${label} (restricted to members only)`}
                 className="relative min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 font-semibold text-sm text-[var(--ksl-text-secondary)] bg-[var(--ksl-surface-muted)]/55 border border-[var(--ksl-border)] overflow-hidden cursor-pointer hover:border-[var(--ksl-border-strong)] transition-colors"
               >
@@ -217,9 +226,8 @@ function AppShellInner() {
                   <span className="truncate">{label}</span>
                 </span>
                 <span
-                  key={vibratedTargetKey === `sidebar-${to}` ? lastBurstId : 0}
                   className={`relative z-10 w-7 h-7 rounded-full bg-[var(--ksl-surface)]/95 border border-[var(--ksl-border-strong)] text-[var(--ksl-warn-text)] inline-flex items-center justify-center shrink-0 shadow-ksl-sm ${
-                    vibratedTargetKey === `sidebar-${to}` ? 'ksl-lock-vibrate' : ''
+                    vibratedTargetKey === `sidebar-${id}` ? 'ksl-lock-vibrate' : ''
                   }`}
                 >
                   <Lock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -227,7 +235,7 @@ function AppShellInner() {
               </button>
             ) : (
               <NavLink
-                key={to}
+                key={id}
                 to={to}
                 end={end}
                 className={({ isActive }) =>
@@ -431,7 +439,6 @@ function AppShellInner() {
                           >
                             <span className="blur-[2px] opacity-60">{item.label}</span>
                             <Lock
-                              key={vibratedTargetKey === item.key ? lastBurstId : 0}
                               className={`w-3.5 h-3.5 text-[var(--ksl-warn-text)] shrink-0 ${
                                 vibratedTargetKey === item.key ? 'ksl-lock-vibrate' : ''
                               }`}
@@ -507,6 +514,7 @@ function AppShellInner() {
           <div className="h-[60px] flex items-stretch">
             {mobilePrimaryItems.map((item) => {
               const {
+                id,
                 to,
                 label,
                 icon: Icon,
@@ -521,7 +529,7 @@ function AppShellInner() {
               if (isAction) {
                 return (
                   <button
-                    key={item.key || label}
+                    key={id}
                     type="button"
                     data-admin-notes-trigger="true"
                     onClick={onClick}
@@ -563,9 +571,9 @@ function AppShellInner() {
               if (locked) {
                 return (
                   <button
-                    key={to}
+                    key={id}
                     type="button"
-                    onClick={() => triggerRestricted(label, `mob-${to}`)}
+                    onClick={() => triggerRestricted(label, `mob-${id}`)}
                     aria-label={`${label} (restricted to members only)`}
                     className="relative flex-1 basis-0 min-w-0 min-h-[44px] px-1 flex flex-col items-center justify-center gap-1 cursor-pointer overflow-hidden"
                   >
@@ -579,9 +587,8 @@ function AppShellInner() {
                       </span>
                     </span>
                     <span
-                      key={vibratedTargetKey === `mob-${to}` ? lastBurstId : 0}
                       className={`absolute inset-0 flex items-center justify-center ${
-                        vibratedTargetKey === `mob-${to}` ? 'ksl-lock-vibrate' : ''
+                        vibratedTargetKey === `mob-${id}` ? 'ksl-lock-vibrate' : ''
                       }`}
                     >
                       <span className="w-7 h-7 rounded-full bg-[var(--ksl-surface)]/95 border border-[var(--ksl-border-strong)] text-[var(--ksl-warn-text)] shadow-ksl-sm inline-flex items-center justify-center">
@@ -594,7 +601,7 @@ function AppShellInner() {
 
               return (
                 <NavLink
-                  key={to}
+                  key={id}
                   to={to}
                   end={end}
                   className={({ isActive }) =>
@@ -639,15 +646,18 @@ function AppShellInner() {
       {/* Mobile "More" Drawer Sheet */}
       {moreOpen && session ? (
         <div
-          className="md:hidden fixed inset-0 z-50 flex items-end justify-center bg-[var(--ksl-overlay)]"
+          className="md:hidden fixed inset-0 z-50 flex items-end justify-center bg-[var(--ksl-overlay)] touch-none"
           role="dialog"
           aria-modal="true"
           aria-labelledby="mobile-more-title"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMoreOpen(false);
           }}
+          onTouchMove={(e) => {
+            if (e.target === e.currentTarget) e.preventDefault();
+          }}
         >
-          <div className="w-full max-h-[85dvh] rounded-t-2xl bg-[var(--ksl-surface)] border-t border-[var(--ksl-border)] flex flex-col overflow-hidden safe-bottom safe-x">
+          <div className="w-full max-h-[85dvh] rounded-t-2xl bg-[var(--ksl-surface)] border-t border-[var(--ksl-border)] flex flex-col overflow-hidden safe-bottom safe-x touch-auto overscroll-contain">
             <div className="shrink-0 pt-2.5 pb-1 flex justify-center" aria-hidden="true">
               <span className="w-9 h-1 rounded-full bg-[var(--ksl-border-strong)]" />
             </div>
@@ -684,12 +694,12 @@ function AppShellInner() {
             </div>
 
             <div className="p-3 space-y-2 overflow-y-auto">
-              {drawerLinks.map(({ to, label, subtitle, icon: Icon, locked }) =>
+              {drawerLinks.map(({ id, to, label, subtitle, icon: Icon, locked }) =>
                 locked ? (
                   <button
-                    key={to}
+                    key={id}
                     type="button"
-                    onClick={() => triggerRestricted(label, `drawer-${to}`)}
+                    onClick={() => triggerRestricted(label, `drawer-${id}`)}
                     aria-label={`${label} (restricted to members only)`}
                     className="relative w-full text-left ksl-pressable min-h-[54px] px-3.5 py-2.5 rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-bg)] flex items-center justify-between gap-3 overflow-hidden cursor-pointer"
                   >
@@ -710,9 +720,8 @@ function AppShellInner() {
                       </span>
                     </span>
                     <span
-                      key={vibratedTargetKey === `drawer-${to}` ? lastBurstId : 0}
                       className={`relative z-10 w-9 h-9 rounded-full bg-[var(--ksl-surface)]/95 border border-[var(--ksl-border-strong)] text-[var(--ksl-warn-text)] shadow-ksl-sm inline-flex items-center justify-center shrink-0 ${
-                        vibratedTargetKey === `drawer-${to}` ? 'ksl-lock-vibrate' : ''
+                        vibratedTargetKey === `drawer-${id}` ? 'ksl-lock-vibrate' : ''
                       }`}
                     >
                       <Lock className="w-4 h-4" aria-hidden="true" />
@@ -720,7 +729,7 @@ function AppShellInner() {
                   </button>
                 ) : (
                   <NavLink
-                    key={to}
+                    key={id}
                     to={to}
                     onClick={() => setMoreOpen(false)}
                     className={({ isActive }) =>

@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, X } from 'lucide-react';
 import { getButtonClasses } from './ui/Button';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 export default function ConfirmDialog({
   open,
@@ -13,6 +15,8 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }) {
+  useScrollLock(open);
+
   useEffect(() => {
     if (!open) return undefined;
     const handleKey = (e) => {
@@ -26,14 +30,17 @@ export default function ConfirmDialog({
 
   if (!open) return null;
 
-  return (
+  const content = (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--ksl-overlay)] sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-[var(--ksl-overlay)] sm:p-4 touch-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
+      onTouchMove={(e) => {
+        if (e.target === e.currentTarget) e.preventDefault();
+      }}
     >
-      <div className="w-full sm:max-w-md bg-[var(--ksl-surface)] rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--ksl-border)] flex flex-col justify-between px-5 pt-2.5 pb-5 sm:p-6 safe-bottom safe-x">
+      <div className="w-full sm:max-w-md bg-[var(--ksl-surface)] rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--ksl-border)] flex flex-col justify-between px-5 pt-2.5 pb-5 sm:p-6 safe-bottom safe-x touch-auto overscroll-contain">
         <div className="pb-3 flex justify-center sm:hidden" aria-hidden="true">
           <span className="w-9 h-1 rounded-full bg-[var(--ksl-border-strong)]" />
         </div>
@@ -99,4 +106,6 @@ export default function ConfirmDialog({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 }

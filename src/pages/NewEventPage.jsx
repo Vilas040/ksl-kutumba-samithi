@@ -14,6 +14,7 @@ import {
   Badge,
   Card,
   CONTROL_INPUT_CLASSES,
+  SubPageHeader,
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -197,12 +198,10 @@ export default function NewEventPage() {
 
   return (
     <section className="max-w-2xl mx-auto space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <Link to="/expenses" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
-          <span>Back to Expenses</span>
-        </Link>
-      </div>
+      <SubPageHeader
+        title="New group expense"
+        fallbackPath="/expenses"
+      />
 
       <Card as="form" onSubmit={handleSubmit} noValidate variant="elevated" padding="p-5 sm:p-7" className="space-y-6">
         <div className="space-y-2">

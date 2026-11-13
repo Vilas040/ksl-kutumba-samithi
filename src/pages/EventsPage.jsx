@@ -18,6 +18,7 @@ import {
   CardListSkeleton,
   EmptyState,
   PageHeader,
+  SubPageHeader,
   getButtonClasses,
 } from '../components/ui';
 import { supabase } from '../lib/supabase';
@@ -95,14 +96,11 @@ export default function EventsPage() {
 
   return (
     <section className="ksl-stagger space-y-6">
-      <PageHeader
-        kicker="KSL Trip & Hangout Expenses"
-        kickerIcon={IndianRupee}
-        kickerVariant="saffron"
+      <SubPageHeader
         title="Expenses"
-        subtitle="Pick a trip or hangout to add bills and see who owes whom. Only trips you joined appear here."
-        actions={
-          <>
+        fallbackPath="/"
+        rightSlot={
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={loadEvents}
@@ -110,21 +108,29 @@ export default function EventsPage() {
               className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
             >
               <RefreshCw
-                className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
+                className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
-              <span>Refresh</span>
+              <span className="hidden sm:inline">Refresh</span>
             </button>
 
             <Link
               to="/expenses/new"
               className={getButtonClasses({ variant: 'primary', size: 'sm' })}
             >
-              <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Add expense</span>
             </Link>
-          </>
+          </div>
         }
+      />
+
+      <PageHeader
+        kicker="KSL Trip & Hangout Expenses"
+        kickerIcon={IndianRupee}
+        kickerVariant="saffron"
+        title="Expenses"
+        subtitle="Pick a trip or hangout to add bills and see who owes whom. Only trips you joined appear here."
       />
 
       {/* Loading */}

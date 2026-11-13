@@ -42,6 +42,7 @@ import {
   CardListSkeleton,
   EmptyState,
   SheetModal,
+  SubPageHeader,
   Tabs,
   getButtonClasses,
 } from '../components/ui';
@@ -839,54 +840,50 @@ export default function EventDetailPage() {
   return (
     <section className="space-y-5">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          to={isDailyMiniEvent ? '/daily' : '/expenses'}
-          className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-        >
-          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
-          <span>{isDailyMiniEvent ? 'Back to Daily' : 'All Expenses'}</span>
-        </Link>
+      <SubPageHeader
+        title={event?.name || (isDailyMiniEvent ? 'Daily expense' : 'Trip expenses')}
+        fallbackPath={isDailyMiniEvent ? '/daily' : '/expenses'}
+        rightSlot={
+          isCreator && !isDailyMiniEvent ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {!renaming ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRenameText(event.name);
+                    setRenaming(true);
+                  }}
+                  className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                >
+                  <Edit3 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Rename</span>
+                </button>
+              ) : null}
 
-        {isCreator && !isDailyMiniEvent ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {!renaming ? (
               <button
                 type="button"
-                onClick={() => {
-                  setRenameText(event.name);
-                  setRenaming(true);
-                }}
-                className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                onClick={() => setStatusDialogOpen(true)}
+                className={getButtonClasses({
+                  variant: isOpen ? 'secondary' : 'teal',
+                  size: 'sm',
+                })}
               >
-                <Edit3 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>Rename</span>
+                {isOpen ? (
+                  <>
+                    <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Close</span>
+                  </>
+                ) : (
+                  <>
+                    <LockOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Reopen</span>
+                  </>
+                )}
               </button>
-            ) : null}
-
-            <button
-              type="button"
-              onClick={() => setStatusDialogOpen(true)}
-              className={getButtonClasses({
-                variant: isOpen ? 'secondary' : 'teal',
-                size: 'sm',
-              })}
-            >
-              {isOpen ? (
-                <>
-                  <Lock className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>Close trip</span>
-                </>
-              ) : (
-                <>
-                  <LockOpen className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>Reopen trip</span>
-                </>
-              )}
-            </button>
-          </div>
-        ) : null}
-      </div>
+            </div>
+          ) : null
+        }
+      />
 
       {/* Trip Summary Header Card */}
       <Card variant="elevated" className="space-y-4">

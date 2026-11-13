@@ -12,6 +12,7 @@ import {
   Badge,
   Card,
   CONTROL_INPUT_CLASSES,
+  SubPageHeader,
   getButtonClasses,
 } from '../components/ui';
 import { supabase } from '../lib/supabase';
@@ -173,11 +174,22 @@ export default function NewPostPage() {
 
       // 2. Insert the post row
       setProgressText('Publishing post...');
-      const { error: postErr } = await supabase.from('posts').insert({
+      let { error: postErr } = await supabase.from('posts').insert({
         id: postId,
         author_id: user.id,
         caption: cleanCaption || null,
+        image_width: items[0]?.width || null,
+        image_height: items[0]?.height || null,
       });
+
+      if (postErr && (postErr.code === 'PGRST204' || String(postErr.message).includes('image_width'))) {
+        const retry = await supabase.from('posts').insert({
+          id: postId,
+          author_id: user.id,
+          caption: cleanCaption || null,
+        });
+        postErr = retry.error;
+      }
 
       if (postErr) {
         throw postErr;
@@ -236,16 +248,15 @@ export default function NewPostPage() {
 
   return (
     <div className="max-w-xl mx-auto space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <Link to="/posts" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
-          <span>Back to Posts</span>
-        </Link>
-
-        <span className="text-xs font-bold text-[var(--ksl-text-secondary)] ksl-num">
-          {items.length} / {MAX_POST_IMAGES} photos
-        </span>
-      </div>
+      <SubPageHeader
+        title="New post"
+        fallbackPath="/posts"
+        rightSlot={
+          <span className="text-xs font-bold text-[var(--ksl-text-secondary)] ksl-num">
+            {items.length} / {MAX_POST_IMAGES} photos
+          </span>
+        }
+      />
 
       <Card as="section" variant="elevated" padding="p-5 sm:p-6" className="space-y-5">
         <div className="space-y-2 min-w-0">
@@ -298,19 +309,24 @@ export default function NewPostPage() {
                   key={item.id}
                   className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-bg)] overflow-hidden flex flex-col min-w-0"
                 >
-                  <div className="relative bg-[var(--ksl-surface-muted)] aspect-[4/3] overflow-hidden">
+                  <div
+                    style={{
+                      aspectRatio: item.width && item.height ? `${item.width} / ${item.height}` : '4 / 3',
+                    }}
+                    className="relative bg-[var(--surface-2)] overflow-hidden flex items-center justify-center"
+                  >
                     <img
                       src={item.previewUrl}
                       alt={`Selected photo ${idx + 1}`}
                       loading="lazy"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain"
                     />
                     <button
                       type="button"
                       disabled={submitting}
                       onClick={() => handleRemoveItem(item.id)}
                       aria-label={`Remove photo ${idx + 1}`}
-                      className="absolute top-2 right-2 min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-media-scrim)] hover:bg-[var(--ksl-danger)] text-[var(--ksl-on-danger)] flex items-center justify-center transition-colors cursor-pointer"
+                      className="absolute top-2 right-2 min-w-[44px] min-h-[44px] rounded-xl bg-black/60 hover:bg-[var(--accent-red)] text-white flex items-center justify-center transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-5 h-5" aria-hidden="true" />
                     </button>

@@ -25,6 +25,7 @@ import {
   Badge,
   Card,
   CardListSkeleton,
+  SubPageHeader,
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -340,36 +341,35 @@ export default function OrganiseEventDetailPage() {
   return (
     <section className="space-y-5">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link to="/organise" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
-          <span>All planned events</span>
-        </Link>
+      <SubPageHeader
+        title={event?.name || 'Planned event'}
+        fallbackPath="/organise"
+        rightSlot={
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit ? (
+              <button
+                type="button"
+                onClick={() => setEditOpen(true)}
+                className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+              >
+                <Edit3 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Edit</span>
+              </button>
+            ) : null}
 
-        <div className="flex flex-wrap items-center gap-2">
-          {canEdit ? (
-            <button
-              type="button"
-              onClick={() => setEditOpen(true)}
-              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-            >
-              <Edit3 className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>Edit</span>
-            </button>
-          ) : null}
-
-          {canCancel ? (
-            <button
-              type="button"
-              onClick={() => setCancelDialogOpen(true)}
-              className={getButtonClasses({ variant: 'danger', size: 'sm' })}
-            >
-              <Ban className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>Cancel event</span>
-            </button>
-          ) : null}
-        </div>
-      </div>
+            {canCancel ? (
+              <button
+                type="button"
+                onClick={() => setCancelDialogOpen(true)}
+                className={getButtonClasses({ variant: 'danger', size: 'sm' })}
+              >
+                <Ban className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Cancel</span>
+              </button>
+            ) : null}
+          </div>
+        }
+      />
 
       {actionError ? (
         <div

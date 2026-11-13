@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Check,
@@ -6,24 +6,37 @@ import {
   ChevronRight,
   Heart,
   MessageCircle,
+  MoreHorizontal,
   Pencil,
   Share2,
   Trash2,
   X,
 } from 'lucide-react';
 import Avatar from './Avatar';
+import PostImageViewerModal from './PostImageViewerModal';
+import PostCommentsSheet from './PostCommentsSheet';
+import PostShareSheet from './PostShareSheet';
 import { CONTROL_INPUT_CLASSES, getButtonClasses } from './ui';
+import { useAuth } from '../hooks/useAuth';
+import { hasRequiredRole } from '../lib/authHelpers';
 import {
   MAX_CAPTION_LENGTH,
   formatPostTime,
   sharePostLink,
 } from '../lib/postHelpers';
 
-export default function PostCard({
+// In-memory cache of measured aspect ratios for posts without DB dimensions
+const globalRatioCache = new Map();
+
+const MIN_RATIO = 1 / 1.6; // 0.625 (tall limit)
+const MAX_RATIO = 2.4;     // (wide limit)
+
+function PostCard({
   post,
   currentUserId,
   signedUrlMap = {},
   isDetail = false,
+  isFirstImage = false,
   onToggleLike,
   onUpdateCaption,
   onRequestDelete,
@@ -31,15 +44,108 @@ export default function PostCard({
   const isOwner = Boolean(currentUserId && post?.author_id === currentUserId);
   const images = Array.isArray(post?.images) ? post.images : [];
 
+  const { role } = useAuth();
+  const canShare = hasRequiredRole(role, 'member');
+
+  // Share sheet & toast state
+  const [shareSheetOpen, setShareSheetOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState('');
+
+  // Likes and comments state
+  const [localCommentCount, setLocalCommentCount] = useState(
+    Number(post?.comment_count ?? 0)
+  );
+
+  // Comments sheet state
+  const [commentsOpen, setCommentsOpen] = useState(false);
+
+  // Full-screen viewer state
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  // Heart burst animation state (double-tap)
+  const [showHeartBurst, setShowHeartBurst] = useState(false);
+  const heartBurstTimerRef = useRef(null);
+  const lastTapTimeRef = useRef(0);
+
+  // Caption expansion & editing
+  const [captionExpanded, setCaptionExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [captionDraft, setCaptionDraft] = useState(post?.caption || '');
   const [savingCaption, setSavingCaption] = useState(false);
   const [editError, setEditError] = useState('');
 
-  const [shareLabel, setShareLabel] = useState('');
-  const [activeSlide, setActiveSlide] = useState(0);
+  // Share feedback
+  const [shareFeedback, setShareFeedback] = useState(false);
+
+  // Owner menu open
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Carousel ref
   const scrollerRef = useRef(null);
 
+  // Dynamic Aspect Ratio Measurement
+  const primaryImg = images[activeSlide] || images[0];
+  const initialWidth = post?.image_width || primaryImg?.width;
+  const initialHeight = post?.image_height || primaryImg?.height;
+  const cachedRatio = globalRatioCache.get(post?.id);
+
+  const [measuredRatio, setMeasuredRatio] = useState(
+    initialWidth && initialHeight
+      ? initialWidth / initialHeight
+      : cachedRatio || null
+  );
+
+  const handleImageLoad = useCallback(
+    (e) => {
+      const nw = e.currentTarget.naturalWidth;
+      const nh = e.currentTarget.naturalHeight;
+      if (nw && nh) {
+        const r = nw / nh;
+        globalRatioCache.set(post?.id, r);
+        setMeasuredRatio((prev) => (prev ? prev : r));
+      }
+    },
+    [post?.id]
+  );
+
+  // Determine clamped aspect ratio
+  // If unknown, use 4/5 placeholder
+  const activeRatio = measuredRatio || 4 / 5;
+  const isOutOfRange = activeRatio < MIN_RATIO || activeRatio > MAX_RATIO;
+  const clampedFrameRatio = Math.max(MIN_RATIO, Math.min(MAX_RATIO, activeRatio));
+
+  // Double-tap on photo handler
+  const handlePhotoClick = (e) => {
+    const now = Date.now();
+    if (now - lastTapTimeRef.current < 300) {
+      // Double tap detected
+      e.preventDefault();
+      lastTapTimeRef.current = 0;
+
+      // Only likes, never unlikes on double tap
+      if (!post.liked_by_me && onToggleLike) {
+        onToggleLike(post);
+      }
+
+      // Trigger heart burst
+      setShowHeartBurst(true);
+      if (heartBurstTimerRef.current) clearTimeout(heartBurstTimerRef.current);
+      heartBurstTimerRef.current = setTimeout(() => {
+        setShowHeartBurst(false);
+      }, 700);
+    } else {
+      lastTapTimeRef.current = now;
+      // Single tap after delay opens fullscreen viewer if not a double-tap
+      setTimeout(() => {
+        if (Date.now() - lastTapTimeRef.current >= 280 && lastTapTimeRef.current !== 0) {
+          setViewerOpen(true);
+        }
+      }, 290);
+    }
+  };
+
+  // Caption save
   async function handleSaveCaption(e) {
     e.preventDefault();
     if (!onUpdateCaption || savingCaption) return;
@@ -55,6 +161,7 @@ export default function PostCard({
       const ok = await onUpdateCaption(post.id, trimmed || null);
       if (ok) {
         setEditing(false);
+        setMenuOpen(false);
       } else {
         setEditError('Could not save caption right now.');
       }
@@ -63,14 +170,16 @@ export default function PostCard({
     }
   }
 
+  // Share
   async function handleShare() {
     const outcome = await sharePostLink(post.id, post.author_name);
-    if (outcome === 'copied') {
-      setShareLabel('Link copied');
-      setTimeout(() => setShareLabel(''), 2200);
+    if (outcome === 'copied' || outcome === 'shared') {
+      setShareFeedback(true);
+      setTimeout(() => setShareFeedback(false), 2000);
     }
   }
 
+  // Gallery scroll
   function handleGalleryScroll() {
     const el = scrollerRef.current;
     if (!el || !el.clientWidth) return;
@@ -88,292 +197,432 @@ export default function PostCard({
     setActiveSlide(clamped);
   }
 
+  const currentImageUrl =
+    images.length > 0
+      ? signedUrlMap[images[activeSlide]?.storage_path] ||
+        signedUrlMap[images[0]?.storage_path] ||
+        ''
+      : '';
+
   return (
-    <article className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sm overflow-hidden min-w-0">
-      {/* Header */}
-      <div className="p-4 sm:px-5 sm:pt-5 sm:pb-3.5 flex items-center justify-between gap-2 min-w-0">
-        {isDetail ? (
-          <div className="flex items-center gap-3 min-w-0 min-h-[44px]">
-            <Avatar
-              src={post.author_avatar_url}
-              name={post.author_name}
-              sizeClass="w-11 h-11 text-base"
-              roundedClass="rounded-full"
-            />
-            <div className="min-w-0">
-              <p className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate">
-                {post.author_name || 'KSL Friend'}
-              </p>
-              <p className="text-xs text-[var(--ksl-text-secondary)]">
-                {formatPostTime(post.created_at)}
-              </p>
-            </div>
-          </div>
-        ) : (
+    <>
+      <article
+        style={{
+          contentVisibility: 'auto',
+          containIntrinsicSize: '1px 550px',
+        }}
+        className="mx-3 sm:mx-auto max-w-xl rounded-[20px] bg-[var(--surface)] border border-[var(--border)] shadow-ksl-sm overflow-hidden"
+      >
+        {/* Top row: Avatar, name, time, more menu */}
+        <div className="px-4 py-3 sm:px-5 flex items-center justify-between gap-3">
           <Link
-            to={`/posts/${post.id}`}
-            className="flex items-center gap-3 min-w-0 min-h-[44px] pr-2 rounded-xl group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-accent)]"
+            to={
+              currentUserId && post.author_id === currentUserId
+                ? '/profile'
+                : `/members/${post.author_id}`
+            }
+            className="flex items-center gap-3 min-w-0 group"
           >
             <Avatar
               src={post.author_avatar_url}
               name={post.author_name}
-              sizeClass="w-11 h-11 text-base"
+              sizeClass="w-10 h-10 text-sm shrink-0"
               roundedClass="rounded-full"
             />
             <div className="min-w-0">
-              <p className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate group-hover:text-[var(--ksl-accent-text)] transition-colors">
+              <p className="font-semibold text-sm text-[var(--text)] truncate group-hover:text-[var(--primary)] transition-colors">
                 {post.author_name || 'KSL Friend'}
               </p>
-              <p className="text-xs text-[var(--ksl-text-secondary)] group-hover:underline">
+              <p className="text-xs text-[var(--muted)]">
                 {formatPostTime(post.created_at)}
               </p>
             </div>
           </Link>
-        )}
 
-        {isOwner ? (
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setCaptionDraft(post.caption || '');
-                setEditError('');
-                setEditing((v) => !v);
-              }}
-              aria-label="Edit caption"
-              className={getButtonClasses({ variant: 'subtle', size: 'icon' })}
-            >
-              <Pencil className="w-5 h-5" aria-hidden="true" />
-            </button>
+          {isOwner ? (
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-label="Post options"
+                className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+              >
+                <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onRequestDelete?.(post)}
-              aria-label="Delete post"
-              className={getButtonClasses({ variant: 'dangerSoft', size: 'icon' })}
-            >
-              <Trash2 className="w-5 h-5" aria-hidden="true" />
-            </button>
-          </div>
-        ) : null}
-      </div>
+              {menuOpen ? (
+                <div
+                  className="absolute right-0 top-12 z-20 w-40 rounded-2xl bg-[var(--surface)] border border-[var(--border)] shadow-ksl-md py-1 overflow-hidden"
+                  onBlur={() => setMenuOpen(false)}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCaptionDraft(post.caption || '');
+                      setEditError('');
+                      setEditing(true);
+                      setMenuOpen(false);
+                    }}
+                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-[var(--text)] hover:bg-[var(--surface-2)] flex items-center gap-2.5 transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-4 h-4 text-[var(--muted)]" />
+                    <span>Edit caption</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onRequestDelete?.(post);
+                    }}
+                    className="w-full px-4 py-2.5 text-left text-xs font-semibold text-[var(--accent-red)] hover:bg-[var(--accent-red)]/10 flex items-center gap-2.5 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Delete post</span>
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
 
-      {/* Images */}
-      {images.length === 1 ? (
-        <div className="px-4 pb-1">
-          {(() => {
-            const img = images[0];
-            const src = signedUrlMap[img.storage_path] || '';
-            const ratio =
-              img.width && img.height ? `${img.width} / ${img.height}` : '4 / 3';
-            return src ? (
+        {/* Photo Frame (Edge to edge inside card) */}
+        <div
+          style={{
+            aspectRatio: `${clampedFrameRatio}`,
+          }}
+          className={`relative w-full overflow-hidden select-none cursor-pointer flex items-center justify-center ${
+            isOutOfRange ? 'bg-[var(--surface-2)]' : 'bg-[var(--surface)]'
+          }`}
+          onClick={handlePhotoClick}
+        >
+          {images.length === 1 ? (
+            currentImageUrl ? (
               <img
-                src={src}
+                src={currentImageUrl}
                 alt={post.caption || `Photo by ${post.author_name}`}
-                width={img.width}
-                height={img.height}
-                loading="lazy"
-                style={{ aspectRatio: ratio }}
-                className="w-full max-h-[70dvh] rounded-xl object-cover bg-[var(--ksl-surface-muted)]"
+                loading={isFirstImage ? 'eager' : 'lazy'}
+                fetchPriority={isFirstImage ? 'high' : 'auto'}
+                decoding={isFirstImage ? 'sync' : 'async'}
+                onLoad={handleImageLoad}
+                style={{
+                  aspectRatio: `${clampedFrameRatio}`,
+                }}
+                className={`w-full h-full transition-opacity duration-200 ${
+                  isOutOfRange ? 'object-contain' : 'object-cover'
+                }`}
               />
             ) : (
-              <div
-                style={{ aspectRatio: ratio }}
-                className="w-full max-h-[60dvh] rounded-xl ksl-skeleton flex items-center justify-center text-xs text-[var(--ksl-text-secondary)]"
-              >
+              <div className="w-full h-full ksl-skeleton flex items-center justify-center text-xs text-[var(--muted)]">
                 Loading photo...
               </div>
-            );
-          })()}
-        </div>
-      ) : images.length > 1 ? (
-        <div className="relative px-4 pb-1 w-full max-w-full">
-          <div
-            ref={scrollerRef}
-            onScroll={handleGalleryScroll}
-            className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar rounded-xl"
-          >
-            {images.map((img, idx) => {
-              const src = signedUrlMap[img.storage_path] || '';
-              return (
-                <div
-                  key={img.id || `${img.storage_path}-${idx}`}
-                  className="w-full shrink-0 snap-center flex items-center justify-center bg-[var(--ksl-surface-muted)]"
-                >
-                  {src ? (
-                    <img
-                      src={src}
-                      alt={
-                        post.caption
-                          ? `${post.caption} (${idx + 1} of ${images.length})`
-                          : `Photo ${idx + 1} of ${images.length} by ${post.author_name}`
-                      }
-                      width={img.width}
-                      height={img.height}
-                      loading="lazy"
-                      style={{ aspectRatio: '4 / 3' }}
-                      className="w-full max-h-[65dvh] object-cover bg-[var(--ksl-surface-muted)]"
-                    />
-                  ) : (
+            )
+          ) : images.length > 1 ? (
+            <div className="relative w-full h-full">
+              <div
+                ref={scrollerRef}
+                onScroll={handleGalleryScroll}
+                className="w-full h-full flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar"
+              >
+                {images.map((img, idx) => {
+                  const src = signedUrlMap[img.storage_path] || '';
+                  return (
                     <div
-                      style={{ aspectRatio: '4 / 3' }}
-                      className="w-full max-h-[65dvh] ksl-skeleton flex items-center justify-center text-xs text-[var(--ksl-text-secondary)]"
+                      key={img.id || `${img.storage_path}-${idx}`}
+                      className={`w-full h-full shrink-0 snap-center flex items-center justify-center ${
+                        isOutOfRange ? 'bg-[var(--surface-2)]' : 'bg-[var(--surface)]'
+                      }`}
                     >
-                      Loading photo {idx + 1}...
+                      {src ? (
+                        <img
+                          src={src}
+                          alt={
+                            post.caption
+                              ? `${post.caption} (${idx + 1} of ${images.length})`
+                              : `Photo ${idx + 1} of ${images.length} by ${post.author_name}`
+                          }
+                          loading={isFirstImage && idx === 0 ? 'eager' : 'lazy'}
+                          fetchPriority={isFirstImage && idx === 0 ? 'high' : 'auto'}
+                          decoding={isFirstImage && idx === 0 ? 'sync' : 'async'}
+                          onLoad={handleImageLoad}
+                          style={{
+                            aspectRatio: `${clampedFrameRatio}`,
+                          }}
+                          className={`w-full h-full ${
+                            isOutOfRange ? 'object-contain' : 'object-cover'
+                          }`}
+                        />
+                      ) : (
+                        <div className="w-full h-full ksl-skeleton flex items-center justify-center text-xs text-[var(--muted)]">
+                          Loading photo {idx + 1}...
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
 
-          {/* Photo count badge */}
-          <span className="ksl-num absolute top-3 right-7 px-2.5 py-1 rounded-full bg-[var(--ksl-media-scrim)] text-[var(--ksl-on-media)] text-xs font-bold pointer-events-none">
-            {activeSlide + 1} / {images.length}
-          </span>
+              {/* Photo Count Pill */}
+              <span className="tabular-nums absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-xs text-white text-[11px] font-bold pointer-events-none">
+                {activeSlide + 1}/{images.length}
+              </span>
 
-          {/* Prev / Next arrows for pointer/keyboard */}
-          {activeSlide > 0 ? (
-            <button
-              type="button"
-              onClick={() => goToSlide(activeSlide - 1)}
-              aria-label="Previous photo"
-              className="absolute left-6 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-full bg-[var(--ksl-overlay)] hover:bg-[var(--ksl-media-scrim)] text-[var(--ksl-on-media)] flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-            </button>
+              {/* Prev / Next controls */}
+              {activeSlide > 0 ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToSlide(activeSlide - 1);
+                  }}
+                  aria-label="Previous photo"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+                </button>
+              ) : null}
+
+              {activeSlide < images.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToSlide(activeSlide + 1);
+                  }}
+                  aria-label="Next photo"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="w-full h-full bg-[var(--surface-2)] flex items-center justify-center text-xs text-[var(--muted)]">
+              No photo available
+            </div>
+          )}
+
+          {/* Double-tap Floating Heart Burst Animation */}
+          {showHeartBurst ? (
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+              <Heart
+                className="w-24 h-24 text-white fill-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)] ksl-heart-burst"
+                aria-hidden="true"
+              />
+            </div>
           ) : null}
+        </div>
 
-          {activeSlide < images.length - 1 ? (
-            <button
-              type="button"
-              onClick={() => goToSlide(activeSlide + 1)}
-              aria-label="Next photo"
-              className="absolute right-6 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-full bg-[var(--ksl-overlay)] hover:bg-[var(--ksl-media-scrim)] text-[var(--ksl-on-media)] flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-5 h-5" aria-hidden="true" />
-            </button>
-          ) : null}
-
-          {/* Slide dots */}
-          <div className="flex items-center justify-center gap-1.5 py-2 bg-[var(--ksl-surface-muted)]">
+        {/* Multi-image indicator dots */}
+        {images.length > 1 ? (
+          <div className="flex items-center justify-center gap-1.5 py-1.5 bg-[var(--surface)]">
             {images.map((_, idx) => (
               <span
                 key={idx}
-                className={`h-2 rounded-full transition-colors ${
+                className={`h-1.5 rounded-full transition-all duration-200 ${
                   idx === activeSlide
-                    ? 'w-5 bg-[var(--ksl-accent)]'
-                    : 'w-2 bg-[var(--ksl-border-strong)]'
+                    ? 'w-4 bg-[var(--primary)]'
+                    : 'w-1.5 bg-[var(--border)]'
                 }`}
               />
             ))}
           </div>
-        </div>
-      ) : null}
-
-      {/* Caption & Edit Form */}
-      <div className="p-4 sm:px-5 sm:py-4 space-y-3 min-w-0">
-        {editing ? (
-          <form onSubmit={handleSaveCaption} className="space-y-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`edit-caption-${post.id}`}
-                className="block text-xs font-semibold text-[var(--ksl-text-secondary)] ksl-num"
-              >
-                Edit caption ({captionDraft.trim().length}/{MAX_CAPTION_LENGTH})
-              </label>
-              <textarea
-                id={`edit-caption-${post.id}`}
-                rows={3}
-                maxLength={MAX_CAPTION_LENGTH}
-                value={captionDraft}
-                onChange={(e) => setCaptionDraft(e.target.value)}
-                onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
-                placeholder="Write a caption..."
-                className={`${CONTROL_INPUT_CLASSES} min-h-[84px]`}
-              />
-            </div>
-
-            {editError ? (
-              <p role="alert" className="text-xs font-semibold text-[var(--ksl-danger-text)]">
-                {editError}
-              </p>
-            ) : null}
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="submit"
-                disabled={savingCaption}
-                className={getButtonClasses({ variant: 'primary', size: 'sm' })}
-              >
-                <Check className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>{savingCaption ? 'Saving...' : 'Save'}</span>
-              </button>
-              <button
-                type="button"
-                disabled={savingCaption}
-                onClick={() => setEditing(false)}
-                className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-              >
-                <X className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>Cancel</span>
-              </button>
-            </div>
-          </form>
-        ) : post.caption ? (
-          <p className="text-sm sm:text-base text-[var(--ksl-text-primary)] leading-relaxed whitespace-pre-wrap break-words">
-            {post.caption}
-          </p>
         ) : null}
 
-        {/* Action Bar: Like, Comment, Share */}
-        <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
-          <div className="flex items-center gap-2">
+        {/* Action Bar (Below photo): Heart, Comment, Share */}
+        <div className="px-2 py-1 flex items-center justify-between">
+          <div className="flex items-center gap-1">
+            {/* Heart / Like Button */}
             <button
               type="button"
               onClick={() => onToggleLike?.(post)}
               aria-pressed={Boolean(post.liked_by_me)}
-              aria-label={post.liked_by_me ? 'Unlike post' : 'Like post'}
-              className={`min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-xl border text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ksl-num ${
-                post.liked_by_me
-                  ? 'bg-[var(--ksl-danger-soft)] border-[var(--ksl-danger-border)] text-[var(--ksl-danger-text)]'
-                  : 'bg-[var(--ksl-bg)] border-[var(--ksl-border)] text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] hover:text-[var(--ksl-text-primary)]'
-              }`}
+              aria-label={post.liked_by_me ? 'Unlike photo' : 'Like photo'}
+              className="min-w-[48px] min-h-[48px] px-2 rounded-full inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
             >
               <Heart
-                className={`w-5 h-5 shrink-0 ${
-                  post.liked_by_me ? 'ksl-heart-pop fill-current' : ''
+                className={`w-[26px] h-[26px] shrink-0 transition-transform duration-150 ${
+                  post.liked_by_me
+                    ? 'fill-[var(--accent-red)] text-[var(--accent-red)] ksl-heart-pop'
+                    : 'text-[var(--text)]'
                 }`}
                 aria-hidden="true"
               />
-              <span>{post.like_count ?? 0}</span>
+              <span className="tabular-nums font-mono text-xs font-semibold text-[var(--text)]">
+                {post.like_count ?? 0}
+              </span>
             </button>
 
-            <Link
-              to={`/posts/${post.id}`}
-              aria-label={`Comments (${post.comment_count ?? 0})`}
-              className="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-xl bg-[var(--ksl-bg)] border border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-muted)] text-sm font-bold text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] inline-flex items-center gap-2 transition-colors ksl-num"
+            {/* Comment Button */}
+            <button
+              type="button"
+              onClick={() => {
+                if (isDetail) {
+                  document.getElementById('comments-section')?.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                  setCommentsOpen(true);
+                }
+              }}
+              aria-label={`Comments (${localCommentCount})`}
+              className="min-w-[48px] min-h-[48px] px-2 rounded-full inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer active:scale-90 select-none"
             >
-              <MessageCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>{post.comment_count ?? 0}</span>
-            </Link>
-          </div>
+              <MessageCircle className="w-[26px] h-[26px] shrink-0 text-[var(--text)]" aria-hidden="true" />
+              <span className="tabular-nums font-mono text-xs font-semibold text-[var(--text)]">
+                {localCommentCount}
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleShare}
-            aria-label="Share post"
-            className="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-xl bg-[var(--ksl-bg)] border border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-muted)] text-sm font-bold text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] inline-flex items-center gap-2 transition-colors cursor-pointer"
-          >
-            {shareLabel ? (
-              <Check className="w-5 h-5 shrink-0 text-[var(--ksl-accent-text)]" aria-hidden="true" />
-            ) : (
-              <Share2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-            )}
-            <span>{shareLabel || 'Share'}</span>
-          </button>
+            {/* Share Button (members and admins only) */}
+            {canShare ? (
+              <button
+                type="button"
+                onClick={() => setShareSheetOpen(true)}
+                aria-label="Share post"
+                className="min-w-[48px] min-h-[48px] px-2 rounded-full inline-flex items-center justify-center text-[var(--text)] hover:bg-[var(--surface-2)] transition-all cursor-pointer active:scale-90 select-none"
+              >
+                <Share2 className="w-[24px] h-[24px] text-[var(--text)] shrink-0 transition-transform" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
         </div>
-      </div>
-    </article>
+
+        {/* Likes line, Caption & Comments link */}
+        <div className="px-4 pb-4 space-y-1.5 min-w-0">
+          {Number(post.like_count ?? 0) > 0 ? (
+            <p className="text-xs font-bold text-[var(--text)] tabular-nums">
+              {post.like_count} {post.like_count === 1 ? 'like' : 'likes'}
+            </p>
+          ) : null}
+
+          {/* Caption with 2-line clamp & "...more" */}
+          {editing ? (
+            <form onSubmit={handleSaveCaption} className="space-y-2 pt-1">
+              <textarea
+                rows={2}
+                maxLength={MAX_CAPTION_LENGTH}
+                value={captionDraft}
+                onChange={(e) => setCaptionDraft(e.target.value)}
+                placeholder="Write a caption..."
+                className={`${CONTROL_INPUT_CLASSES} text-sm`}
+              />
+              {editError ? (
+                <p className="text-xs font-semibold text-[var(--accent-red)]">{editError}</p>
+              ) : null}
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={savingCaption}
+                  className={getButtonClasses({ variant: 'primary', size: 'sm' })}
+                >
+                  <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{savingCaption ? 'Saving...' : 'Save'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={savingCaption}
+                  onClick={() => setEditing(false)}
+                  className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                >
+                  <X className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Cancel</span>
+                </button>
+              </div>
+            </form>
+          ) : post.caption ? (
+            <div className="text-sm text-[var(--text)] leading-relaxed break-words">
+              <span className="font-semibold mr-1.5">{post.author_name}</span>
+              {captionExpanded ? (
+                <span>
+                  <span className="whitespace-pre-wrap">{post.caption}</span>{' '}
+                  <button
+                    type="button"
+                    onClick={() => setCaptionExpanded(false)}
+                    className="text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] cursor-pointer inline-block ml-1"
+                  >
+                    less
+                  </button>
+                </span>
+              ) : (
+                <span>
+                  <span className="line-clamp-2 inline">{post.caption}</span>
+                  {post.caption.length > 80 || post.caption.includes('\n') ? (
+                    <button
+                      type="button"
+                      onClick={() => setCaptionExpanded(true)}
+                      className="text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] cursor-pointer inline-block ml-1"
+                    >
+                      ...more
+                    </button>
+                  ) : null}
+                </span>
+              )}
+            </div>
+          ) : null}
+
+          {/* View all N comments button */}
+          {!isDetail && localCommentCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => setCommentsOpen(true)}
+              className="text-xs text-[var(--muted)] hover:text-[var(--text)] font-medium block pt-0.5 cursor-pointer"
+            >
+              View all {localCommentCount} {localCommentCount === 1 ? 'comment' : 'comments'}
+            </button>
+          ) : null}
+        </div>
+      </article>
+
+      {/* Fullscreen Photo Viewer */}
+      <PostImageViewerModal
+        open={viewerOpen}
+        onClose={() => setViewerOpen(false)}
+        src={currentImageUrl}
+        alt={post.caption || `Photo by ${post.author_name}`}
+        width={primaryImg?.width}
+        height={primaryImg?.height}
+        canShare={canShare}
+        onShare={() => {
+          setViewerOpen(false);
+          setShareSheetOpen(true);
+        }}
+      />
+
+      {/* Comments Bottom Sheet */}
+      <PostCommentsSheet
+        postId={post.id}
+        postAuthorId={post.author_id}
+        open={commentsOpen}
+        onClose={() => setCommentsOpen(false)}
+        onCommentCountChange={(next) => {
+          setLocalCommentCount(next);
+        }}
+      />
+
+      {/* Share Bottom Sheet (members and admins only) */}
+      {canShare ? (
+        <PostShareSheet
+          open={shareSheetOpen}
+          onClose={() => setShareSheetOpen(false)}
+          post={post}
+          thumbnailUrl={currentImageUrl}
+          onToast={(msg) => {
+            setToastMessage(msg);
+            setTimeout(() => setToastMessage(''), 2500);
+          }}
+        />
+      ) : null}
+
+      {/* Toast feedback */}
+      {toastMessage ? (
+        <div
+          role="status"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] shadow-ksl-lg font-bold text-xs flex items-center gap-2 pointer-events-none transition-all duration-200"
+        >
+          <Check className="w-4 h-4 text-[var(--primary)] shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      ) : null}
+    </>
   );
 }
+
+export default React.memo(PostCard);

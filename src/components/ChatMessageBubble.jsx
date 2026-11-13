@@ -1,6 +1,7 @@
 import { AlertCircle, Clock, ImageOff, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import Avatar from './Avatar';
 import SaalaChatCard from './SaalaChatCard';
+import PostShareChatCard from './PostShareChatCard';
 import { getButtonClasses } from './ui';
 import { formatChatMessageTime } from '../lib/chatHelpers';
 
@@ -15,6 +16,7 @@ export default function ChatMessageBubble({
   stickerUrl,
   mediaUrl,
   saalaCard,
+  postShareCard,
   onLendSaala,
   onOpenImage,
   onRequestDelete,
@@ -55,6 +57,23 @@ export default function ChatMessageBubble({
           currentUserId={currentUserId}
           timeLabel={timeLabel}
           onLendClick={onLendSaala}
+        />
+      </div>
+    );
+  }
+
+  if (message.kind === 'post_share' && !isDeleted) {
+    return (
+      <div className={`flex ${isMine ? 'justify-end' : 'justify-start'} min-w-0`}>
+        <PostShareChatCard
+          message={message}
+          postCard={postShareCard}
+          isMine={isMine}
+          timeLabel={timeLabel}
+          senderName={senderName}
+          senderAvatarUrl={senderAvatarUrl}
+          showSenderHeader={!isMine && isGroup && showSenderHeader}
+          onRequestDelete={isMine ? () => onRequestDelete(message) : undefined}
         />
       </div>
     );

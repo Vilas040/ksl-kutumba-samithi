@@ -38,6 +38,7 @@ async function syncServerClockOnce() {
         const { data, error } = await supabase.rpc('get_server_time');
         const after = Date.now();
         if (error || !data) {
+          cachedOffsetMs = 0;
           return 0;
         }
         const offset = computeServerClockOffsetMs({

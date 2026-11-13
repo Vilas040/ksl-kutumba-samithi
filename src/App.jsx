@@ -30,6 +30,7 @@ import PostsPage from './pages/PostsPage';
 import ProfilePage from './pages/ProfilePage';
 import SaalaPage from './pages/SaalaPage';
 import SettlePage from './pages/SettlePage';
+import SharedPostPublicPage from './pages/SharedPostPublicPage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import HealthPage from './pages/HealthPage';
 
@@ -122,6 +123,7 @@ function AppRoutes() {
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<LoginPage />} />
       </Route>
+      <Route path="/p/:postId" element={<SharedPostPublicPage />} />
       <Route element={<AppShell />}>
         <Route path="/" element={<LandingPage />} />
         <Route path="/health" element={<HealthPage />} />

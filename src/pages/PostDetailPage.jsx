@@ -22,6 +22,7 @@ import {
   Card,
   CONTROL_INPUT_CLASSES,
   PostFeedSkeleton,
+  SubPageHeader,
   getButtonClasses,
 } from '../components/ui';
 
@@ -326,12 +327,7 @@ export default function PostDetailPage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <div>
-        <Link to="/posts" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
-          <span>Back to Posts</span>
-        </Link>
-      </div>
+      <SubPageHeader title="Photo post" fallbackPath="/posts" />
 
       {error ? (
         <div
@@ -358,7 +354,7 @@ export default function PostDetailPage() {
           />
 
           {/* Comments */}
-          <Card as="section" padding="p-4 sm:p-6" className="space-y-4">
+          <Card id="comments-section" as="section" padding="p-4 sm:p-6" className="space-y-4">
             <div className="flex items-center gap-2">
               <MessageCircle className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
               <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num">

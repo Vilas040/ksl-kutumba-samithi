@@ -5,7 +5,6 @@ import {
   Eye,
   KeyRound,
   Lock,
-  LogOut,
 } from 'lucide-react';
 import { Badge, getButtonClasses } from '../components/ui';
 import BrandMark from '../components/BrandMark';
@@ -551,21 +550,11 @@ function MemberLavaWall({ names = LANDING_CONTENT.amongMembers?.names || [] }) {
 }
 
 export default function LandingPage() {
-  const { session, profile, role, loading, signOut } = useAuth();
-  const [signingOut, setSigningOut] = useState(false);
+  const { session, profile, role, loading } = useAuth();
   const isMemberOrAdmin = hasRequiredRole(role, 'member');
 
   const friendlyName =
     profile?.display_name?.trim() || session?.user?.email || 'friend';
-
-  async function handleSignOut() {
-    setSigningOut(true);
-    try {
-      await signOut();
-    } finally {
-      setSigningOut(false);
-    }
-  }
 
   return (
     <div className="ksl-stagger flex flex-col items-center gap-4 pb-6 w-full">
@@ -573,30 +562,14 @@ export default function LandingPage() {
         <>
           {/* ---------- Logged-in Slim Greeting Row Directly Under Header ---------- */}
           <div className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[720px] mx-auto px-4 sm:px-0">
-            <div className="flex items-center justify-between gap-2 min-w-0 py-0.5 sm:py-1">
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <p className="text-sm text-[var(--text-secondary)] truncate">
-                  {LANDING_CONTENT.cta.signedInPrefix}{' '}
-                  <span className="font-semibold text-[var(--text)]">
-                    {friendlyName}
-                  </span>
-                </p>
-                <Badge variant="teal">{formatRoleLabel(role)}</Badge>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSignOut}
-                disabled={signingOut}
-                className="min-h-[44px] px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer shrink-0 disabled:opacity-50"
-              >
-                <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {signingOut
-                    ? LANDING_CONTENT.cta.signingOutLabel
-                    : LANDING_CONTENT.cta.signOutLabel}
+            <div className="flex items-center gap-2.5 min-w-0 py-1 sm:py-1.5">
+              <p className="text-sm sm:text-base text-[var(--text-secondary)] truncate">
+                {LANDING_CONTENT.cta.signedInPrefix}{' '}
+                <span className="font-semibold text-[var(--text)]">
+                  {friendlyName}
                 </span>
-              </button>
+              </p>
+              <Badge variant="teal">{formatRoleLabel(role)}</Badge>
             </div>
           </div>
 

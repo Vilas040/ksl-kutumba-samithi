@@ -55,6 +55,7 @@ export default function NotificationCarousel() {
   const isIntersectingRef = useRef(true);
   const touchStartXRef = useRef(0);
   const touchCurrentXRef = useRef(0);
+  const missingRpcsRef = useRef(new Set());
 
   const fetchItems = useCallback(async () => {
     if (!supabase || !isMemberOrAdmin || !user?.id) {
@@ -64,14 +65,51 @@ export default function NotificationCarousel() {
     }
 
     try {
+      const settlePromise = missingRpcsRef.current.has('get_my_pending_settlements')
+        ? Promise.resolve({ data: [] })
+        : supabase.rpc('get_my_pending_settlements');
+
+      const saalaWaitingPromise = missingRpcsRef.current.has('get_my_saala_waiting')
+        ? Promise.resolve({ data: [] })
+        : supabase.rpc('get_my_saala_waiting');
+
+      const eventsPromise = missingRpcsRef.current.has('get_my_planned_events')
+        ? Promise.resolve({ data: [] })
+        : supabase.rpc('get_my_planned_events');
+
+      const convsPromise = missingRpcsRef.current.has('get_my_conversations')
+        ? Promise.resolve({ data: [] })
+        : supabase.rpc('get_my_conversations');
+
+      const saalaFeedPromise = missingRpcsRef.current.has('get_saala_feed')
+        ? Promise.resolve({ data: [] })
+        : supabase.rpc('get_saala_feed');
+
       const [pendingSettleRes, saalaWaitingRes, eventsRes, convsRes, saalaFeedRes] =
         await Promise.allSettled([
-          supabase.rpc('get_my_pending_settlements'),
-          supabase.rpc('get_my_saala_waiting'),
-          supabase.rpc('get_my_planned_events'),
-          supabase.rpc('get_my_conversations'),
-          supabase.rpc('get_my_saala_feed'),
+          settlePromise,
+          saalaWaitingPromise,
+          eventsPromise,
+          convsPromise,
+          saalaFeedPromise,
         ]);
+
+      // Check if any RPC returned PGRST202 / 404 (function does not exist)
+      if (pendingSettleRes.status === 'fulfilled' && pendingSettleRes.value.error?.code === 'PGRST202') {
+        missingRpcsRef.current.add('get_my_pending_settlements');
+      }
+      if (saalaWaitingRes.status === 'fulfilled' && saalaWaitingRes.value.error?.code === 'PGRST202') {
+        missingRpcsRef.current.add('get_my_saala_waiting');
+      }
+      if (eventsRes.status === 'fulfilled' && eventsRes.value.error?.code === 'PGRST202') {
+        missingRpcsRef.current.add('get_my_planned_events');
+      }
+      if (convsRes.status === 'fulfilled' && convsRes.value.error?.code === 'PGRST202') {
+        missingRpcsRef.current.add('get_my_conversations');
+      }
+      if (saalaFeedRes.status === 'fulfilled' && saalaFeedRes.value.error?.code === 'PGRST202') {
+        missingRpcsRef.current.add('get_saala_feed');
+      }
 
       const newItems = [];
 

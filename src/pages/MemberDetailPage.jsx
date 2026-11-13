@@ -13,7 +13,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
-import { Badge, Card, CardListSkeleton, getButtonClasses } from '../components/ui';
+import { Badge, Card, CardListSkeleton, SubPageHeader, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 import { buildWhatsAppUrl } from '../lib/contactHelpers';
@@ -118,12 +118,10 @@ export default function MemberDetailPage() {
 
   return (
     <section className="max-w-xl mx-auto space-y-5">
-      <div>
-        <Link to="/members" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
-          <span>Back to Members</span>
-        </Link>
-      </div>
+      <SubPageHeader
+        title={member?.display_name || 'Member profile'}
+        fallbackPath="/members"
+      />
 
       {!isMemberOrAdmin ? (
         <div

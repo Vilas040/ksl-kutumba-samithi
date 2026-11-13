@@ -17,19 +17,13 @@ import {
   MIN_OTP_LENGTH,
   RESEND_COOLDOWN_SECONDS,
   getFriendlyAuthError,
+  sanitizeRedirectPath,
 } from '../lib/authHelpers';
 import { useAuth } from '../hooks/useAuth';
 import BrandMark from '../components/BrandMark';
 
 const OTP_SEND_DENIED_MESSAGE =
   "We couldn't send a code to that email. Only people on our list can log in. Ask the admin to add you.";
-
-function sanitizeReturnTo(raw) {
-  if (typeof raw !== 'string') return '/';
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return '/';
-  return trimmed;
-}
 
 export default function LoginPage() {
   const { session, profile, loading: authLoading } = useAuth();
@@ -43,7 +37,7 @@ export default function LoginPage() {
     ? `${fromLoc.pathname || '/'}${fromLoc.search || ''}${fromLoc.hash || ''}`
     : '';
   const defaultTarget = loginMode === 'visitor' ? '/posts' : '/';
-  const redirectTarget = sanitizeReturnTo(queryReturnTo || stateFromPath || defaultTarget);
+  const redirectTarget = sanitizeRedirectPath(queryReturnTo || stateFromPath || defaultTarget);
 
   const [step, setStep] = useState('email'); // 'email' | 'otp'
   const [emailInput, setEmailInput] = useState('');

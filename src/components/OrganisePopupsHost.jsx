@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   Bell,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Badge, getButtonClasses } from './ui';
 import { useAuth } from '../hooks/useAuth';
+import { useScrollLock } from '../hooks/useScrollLock';
 import {
   emitOrganiseUpdated,
   subscribeOrganiseUpdated,
@@ -51,15 +53,27 @@ export default function OrganisePopupsHost() {
   const [popupError, setPopupError] = useState('');
   const [activeReminder, setActiveReminder] = useState(null); // { event, kind }
   const siteOpenedAtMsRef = useRef(null);
+  const isMissingRef = useRef(false);
 
   const loadMyPlannedEvents = useCallback(async () => {
-    if (!supabase || !isMemberOrAdmin) {
+    if (!supabase || !isMemberOrAdmin || isMissingRef.current) {
       setEvents([]);
       return;
     }
     try {
       const { data, error } = await supabase.rpc('get_my_planned_events');
-      if (!error && Array.isArray(data)) {
+      if (error) {
+        if (
+          error.code === 'PGRST202' ||
+          error.status === 404 ||
+          String(error.message || '').includes('Could not find the function')
+        ) {
+          isMissingRef.current = true;
+        }
+        setEvents([]);
+        return;
+      }
+      if (Array.isArray(data)) {
         setEvents(data);
       }
     } catch {
@@ -204,6 +218,9 @@ export default function OrganisePopupsHost() {
 
   if (!isMemberOrAdmin) return null;
 
+  const hasOpenPopup = Boolean(activeReminder || activeAttendanceEvent);
+  useScrollLock(hasOpenPopup);
+
   // 1. Reminder modal (10 minutes before / zero / You missed it)
   if (activeReminder) {
     const { event, kind } = activeReminder;
@@ -227,14 +244,17 @@ export default function OrganisePopupsHost() {
     const badgeVariant =
       kind === 'missed' ? 'warn' : kind === 'zero' ? 'tealSolid' : 'saffronSolid';
 
-    return (
+    const content = (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--ksl-overlay)] safe-top safe-bottom safe-x"
+        className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[var(--ksl-overlay)] safe-top safe-bottom safe-x touch-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="organise-reminder-popup-title"
+        onTouchMove={(e) => {
+          if (e.target === e.currentTarget) e.preventDefault();
+        }}
       >
-        <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4">
+        <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4 touch-auto overscroll-contain">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <Badge variant={badgeVariant} icon={Bell}>
@@ -317,19 +337,23 @@ export default function OrganisePopupsHost() {
         </div>
       </div>
     );
+    return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
   }
 
   // 2. Attendance modal ("Are you coming?")
   if (activeAttendanceEvent) {
     const ev = activeAttendanceEvent;
-    return (
+    const content = (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--ksl-overlay)] safe-top safe-bottom safe-x"
+        className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[var(--ksl-overlay)] safe-top safe-bottom safe-x touch-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="organise-attendance-popup-title"
+        onTouchMove={(e) => {
+          if (e.target === e.currentTarget) e.preventDefault();
+        }}
       >
-        <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4">
+        <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4 touch-auto overscroll-contain">
           <div className="flex items-start justify-between gap-3">
             <Badge variant="saffronSolid">{getPurposeLabel(ev.purpose)}</Badge>
             <button
@@ -402,6 +426,7 @@ export default function OrganisePopupsHost() {
         </div>
       </div>
     );
+    return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
   }
 
   return null;

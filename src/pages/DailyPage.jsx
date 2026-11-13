@@ -20,6 +20,7 @@ import {
   Card,
   CardListSkeleton,
   EmptyState,
+  SubPageHeader,
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -175,6 +176,37 @@ export default function DailyPage() {
 
   return (
     <section className="ksl-stagger space-y-5 pb-24 md:pb-12">
+      <SubPageHeader
+        title="Daily expense"
+        fallbackPath="/"
+        rightSlot={
+          <div className="flex items-center gap-1.5">
+            {selectedDay !== todayIst ? (
+              <button
+                type="button"
+                onClick={() => setSelectedDay(todayIst)}
+                className={getButtonClasses({ variant: 'soft', size: 'sm' })}
+              >
+                Today
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={loadDay}
+              disabled={loading}
+              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+            >
+              <RefreshCw
+                className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+          </div>
+        }
+      />
+
       {/* Header & IST Date Switcher */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

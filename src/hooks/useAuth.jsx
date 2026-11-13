@@ -91,6 +91,16 @@ export function AuthProvider({ children }) {
     try {
       const { data, error } = await supabase.rpc('get_my_circles');
       if (error) {
+        if (
+          error.code === 'PGRST202' ||
+          error.status === 404 ||
+          String(error.message || '').includes('Could not find the function')
+        ) {
+          setCircles([]);
+          setCirclesError(null);
+          setCirclesLoaded(true);
+          return [];
+        }
         setCircles([]);
         setCirclesError(getSafeErrorCode(error, 'CIRCLES_LOAD'));
         setCirclesLoaded(false);

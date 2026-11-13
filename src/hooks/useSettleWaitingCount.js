@@ -15,9 +15,10 @@ export function useSettleWaitingCount() {
 
   const [waitingCount, setWaitingCount] = useState(0);
   const inFlightRef = useRef(false);
+  const isMissingRef = useRef(false);
 
   const refreshWaiting = useCallback(async () => {
-    if (!supabase || !isMemberOrAdmin) {
+    if (!supabase || !isMemberOrAdmin || isMissingRef.current) {
       setWaitingCount(0);
       return;
     }
@@ -25,7 +26,18 @@ export function useSettleWaitingCount() {
     inFlightRef.current = true;
     try {
       const { data, error } = await supabase.rpc('get_my_waiting_settlement_count');
-      if (!error && data !== null && data !== undefined) {
+      if (error) {
+        if (
+          error.code === 'PGRST202' ||
+          error.status === 404 ||
+          String(error.message || '').includes('Could not find the function')
+        ) {
+          isMissingRef.current = true;
+        }
+        setWaitingCount(0);
+        return;
+      }
+      if (data !== null && data !== undefined) {
         setWaitingCount(Math.max(0, Number(data) || 0));
       }
     } catch {

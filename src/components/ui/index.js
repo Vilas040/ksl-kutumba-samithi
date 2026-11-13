@@ -17,3 +17,4 @@ export {
   MemberGridSkeleton,
 } from './Skeleton';
 export { default as PageHeader } from './PageHeader';
+export { default as SubPageHeader } from './SubPageHeader';

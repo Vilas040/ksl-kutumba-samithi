@@ -11,6 +11,7 @@ import {
   CardListSkeleton,
   EmptyState,
   PageHeader,
+  SubPageHeader,
   Tabs,
   getButtonClasses,
 } from '../components/ui';
@@ -105,14 +106,11 @@ export default function OrganiseEventPage() {
 
   return (
     <section className="ksl-stagger space-y-6">
-      <PageHeader
-        kicker="KSL Meetups & Plans"
-        kickerIcon={CalendarPlus}
-        kickerVariant="saffron"
+      <SubPageHeader
         title="Organise an event"
-        subtitle="Schedule hangouts, track who's coming in real time, and start splitting bills in one tap."
-        actions={
-          <>
+        fallbackPath="/"
+        rightSlot={
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => loadEvents()}
@@ -123,7 +121,7 @@ export default function OrganiseEventPage() {
                 className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
-              <span>Refresh</span>
+              <span className="hidden sm:inline">Refresh</span>
             </button>
 
             <button
@@ -134,8 +132,16 @@ export default function OrganiseEventPage() {
               <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Plan event</span>
             </button>
-          </>
+          </div>
         }
+      />
+
+      <PageHeader
+        kicker="KSL Meetups & Plans"
+        kickerIcon={CalendarPlus}
+        kickerVariant="saffron"
+        title="Organise an event"
+        subtitle="Schedule hangouts, track who's coming in real time, and start splitting bills in one tap."
       />
 
       <Tabs

@@ -23,9 +23,10 @@ export function useAdminNotes() {
   const unseenQueueRef = useRef([]);
   const inFlightRef = useRef(false);
   const isMountedRef = useRef(true);
+  const isMissingRef = useRef(false);
 
   const refreshNotes = useCallback(async () => {
-    if (!supabase || !isLoggedIn) {
+    if (!supabase || !isLoggedIn || isMissingRef.current) {
       if (isMountedRef.current) {
         setNotes([]);
         setActivePopupNote(null);
@@ -40,7 +41,20 @@ export function useAdminNotes() {
       const { data, error } = await supabase.rpc('get_my_admin_notes');
       if (!isMountedRef.current) return;
 
-      if (!error && Array.isArray(data)) {
+      if (error) {
+        if (
+          error.code === 'PGRST202' ||
+          error.status === 404 ||
+          String(error.message || '').includes('Could not find the function')
+        ) {
+          isMissingRef.current = true;
+        }
+        setNotes([]);
+        setActivePopupNote(null);
+        return;
+      }
+
+      if (Array.isArray(data)) {
         setNotes(data);
 
         // Find notes whose seen_at is empty

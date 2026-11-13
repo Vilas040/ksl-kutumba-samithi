@@ -429,67 +429,6 @@ export default function ChatPage() {
     [navigate, loadConversations]
   );
 
-  // Open either group info sheet or 1:1 contact profile sheet with resilient fallbacks
-  const handleOpenHeaderInfo = useCallback(async () => {
-    if (isGroup) {
-      setGroupInfoOpen(true);
-      return;
-    }
-
-    // 1. Direct hit from activeConversation
-    if (activeConversation?.other_user_id) {
-      setContactInfoUser({
-        id: activeConversation.other_user_id,
-        display_name: activeConversation.other_display_name || activeTitle,
-        avatar_url: activeConversation.other_avatar_url || null,
-      });
-      return;
-    }
-
-    // 2. Derive from recent messages in this conversation
-    const otherMsg = messages.find((m) => m.sender_id && m.sender_id !== user?.id);
-    if (otherMsg?.sender_id) {
-      const p = profileMap[otherMsg.sender_id];
-      setContactInfoUser({
-        id: otherMsg.sender_id,
-        display_name: p?.display_name || activeTitle,
-        avatar_url: p?.avatar_url || null,
-      });
-      return;
-    }
-
-    // 3. Fallback: query conversation_members table directly
-    if (supabase && activeConversationId && user?.id) {
-      try {
-        const { data } = await supabase
-          .from('conversation_members')
-          .select('user_id')
-          .eq('conversation_id', activeConversationId)
-          .neq('user_id', user.id)
-          .maybeSingle();
-
-        if (data?.user_id) {
-          const p = profileMap[data.user_id];
-          setContactInfoUser({
-            id: data.user_id,
-            display_name: p?.display_name || activeTitle,
-            avatar_url: p?.avatar_url || null,
-          });
-        }
-      } catch {
-        // Non-fatal
-      }
-    }
-  }, [
-    isGroup,
-    activeConversation,
-    activeTitle,
-    messages,
-    user?.id,
-    profileMap,
-    activeConversationId,
-  ]);
-
   // Batch sign chat-media URLs cleanly for un-expired, non-deleted media
   const ensureMediaSigned = useCallback(async (msgList) => {
     if (!supabase || !Array.isArray(msgList) || msgList.length === 0) return;
@@ -1453,6 +1392,67 @@ export default function ChatPage() {
 
   const activeTitle = resolvedName.displayName;
   const activeRealName = resolvedName.isCustom ? resolvedName.realName : null;
+
+  // Open either group info sheet or 1:1 contact profile sheet with resilient fallbacks
+  const handleOpenHeaderInfo = useCallback(async () => {
+    if (isGroup) {
+      setGroupInfoOpen(true);
+      return;
+    }
+
+    // 1. Direct hit from activeConversation
+    if (activeConversation?.other_user_id) {
+      setContactInfoUser({
+        id: activeConversation.other_user_id,
+        display_name: activeConversation.other_display_name || activeTitle,
+        avatar_url: activeConversation.other_avatar_url || null,
+      });
+      return;
+    }
+
+    // 2. Derive from recent messages in this conversation
+    const otherMsg = messages.find((m) => m.sender_id && m.sender_id !== user?.id);
+    if (otherMsg?.sender_id) {
+      const p = profileMap[otherMsg.sender_id];
+      setContactInfoUser({
+        id: otherMsg.sender_id,
+        display_name: p?.display_name || activeTitle,
+        avatar_url: p?.avatar_url || null,
+      });
+      return;
+    }
+
+    // 3. Fallback: query conversation_members table directly
+    if (supabase && activeConversationId && user?.id) {
+      try {
+        const { data } = await supabase
+          .from('conversation_members')
+          .select('user_id')
+          .eq('conversation_id', activeConversationId)
+          .neq('user_id', user.id)
+          .maybeSingle();
+
+        if (data?.user_id) {
+          const p = profileMap[data.user_id];
+          setContactInfoUser({
+            id: data.user_id,
+            display_name: p?.display_name || activeTitle,
+            avatar_url: p?.avatar_url || null,
+          });
+        }
+      } catch {
+        // Non-fatal
+      }
+    }
+  }, [
+    isGroup,
+    activeConversation,
+    activeTitle,
+    messages,
+    user?.id,
+    profileMap,
+    activeConversationId,
+  ]);
 
   // Mobile chat thread uses full remaining viewport height while keeping keyboard-safe sizing
   const mobileThreadHeightStyle =

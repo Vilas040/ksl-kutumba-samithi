@@ -6,7 +6,7 @@ import {
   KeyRound,
   Lock,
 } from 'lucide-react';
-import { Badge, getButtonClasses } from '../components/ui';
+import { Badge, SheetModal, getButtonClasses } from '../components/ui';
 import BrandMark from '../components/BrandMark';
 import ShortcutTiles from '../components/ShortcutTiles';
 import NotificationCarousel from '../components/NotificationCarousel';
@@ -17,6 +17,7 @@ import { LANDING_CONTENT } from '../content/landing';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
 import { extractMemberNamesFromSite } from '../lib/memberHelpers';
+import { APP_VERSION, PUSH_DATE_TIME } from '../lib/appVersion';
 import { supabase } from '../lib/supabase';
 
 const COLOR_CLASSES = [
@@ -511,6 +512,8 @@ export default function LandingPage() {
     return Array.isArray(initial) && initial.length > 0 ? initial : ['Vilas'];
   });
 
+  const [versionModalOpen, setVersionModalOpen] = useState(false);
+
   useEffect(() => {
     let active = true;
 
@@ -663,15 +666,61 @@ export default function LandingPage() {
         </>
       )}
 
-      {/* ---------- Minimal Footer ---------- */}
-      <footer className="pt-1 pb-2 text-center">
+      {/* ---------- Minimal Footer & App Version ---------- */}
+      <footer className="pt-2 pb-6 text-center space-y-2.5">
         <p
           data-blur-plate="footer"
           className="inline-block rounded-full bg-[var(--surface)]/80 border border-[var(--border)] px-4 py-1.5 text-xs text-[var(--muted)]"
         >
           {LANDING_CONTENT.footer.title} &middot; {LANDING_CONTENT.footer.note}
         </p>
+
+        {/* App Version Option */}
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setVersionModalOpen(true)}
+            className="group inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--surface)]/80 hover:bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer select-none shadow-ksl-sm"
+            aria-label="App version information"
+          >
+            <span className="font-medium text-[var(--muted)] group-hover:text-[var(--text)] transition-colors">
+              App version
+            </span>
+            <span className="font-semibold text-[var(--text)] ksl-num">
+              v{APP_VERSION}
+            </span>
+            <span className="opacity-40">&bull;</span>
+            <span className="opacity-80 ksl-num">{PUSH_DATE_TIME}</span>
+          </button>
+        </div>
       </footer>
+
+      {/* App Version Modal */}
+      <SheetModal
+        open={versionModalOpen}
+        onClose={() => setVersionModalOpen(false)}
+        title="App version"
+        maxWidthClass="sm:max-w-xs"
+      >
+        <div className="space-y-4 py-3 text-center select-none">
+          <div>
+            <p className="text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wider">
+              App version
+            </p>
+            <p className="text-2xl font-bold text-[var(--text)] ksl-num mt-1">
+              v{APP_VERSION}
+            </p>
+          </div>
+          <div className="p-3.5 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)]">
+            <p className="text-[11px] font-medium text-[var(--muted)]">
+              Latest push
+            </p>
+            <p className="text-sm font-semibold text-[var(--text)] ksl-num mt-1">
+              {PUSH_DATE_TIME}
+            </p>
+          </div>
+        </div>
+      </SheetModal>
     </div>
   );
 }

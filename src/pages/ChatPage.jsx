@@ -42,6 +42,7 @@ import {
   validateChatMediaFile,
   validateChatMessagePayload,
   validateVideoDuration,
+  sortConversationsByRecent,
 } from '../lib/chatHelpers';
 import { buildWhatsAppUrl } from '../lib/contactHelpers';
 import { compressChatImage } from '../lib/imageCompression';
@@ -383,6 +384,111 @@ export default function ChatPage() {
       loadSharedPosts(ids);
     }
   }, [messages, loadSharedPosts]);
+
+  // Touch a conversation to immediately bump it to index 0 with latest preview & timestamp
+  const touchConversationMessage = useCallback(
+    (convId, previewText, messageKind = 'text') => {
+      if (!convId) return;
+      setConversations((prev) => {
+        const now = new Date().toISOString();
+        const exists = prev.some((c) => c.id === convId);
+        if (!exists) return prev;
+        const updated = prev.map((c) => {
+          if (c.id !== convId) return c;
+          return {
+            ...c,
+            last_message_at: now,
+            last_message_preview: previewText || c.last_message_preview,
+            last_message_kind: messageKind || c.last_message_kind,
+          };
+        });
+        return sortConversationsByRecent(updated);
+      });
+    },
+    []
+  );
+
+  // Navigate to or create a direct chat from the profile sheet
+  const handleOpenDirectChatWithUser = useCallback(
+    async (targetUserId) => {
+      if (!supabase || !targetUserId) return;
+      try {
+        const { data: convId, error } = await supabase.rpc('get_or_create_direct', {
+          p_other_user: targetUserId,
+        });
+        if (!error && convId) {
+          setContactInfoUser(null);
+          setGroupInfoOpen(false);
+          navigate(`/chat/${convId}`);
+          loadConversations({ silent: true });
+        }
+      } catch {
+        // Non-fatal
+      }
+    },
+    [navigate, loadConversations]
+  );
+
+  // Open either group info sheet or 1:1 contact profile sheet with resilient fallbacks
+  const handleOpenHeaderInfo = useCallback(async () => {
+    if (isGroup) {
+      setGroupInfoOpen(true);
+      return;
+    }
+
+    // 1. Direct hit from activeConversation
+    if (activeConversation?.other_user_id) {
+      setContactInfoUser({
+        id: activeConversation.other_user_id,
+        display_name: activeConversation.other_display_name || activeTitle,
+        avatar_url: activeConversation.other_avatar_url || null,
+      });
+      return;
+    }
+
+    // 2. Derive from recent messages in this conversation
+    const otherMsg = messages.find((m) => m.sender_id && m.sender_id !== user?.id);
+    if (otherMsg?.sender_id) {
+      const p = profileMap[otherMsg.sender_id];
+      setContactInfoUser({
+        id: otherMsg.sender_id,
+        display_name: p?.display_name || activeTitle,
+        avatar_url: p?.avatar_url || null,
+      });
+      return;
+    }
+
+    // 3. Fallback: query conversation_members table directly
+    if (supabase && activeConversationId && user?.id) {
+      try {
+        const { data } = await supabase
+          .from('conversation_members')
+          .select('user_id')
+          .eq('conversation_id', activeConversationId)
+          .neq('user_id', user.id)
+          .maybeSingle();
+
+        if (data?.user_id) {
+          const p = profileMap[data.user_id];
+          setContactInfoUser({
+            id: data.user_id,
+            display_name: p?.display_name || activeTitle,
+            avatar_url: p?.avatar_url || null,
+          });
+        }
+      } catch {
+        // Non-fatal
+      }
+    }
+  }, [
+    isGroup,
+    activeConversation,
+    activeTitle,
+    messages,
+    user?.id,
+    profileMap,
+    activeConversationId,
+  ]);
 
   // Batch sign chat-media URLs cleanly for un-expired, non-deleted media
   const ensureMediaSigned = useCallback(async (msgList) => {
@@ -774,6 +880,20 @@ export default function ChatPage() {
               } else {
                 setHasNewUnreadBelow(true);
               }
+
+              touchConversationMessage(
+                incoming.conversation_id,
+                incoming.kind === 'text'
+                  ? incoming.body
+                  : incoming.kind === 'sticker'
+                  ? 'Sticker'
+                  : incoming.kind === 'image'
+                  ? 'Photo'
+                  : incoming.kind === 'video'
+                  ? 'Video'
+                  : 'Message',
+                incoming.kind
+              );
             }
           )
           .on(
@@ -965,6 +1085,11 @@ export default function ChatPage() {
       );
       shouldScrollBottomOnNextRenderRef.current = true;
       markRead(convId);
+      touchConversationMessage(
+        convId,
+        payload.kind === 'text' ? payload.body : (stickerLabel || 'Sticker'),
+        payload.kind
+      );
       loadConversations({ silent: true });
     } catch (err) {
       const formatted = formatChatError(err, 'Could not send message.');
@@ -995,6 +1120,8 @@ export default function ChatPage() {
     const payload = { kind: 'text', body: trimmed };
     setDraftText('');
 
+    touchConversationMessage(activeConversationId, trimmed, 'text');
+
     const localId = `local-${crypto.randomUUID()}`;
     addPendingMessage({
       _localId: localId,
@@ -1019,6 +1146,7 @@ export default function ChatPage() {
     setStickerPickerOpen(false);
 
     const payload = { kind: 'sticker', sticker_id: sticker.id };
+    touchConversationMessage(activeConversationId, sticker.label || 'Sticker', 'sticker');
     const localId = `local-${crypto.randomUUID()}`;
     addPendingMessage({
       _localId: localId,
@@ -1112,6 +1240,7 @@ export default function ChatPage() {
       ensureMediaSigned([inserted]);
       shouldScrollBottomOnNextRenderRef.current = true;
       markRead(convId);
+      touchConversationMessage(convId, kind === 'video' ? 'Video' : 'Photo', kind);
       loadConversations({ silent: true });
     } catch (err) {
       await supabase.storage.from('chat-media').remove([storagePath]).catch(() => {});
@@ -1397,50 +1526,59 @@ export default function ChatPage() {
         ) : (
           <>
             {/* Thread Header */}
-            <header className="shrink-0 px-3 sm:px-5 py-2 sm:py-2.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-2 min-w-0 select-none touch-none safe-top sticky top-0 z-20">
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 touch-none">
+            <header className="shrink-0 px-3 sm:px-5 py-2 sm:py-2.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-2 min-w-0 safe-top sticky top-0 z-20">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                 <Link
                   to="/chat"
                   aria-label="Back to chats"
-                  className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] shrink-0 transition-colors touch-auto"
+                  className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] shrink-0 transition-colors"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </Link>
 
-                {isGroup ? (
-                  <div
-                    className={`w-10 h-10 rounded-full text-[var(--ksl-on-media)] flex items-center justify-center shrink-0 shadow-ksl-sm select-none pointer-events-none ${
-                      activeConversation?.circle_id
-                        ? 'bg-[var(--ksl-accent)]'
-                        : 'bg-[var(--ksl-accent)]'
-                    }`}
-                  >
-                    <Users className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                ) : (
-                  <div className="select-none pointer-events-none shrink-0">
-                    <Avatar
-                      src={activeConversation?.other_avatar_url}
-                      name={activeTitle}
-                      sizeClass="w-10 h-10 text-sm"
-                    />
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={handleOpenHeaderInfo}
+                  className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left cursor-pointer hover:opacity-90 active:opacity-75 transition-opacity"
+                  aria-label={isGroup ? 'Open group info' : `Open ${activeTitle}'s profile`}
+                >
+                  {isGroup ? (
+                    groupAvatar ? (
+                      <img
+                        src={groupAvatar}
+                        alt={activeTitle}
+                        className="w-10 h-10 rounded-full object-cover shrink-0 shadow-ksl-sm"
+                      />
+                    ) : (
+                      <div
+                        className="w-10 h-10 rounded-full bg-[var(--ksl-accent)] text-[var(--ksl-on-media)] flex items-center justify-center shrink-0 shadow-ksl-sm"
+                      >
+                        <Users className="w-5 h-5" aria-hidden="true" />
+                      </div>
+                    )
+                  ) : (
+                    <div className="shrink-0 pointer-events-none">
+                      <Avatar
+                        src={activeConversation?.other_avatar_url}
+                        name={activeTitle}
+                        sizeClass="w-10 h-10 text-sm"
+                      />
+                    </div>
+                  )}
 
-                <div className="min-w-0 flex-1 select-none pointer-events-none overflow-hidden max-w-full">
-                  <div className="flex items-center gap-2 min-w-0 max-w-full">
-                    <h2 className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate select-none">
-                      {activeTitle}
-                    </h2>
+                  <div className="min-w-0 flex-1 overflow-hidden max-w-full">
+                    <div className="flex items-center gap-2 min-w-0 max-w-full">
+                      <h2 className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate">
+                        {activeTitle}
+                      </h2>
+                    </div>
+                    <p className="text-[11px] text-[var(--ksl-text-muted)] truncate">
+                      {isGroup
+                        ? 'Tap here for group info'
+                        : 'Tap here for contact info'}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-[var(--ksl-text-muted)] truncate select-none">
-                    {isGroup
-                      ? activeConversation?.circle_id
-                        ? 'Circle group chat'
-                        : 'Everyone in KSL'
-                      : 'Private 1:1 chat • Media kept 30 days'}
-                  </p>
-                </div>
+                </button>
               </div>
 
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 touch-auto">
@@ -1543,9 +1681,15 @@ export default function ChatPage() {
                         prev.sender_id !== msg.sender_id;
 
                       const senderProfile = profileMap[msg.sender_id];
-                      const senderName =
+                      const rawSenderName =
                         senderProfile?.display_name?.trim() || 'KSL Friend';
                       const senderAvatarUrl = senderProfile?.avatar_url || '';
+                      const resolvedSender = resolveDisplayName(
+                        msg.sender_id,
+                        rawSenderName,
+                        nicknames
+                      );
+                      const senderName = resolvedSender.displayName;
 
                       const stickerInfo = msg.sticker_id
                         ? stickerById[msg.sticker_id]
@@ -1591,6 +1735,13 @@ export default function ChatPage() {
                             }
                             postShareCard={
                               msg.post_id ? sharedPostsById[msg.post_id] || null : null
+                            }
+                            onOpenSenderProfile={(uid, sName, sAvatar) =>
+                              setContactInfoUser({
+                                id: uid,
+                                display_name: sName,
+                                avatar_url: sAvatar,
+                              })
                             }
                             onLendSaala={(card) => setLendModalReq(card)}
                             onOpenImage={(url) => setLightboxUrl(url)}
@@ -1904,6 +2055,41 @@ export default function ChatPage() {
           }
           loadConversations({ silent: true });
         }}
+      />
+
+      {/* WhatsApp-style Group Info Sheet */}
+      {isGroup ? (
+        <GroupInfoSheet
+          open={groupInfoOpen}
+          conversation={activeConversation}
+          nicknames={nicknames}
+          onClose={() => setGroupInfoOpen(false)}
+          onOpenContactInfo={(targetUserId, fallbackName, fallbackAvatar) => {
+            setContactInfoUser({
+              id: targetUserId,
+              display_name: fallbackName,
+              avatar_url: fallbackAvatar,
+            });
+          }}
+          onConversationUpdated={(updatedConv) => {
+            setConversations((prev) =>
+              prev.map((c) => (c.id === updatedConv.id ? { ...c, ...updatedConv } : c))
+            );
+          }}
+          onViewImage={(url) => setLightboxUrl(url)}
+        />
+      ) : null}
+
+      {/* WhatsApp-style Contact Info Sheet (for 1:1 chat or member tap in group) */}
+      <ContactInfoSheet
+        open={Boolean(contactInfoUser)}
+        userId={contactInfoUser?.id}
+        fallbackName={contactInfoUser?.display_name || 'KSL Member'}
+        fallbackAvatarUrl={contactInfoUser?.avatar_url || null}
+        nicknames={nicknames}
+        onClose={() => setContactInfoUser(null)}
+        onOpenDirectChat={handleOpenDirectChatWithUser}
+        onViewImage={(url) => setLightboxUrl(url)}
       />
     </section>
   );

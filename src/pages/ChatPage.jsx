@@ -21,6 +21,7 @@ import ChatConversationList from '../components/ChatConversationList';
 import ChatMessageBubble from '../components/ChatMessageBubble';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ContactInfoSheet from '../components/ContactInfoSheet';
+import ErrorBoundary from '../components/ErrorBoundary';
 import GroupInfoSheet from '../components/GroupInfoSheet';
 import SaalaLendModal from '../components/SaalaLendModal';
 import SettleUpSheet from '../components/SettleUpSheet';
@@ -2059,38 +2060,50 @@ export default function ChatPage() {
 
       {/* WhatsApp-style Group Info Sheet */}
       {isGroup ? (
-        <GroupInfoSheet
-          open={groupInfoOpen}
-          conversation={activeConversation}
-          nicknames={nicknames}
-          onClose={() => setGroupInfoOpen(false)}
-          onOpenContactInfo={(targetUserId, fallbackName, fallbackAvatar) => {
-            setContactInfoUser({
-              id: targetUserId,
-              display_name: fallbackName,
-              avatar_url: fallbackAvatar,
-            });
-          }}
-          onConversationUpdated={(updatedConv) => {
-            setConversations((prev) =>
-              prev.map((c) => (c.id === updatedConv.id ? { ...c, ...updatedConv } : c))
-            );
-          }}
-          onViewImage={(url) => setLightboxUrl(url)}
-        />
+        <ErrorBoundary fallback={null}>
+          <GroupInfoSheet
+            open={groupInfoOpen}
+            conversation={activeConversation}
+            nicknames={nicknames}
+            onClose={() => setGroupInfoOpen(false)}
+            onOpenContactInfo={(target, fallbackName, fallbackAvatar) => {
+              if (target && typeof target === 'object') {
+                setContactInfoUser({
+                  id: target.id,
+                  display_name: target.display_name || fallbackName || 'KSL Member',
+                  avatar_url: target.avatar_url || fallbackAvatar || null,
+                });
+              } else {
+                setContactInfoUser({
+                  id: target,
+                  display_name: fallbackName || 'KSL Member',
+                  avatar_url: fallbackAvatar || null,
+                });
+              }
+            }}
+            onConversationUpdated={(updatedConv) => {
+              setConversations((prev) =>
+                prev.map((c) => (c.id === updatedConv.id ? { ...c, ...updatedConv } : c))
+              );
+            }}
+            onViewImage={(url) => setLightboxUrl(url)}
+          />
+        </ErrorBoundary>
       ) : null}
 
       {/* WhatsApp-style Contact Info Sheet (for 1:1 chat or member tap in group) */}
-      <ContactInfoSheet
-        open={Boolean(contactInfoUser)}
-        userId={contactInfoUser?.id}
-        fallbackName={contactInfoUser?.display_name || 'KSL Member'}
-        fallbackAvatarUrl={contactInfoUser?.avatar_url || null}
-        nicknames={nicknames}
-        onClose={() => setContactInfoUser(null)}
-        onOpenDirectChat={handleOpenDirectChatWithUser}
-        onViewImage={(url) => setLightboxUrl(url)}
-      />
+      <ErrorBoundary fallback={null}>
+        <ContactInfoSheet
+          open={Boolean(contactInfoUser)}
+          userId={contactInfoUser?.id}
+          fallbackName={contactInfoUser?.display_name || 'KSL Member'}
+          fallbackAvatarUrl={contactInfoUser?.avatar_url || null}
+          nicknames={nicknames}
+          onClose={() => setContactInfoUser(null)}
+          onOpenDirectChat={handleOpenDirectChatWithUser}
+          onViewImage={(url) => setLightboxUrl(url)}
+        />
+      </ErrorBoundary>
     </section>
   );
 }

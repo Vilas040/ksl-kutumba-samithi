@@ -216,10 +216,10 @@ export default function OrganisePopupsHost() {
     }
   }
 
-  if (!isMemberOrAdmin) return null;
-
-  const hasOpenPopup = Boolean(activeReminder || activeAttendanceEvent);
+  const hasOpenPopup = Boolean(isMemberOrAdmin && (activeReminder || activeAttendanceEvent));
   useScrollLock(hasOpenPopup);
+
+  if (!isMemberOrAdmin) return null;
 
   // 1. Reminder modal (10 minutes before / zero / You missed it)
   if (activeReminder) {

@@ -21,21 +21,46 @@ vi.mock('../lib/supabase', () => ({
     from: () => ({
       select: () => ({
         eq: () => ({
+          order: () => ({
+            order: () => ({
+              limit: () => Promise.resolve({ data: [], error: null }),
+            }),
+          }),
           neq: () => ({
             maybeSingle: () => Promise.resolve({ data: null, error: null }),
           }),
         }),
       }),
     }),
-    rpc: () => Promise.resolve({ data: [], error: null }),
+    rpc: () =>
+      Promise.resolve({
+        data: [
+          {
+            id: '11111111-1111-1111-1111-111111111111',
+            type: 'group',
+            name: 'KSL Kutumba Samithi',
+            circle_id: null,
+            avatar_url: null,
+            description: 'Official group chat',
+            unread_count: 0,
+            last_message_preview: 'Welcome!',
+            last_message_at: new Date().toISOString(),
+          },
+        ],
+        error: null,
+      }),
     storage: {
       from: () => ({
         createSignedUrls: () => Promise.resolve({ data: [] }),
       }),
     },
     channel: () => ({
-      on: function() { return this; },
-      subscribe: function() { return this; },
+      on: function () {
+        return this;
+      },
+      subscribe: function () {
+        return this;
+      },
     }),
     removeChannel: () => Promise.resolve(),
   },
@@ -66,6 +91,7 @@ describe('ChatPage Smoke Render', () => {
       </MemoryRouter>
     );
     expect(html).toBeDefined();
+    expect(html).toContain('Tap here for contact info');
+    expect(html).toContain('Type a message...');
   });
 });
-

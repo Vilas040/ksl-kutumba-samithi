@@ -8,6 +8,7 @@ import AppShell from './layouts/AppShell';
 import AuthLayout from './layouts/AuthLayout';
 import FirstLoginScreen from './components/FirstLoginScreen';
 import BirthdayRequiredScreen from './components/BirthdayRequiredScreen';
+import ErrorBoundary from './components/ErrorBoundary';
 import { RequireAuth, RequireRole } from './components/RouteGuards';
 import AccessRemovedPage from './pages/AccessRemovedPage';
 import AccountLoadErrorPage from './pages/AccountLoadErrorPage';
@@ -178,7 +179,9 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <RestrictedNoticeProvider>
-            <AppRoutes />
+            <ErrorBoundary>
+              <AppRoutes />
+            </ErrorBoundary>
           </RestrictedNoticeProvider>
         </AuthProvider>
       </BrowserRouter>

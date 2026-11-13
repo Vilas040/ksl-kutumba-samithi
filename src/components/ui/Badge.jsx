@@ -15,6 +15,10 @@ export default function Badge({
       'bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]',
     warn:
       'bg-[var(--ksl-warn-soft)] text-[var(--ksl-warn-text)]',
+    amber:
+      'bg-[var(--ksl-warn-soft)] text-[var(--ksl-warn-text)]',
+    amberSolid:
+      'bg-[var(--ksl-warn)] text-[var(--ksl-on-accent)]',
     danger:
       'bg-[var(--ksl-danger-soft)] text-[var(--ksl-danger-text)]',
     info:

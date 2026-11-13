@@ -35,6 +35,7 @@ export default function ContactInfoSheet({
 }) {
   const { user: currentUser, role: myRole } = useAuth();
   const isMemberOrAdmin = hasRequiredRole(myRole, 'member');
+  const cleanUserId = typeof userId === 'string' ? userId : (userId?.id || null);
 
   const [profile, setProfile] = useState(null);
   const [contact, setContact] = useState({ phone_e164: null, upi_id: null });
@@ -48,13 +49,13 @@ export default function ContactInfoSheet({
 
   // Resolved display name from nickname system
   const nameInfo = resolveDisplayName(
-    userId,
+    cleanUserId,
     profile?.display_name || fallbackName,
     nicknames
   );
 
   useEffect(() => {
-    if (!open || !userId || !supabase) return;
+    if (!open || !cleanUserId || !supabase) return;
     let active = true;
 
     async function loadData() {
@@ -63,9 +64,9 @@ export default function ContactInfoSheet({
       setEditingNickname(false);
       try {
         const [profRes, contactRes] = await Promise.all([
-          supabase.rpc('get_member_profile', { target: userId }),
+          supabase.rpc('get_member_profile', { target: cleanUserId }),
           isMemberOrAdmin
-            ? supabase.rpc('get_member_contact', { target: userId })
+            ? supabase.rpc('get_member_contact', { target: cleanUserId })
             : Promise.resolve({ data: null, error: null }),
         ]);
 
@@ -96,11 +97,11 @@ export default function ContactInfoSheet({
     return () => {
       active = false;
     };
-  }, [open, userId, isMemberOrAdmin]);
+  }, [open, cleanUserId, isMemberOrAdmin]);
 
   if (!open) return null;
 
-  const currentNickname = nicknames?.[userId] || '';
+  const currentNickname = cleanUserId ? nicknames?.[cleanUserId] || '' : '';
   const avatarUrl = profile?.avatar_url || fallbackAvatarUrl;
   const whatsappUrl = contact.phone_e164
     ? buildWhatsAppUrl(contact.phone_e164, 'Hey from KSL!')
@@ -108,10 +109,11 @@ export default function ContactInfoSheet({
 
   async function handleSaveNickname(e) {
     e.preventDefault();
+    if (!cleanUserId) return;
     setSavingNickname(true);
     try {
       const clean = nicknameInput.trim().slice(0, 40);
-      await syncNicknameWithRemote(supabase, userId, clean);
+      await syncNicknameWithRemote(supabase, cleanUserId, clean);
       setEditingNickname(false);
     } finally {
       setSavingNickname(false);
@@ -124,9 +126,10 @@ export default function ContactInfoSheet({
   }
 
   async function handleRemoveNickname() {
+    if (!cleanUserId) return;
     setSavingNickname(true);
     try {
-      await syncNicknameWithRemote(supabase, userId, '');
+      await syncNicknameWithRemote(supabase, cleanUserId, '');
       setEditingNickname(false);
     } finally {
       setSavingNickname(false);

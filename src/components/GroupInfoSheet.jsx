@@ -38,9 +38,22 @@ export default function GroupInfoSheet({
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
 
-  const [groupName, setGroupName] = useState('');
-  const [groupDesc, setGroupDesc] = useState('');
-  const [groupAvatarUrl, setGroupAvatarUrl] = useState(null);
+  const convId = conversation?.id;
+  const isCircleGroup = Boolean(conversation?.circle_id);
+  const defaultGroupName = isCircleGroup
+    ? conversation?.name || 'Circle Group'
+    : conversation?.name || 'KSL Kutumba Samithi';
+  const defaultGroupDesc =
+    conversation?.description ||
+    (isCircleGroup
+      ? 'KSL friend circle hangout & chat'
+      : 'Official group chat for everyone in Kumaraswamy Layout');
+  const defaultGroupAvatar =
+    conversation?.avatar_url || conversation?.group_avatar_url || null;
+
+  const [groupName, setGroupName] = useState(() => conversation?.name || defaultGroupName);
+  const [groupDesc, setGroupDesc] = useState(() => conversation?.description || defaultGroupDesc);
+  const [groupAvatarUrl, setGroupAvatarUrl] = useState(() => defaultGroupAvatar);
 
   const [editingDetails, setEditingDetails] = useState(false);
   const [editName, setEditName] = useState('');
@@ -49,20 +62,14 @@ export default function GroupInfoSheet({
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [error, setError] = useState(null);
 
-  const convId = conversation?.id;
-  const isCircleGroup = Boolean(conversation?.circle_id);
-  const defaultGroupName = isCircleGroup
-    ? conversation?.name || 'Circle Group'
-    : conversation?.name || 'KSL Kutumba Samithi';
-
   useEffect(() => {
     if (!open || !conversation) return;
     setGroupName(conversation.name || defaultGroupName);
-    setGroupDesc(conversation.description || (isCircleGroup ? 'KSL friend circle hangout & chat' : 'Official group chat for everyone in Kumaraswamy Layout'));
+    setGroupDesc(conversation.description || defaultGroupDesc);
     setGroupAvatarUrl(conversation.avatar_url || conversation.group_avatar_url || null);
     setEditingDetails(false);
     setError(null);
-  }, [open, conversation, defaultGroupName, isCircleGroup]);
+  }, [open, conversation, defaultGroupName, defaultGroupDesc]);
 
   // Load group members
   useEffect(() => {
@@ -72,18 +79,18 @@ export default function GroupInfoSheet({
     async function loadMembers() {
       setLoadingMembers(true);
       try {
-        // 1. Query conversation_members joined with profiles
+        // 1. Query conversation_members joined with profiles via foreign key
         const { data: convMembers, error: cmErr } = await supabase
           .from('conversation_members')
-          .select('user_id, last_read_at, profiles:user_id(id, display_name, avatar_url, bio, role, is_blocked)')
+          .select('user_id, last_read_at, profiles!user_id(id, display_name, avatar_url, bio, role, is_blocked)')
           .eq('conversation_id', convId);
 
         if (!active) return;
 
         if (!cmErr && Array.isArray(convMembers) && convMembers.length > 0) {
           const list = convMembers
-            .map((cm) => cm.profiles)
-            .filter((p) => p && !p.is_blocked);
+            .map((cm) => (Array.isArray(cm?.profiles) ? cm.profiles[0] : cm?.profiles))
+            .filter((p) => p && p.id && !p.is_blocked);
           if (list.length > 0) {
             setMembers(list);
             setLoadingMembers(false);
@@ -95,9 +102,12 @@ export default function GroupInfoSheet({
         const { data: dirData, error: dirErr } = await supabase.rpc('get_members_directory');
         if (!active) return;
         if (!dirErr && Array.isArray(dirData) && dirData.length > 0) {
-          setMembers(dirData);
-          setLoadingMembers(false);
-          return;
+          const list = dirData.filter((d) => d && d.id);
+          if (list.length > 0) {
+            setMembers(list);
+            setLoadingMembers(false);
+            return;
+          }
         }
 
         const { data: profData } = await supabase
@@ -108,7 +118,8 @@ export default function GroupInfoSheet({
           .order('display_name', { ascending: true });
 
         if (!active) return;
-        setMembers(Array.isArray(profData) ? profData : []);
+        const fallbackList = Array.isArray(profData) ? profData.filter((p) => p && p.id) : [];
+        setMembers(fallbackList);
       } catch {
         // Non-fatal
       } finally {
@@ -122,19 +133,21 @@ export default function GroupInfoSheet({
     };
   }, [open, convId]);
 
-  if (!open) return null;
-
+  // Compute filtered members unconditionally (never place hook after early return)
   const filteredMembers = useMemo(() => {
     const q = memberSearch.trim().toLowerCase();
-    if (!q) return members;
-    return members.filter((m) => {
+    const safeMembers = Array.isArray(members) ? members : [];
+    if (!q) return safeMembers;
+    return safeMembers.filter((m) => {
+      if (!m || typeof m !== 'object') return false;
       const nameInfo = resolveDisplayName(m.id, m.display_name, nicknames);
-      return (
-        nameInfo.displayName.toLowerCase().includes(q) ||
-        nameInfo.realName.toLowerCase().includes(q)
-      );
+      const dName = String(nameInfo?.displayName || '').toLowerCase();
+      const rName = String(nameInfo?.realName || '').toLowerCase();
+      return dName.includes(q) || rName.includes(q);
     });
   }, [members, memberSearch, nicknames]);
+
+  if (!open) return null;
 
   async function handlePhotoSelected(e) {
     const file = e.target.files?.[0];
@@ -453,7 +466,7 @@ export default function GroupInfoSheet({
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => onOpenContactInfo?.(m)}
+                    onClick={() => onOpenContactInfo?.(m.id, nameInfo.displayName, m.avatar_url)}
                     className="w-full min-h-[52px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--ksl-surface-muted)] transition-colors cursor-pointer group"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">

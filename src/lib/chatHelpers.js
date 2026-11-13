@@ -317,3 +317,23 @@ export function formatChatError(err, fallback = 'Something went wrong.') {
   };
 }
 
+/**
+ * Sorts conversation items descending by most recent activity:
+ * 1. `last_message_at` (latest message sent or received)
+ * 2. fallback to `created_at` (newly created group or conversation)
+ * 3. 0 if neither exists
+ */
+export function sortConversationsByRecent(conversations) {
+  if (!Array.isArray(conversations)) return [];
+  return [...conversations].sort((a, b) => {
+    const timeA = a?.last_message_at
+      ? new Date(a.last_message_at).getTime()
+      : (a?.created_at ? new Date(a.created_at).getTime() : 0);
+    const timeB = b?.last_message_at
+      ? new Date(b.last_message_at).getTime()
+      : (b?.created_at ? new Date(b.created_at).getTime() : 0);
+    return timeB - timeA;
+  });
+}
+
+

@@ -1,0 +1,503 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Camera,
+  Check,
+  Edit2,
+  ExternalLink,
+  Info,
+  Loader2,
+  MessageCircle,
+  Plus,
+  Search,
+  Shield,
+  Users,
+  X,
+} from 'lucide-react';
+import Avatar from './Avatar';
+import { Badge, SheetModal, getButtonClasses } from './ui';
+import { useAuth } from '../hooks/useAuth';
+import { formatRoleLabel } from '../lib/authHelpers';
+import { compressAvatarImage } from '../lib/imageCompression';
+import { resolveDisplayName } from '../lib/nicknameHelpers';
+import { supabase } from '../lib/supabase';
+
+export default function GroupInfoSheet({
+  open,
+  conversation,
+  nicknames = {},
+  onClose,
+  onOpenContactInfo,
+  onConversationUpdated,
+  onViewImage,
+}) {
+  const { user } = useAuth();
+  const fileInputRef = useRef(null);
+
+  const [members, setMembers] = useState([]);
+  const [loadingMembers, setLoadingMembers] = useState(false);
+  const [memberSearch, setMemberSearch] = useState('');
+
+  const [groupName, setGroupName] = useState('');
+  const [groupDesc, setGroupDesc] = useState('');
+  const [groupAvatarUrl, setGroupAvatarUrl] = useState(null);
+
+  const [editingDetails, setEditingDetails] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [error, setError] = useState(null);
+
+  const convId = conversation?.id;
+  const isCircleGroup = Boolean(conversation?.circle_id);
+  const defaultGroupName = isCircleGroup
+    ? conversation?.name || 'Circle Group'
+    : conversation?.name || 'KSL Kutumba Samithi';
+
+  useEffect(() => {
+    if (!open || !conversation) return;
+    setGroupName(conversation.name || defaultGroupName);
+    setGroupDesc(conversation.description || (isCircleGroup ? 'KSL friend circle hangout & chat' : 'Official group chat for everyone in Kumaraswamy Layout'));
+    setGroupAvatarUrl(conversation.avatar_url || conversation.group_avatar_url || null);
+    setEditingDetails(false);
+    setError(null);
+  }, [open, conversation, defaultGroupName, isCircleGroup]);
+
+  // Load group members
+  useEffect(() => {
+    if (!open || !convId || !supabase) return;
+    let active = true;
+
+    async function loadMembers() {
+      setLoadingMembers(true);
+      try {
+        // 1. Query conversation_members joined with profiles
+        const { data: convMembers, error: cmErr } = await supabase
+          .from('conversation_members')
+          .select('user_id, last_read_at, profiles:user_id(id, display_name, avatar_url, bio, role, is_blocked)')
+          .eq('conversation_id', convId);
+
+        if (!active) return;
+
+        if (!cmErr && Array.isArray(convMembers) && convMembers.length > 0) {
+          const list = convMembers
+            .map((cm) => cm.profiles)
+            .filter((p) => p && !p.is_blocked);
+          if (list.length > 0) {
+            setMembers(list);
+            setLoadingMembers(false);
+            return;
+          }
+        }
+
+        // 2. Fallback for main group: fetch from get_members_directory or profiles
+        const { data: dirData, error: dirErr } = await supabase.rpc('get_members_directory');
+        if (!active) return;
+        if (!dirErr && Array.isArray(dirData) && dirData.length > 0) {
+          setMembers(dirData);
+          setLoadingMembers(false);
+          return;
+        }
+
+        const { data: profData } = await supabase
+          .from('profiles')
+          .select('id, display_name, avatar_url, bio, role')
+          .in('role', ['member', 'admin'])
+          .eq('is_blocked', false)
+          .order('display_name', { ascending: true });
+
+        if (!active) return;
+        setMembers(Array.isArray(profData) ? profData : []);
+      } catch {
+        // Non-fatal
+      } finally {
+        if (active) setLoadingMembers(false);
+      }
+    }
+
+    loadMembers();
+    return () => {
+      active = false;
+    };
+  }, [open, convId]);
+
+  if (!open) return null;
+
+  const filteredMembers = useMemo(() => {
+    const q = memberSearch.trim().toLowerCase();
+    if (!q) return members;
+    return members.filter((m) => {
+      const nameInfo = resolveDisplayName(m.id, m.display_name, nicknames);
+      return (
+        nameInfo.displayName.toLowerCase().includes(q) ||
+        nameInfo.realName.toLowerCase().includes(q)
+      );
+    });
+  }, [members, memberSearch, nicknames]);
+
+  async function handlePhotoSelected(e) {
+    const file = e.target.files?.[0];
+    if (!file || !supabase || !convId) return;
+    setError(null);
+    setUploadingPhoto(true);
+
+    try {
+      const compressed = await compressAvatarImage(file);
+      const path = `group-avatars/${convId}/${Date.now()}.${compressed.extension}`;
+
+      // Upload to avatars bucket (or chat-media if fallback)
+      let uploadBucket = 'avatars';
+      let upRes = await supabase.storage
+        .from(uploadBucket)
+        .upload(path, compressed.blob, {
+          contentType: compressed.mimeType,
+          upsert: true,
+        });
+
+      if (upRes.error) {
+        uploadBucket = 'chat-media';
+        upRes = await supabase.storage
+          .from(uploadBucket)
+          .upload(path, compressed.blob, {
+            contentType: compressed.mimeType,
+            upsert: true,
+          });
+      }
+
+      if (upRes.error) {
+        throw new Error('Could not upload group photo. Please try a different photo.');
+      }
+
+      const { data: pubData } = supabase.storage
+        .from(uploadBucket)
+        .getPublicUrl(path);
+      const finalUrl = pubData?.publicUrl || '';
+
+      // Update conversations record
+      await supabase
+        .from('conversations')
+        .update({ avatar_url: finalUrl })
+        .eq('id', convId)
+        .catch(() => {});
+
+      // Call RPC if available
+      try {
+        await supabase.rpc('update_group_info', {
+          p_conversation_id: convId,
+          p_name: groupName,
+          p_description: groupDesc,
+          p_avatar_url: finalUrl,
+        });
+      } catch {}
+
+      setGroupAvatarUrl(finalUrl);
+      onConversationUpdated?.({ id: convId, avatar_url: finalUrl });
+    } catch (err) {
+      setError(err?.message || 'Could not update group photo.');
+    } finally {
+      setUploadingPhoto(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }
+
+  async function handleSaveDetails(e) {
+    e.preventDefault();
+    if (!convId || !supabase) return;
+    const cleanName = editName.trim().slice(0, 80);
+    const cleanDesc = editDesc.trim().slice(0, 300);
+
+    if (!cleanName) {
+      setError('Group name cannot be blank.');
+      return;
+    }
+
+    setSavingDetails(true);
+    setError(null);
+    try {
+      // 1. Direct update to conversations
+      await supabase
+        .from('conversations')
+        .update({
+          name: cleanName,
+          description: cleanDesc,
+        })
+        .eq('id', convId)
+        .catch(() => {});
+
+      // 2. Call RPC if exists
+      try {
+        await supabase.rpc('update_group_info', {
+          p_conversation_id: convId,
+          p_name: cleanName,
+          p_description: cleanDesc,
+          p_avatar_url: groupAvatarUrl,
+        });
+      } catch {}
+
+      setGroupName(cleanName);
+      setGroupDesc(cleanDesc);
+      setEditingDetails(false);
+      onConversationUpdated?.({ id: convId, name: cleanName, description: cleanDesc });
+    } catch (err) {
+      setError(err?.message || 'Could not update group details.');
+    } finally {
+      setSavingDetails(false);
+    }
+  }
+
+  return (
+    <SheetModal
+      open={open}
+      maxWidthClass="sm:max-w-lg"
+      titleId="group-info-title"
+      title="Group Info"
+      subtitle={`${members.length} member${members.length === 1 ? '' : 's'}`}
+      onClose={onClose}
+    >
+      <div className="space-y-5">
+        {error ? (
+          <div
+            role="alert"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-xs text-[var(--ksl-danger-text)]"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span className="break-words font-medium">{error}</span>
+          </div>
+        ) : null}
+
+        {/* Group Avatar & Big Photo */}
+        <div className="flex flex-col items-center gap-3 pt-1 pb-3 border-b border-[var(--ksl-border)]">
+          <div className="relative group">
+            <button
+              type="button"
+              onClick={() => groupAvatarUrl && onViewImage?.(groupAvatarUrl)}
+              aria-label="View group photo"
+              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center p-1 bg-gradient-to-tr from-[var(--ksl-accent)] to-[var(--ksl-border-strong)] shadow-lg overflow-hidden ${
+                groupAvatarUrl ? 'cursor-pointer hover:scale-105 transition-transform' : 'cursor-default'
+              }`}
+            >
+              {groupAvatarUrl ? (
+                <img
+                  src={groupAvatarUrl}
+                  alt={groupName}
+                  className="w-full h-full object-cover rounded-full"
+                />
+              ) : (
+                <div className="w-full h-full rounded-full bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] flex items-center justify-center">
+                  <Users className="w-12 h-12" aria-hidden="true" />
+                </div>
+              )}
+            </button>
+
+            {/* Change group photo button */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingPhoto}
+              aria-label="Change group photo"
+              className="absolute bottom-0 right-0 p-2.5 rounded-full bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-md hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+            >
+              {uploadingPhoto ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Camera className="w-4 h-4" />
+              )}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoSelected}
+              className="hidden"
+            />
+          </div>
+
+          <div className="text-center space-y-1 min-w-0 max-w-full px-2">
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              <h3 className="text-xl font-bold text-[var(--ksl-text-primary)] break-words">
+                {groupName}
+              </h3>
+              <Badge variant="teal">
+                {isCircleGroup ? 'Circle' : 'Everyone'}
+              </Badge>
+            </div>
+            <p className="text-xs text-[var(--ksl-text-secondary)]">
+              {isCircleGroup
+                ? 'Circle group hangout & chat'
+                : 'Main group for all active KSL members'}
+            </p>
+          </div>
+
+          {/* Edit details toggle */}
+          {!editingDetails ? (
+            <button
+              type="button"
+              onClick={() => {
+                setEditName(groupName);
+                setEditDesc(groupDesc);
+                setEditingDetails(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--ksl-border-strong)] bg-[var(--ksl-surface-muted)] text-xs font-semibold text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] hover:border-[var(--ksl-accent)] transition-colors cursor-pointer"
+            >
+              <Edit2 className="w-3.5 h-3.5 text-[var(--ksl-accent-text)]" aria-hidden="true" />
+              <span>Edit name &amp; description</span>
+            </button>
+          ) : (
+            <form onSubmit={handleSaveDetails} className="w-full max-w-sm space-y-3 pt-2 text-left">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--ksl-text-primary)]">
+                  Group Name
+                </label>
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  required
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--ksl-accent)] bg-[var(--ksl-surface)] text-sm font-semibold text-[var(--ksl-text-primary)]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-[var(--ksl-text-primary)]">
+                  Description / Purpose
+                </label>
+                <textarea
+                  rows={2}
+                  maxLength={300}
+                  value={editDesc}
+                  onChange={(e) => setEditDesc(e.target.value)}
+                  placeholder="What is this group about?"
+                  className="w-full px-3 py-2 rounded-xl border border-[var(--ksl-border-strong)] bg-[var(--ksl-surface)] text-xs text-[var(--ksl-text-primary)] resize-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setEditingDetails(false)}
+                  disabled={savingDetails}
+                  className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingDetails}
+                  className={getButtonClasses({ variant: 'primary', size: 'sm' })}
+                >
+                  {savingDetails ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <span>Save</span>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        {/* Group Description Card */}
+        {groupDesc && !editingDetails ? (
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold text-[var(--ksl-text-muted)] uppercase tracking-wider">
+              Description
+            </p>
+            <div className="p-3.5 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] text-xs sm:text-sm text-[var(--ksl-text-primary)] leading-relaxed">
+              <p className="break-words">{groupDesc}</p>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Group Members List Section */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-[var(--ksl-text-muted)] uppercase tracking-wider">
+              Members &bull; {members.length}
+            </p>
+          </div>
+
+          {members.length > 5 ? (
+            <div className="relative">
+              <Search className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={memberSearch}
+                onChange={(e) => setMemberSearch(e.target.value)}
+                placeholder="Search group members..."
+                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] focus:outline-none"
+              />
+            </div>
+          ) : null}
+
+          {loadingMembers && members.length === 0 ? (
+            <div className="py-6 flex items-center justify-center gap-2 text-xs text-[var(--ksl-text-secondary)]">
+              <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-accent-text)]" />
+              <span>Loading members...</span>
+            </div>
+          ) : filteredMembers.length === 0 ? (
+            <p className="text-xs text-[var(--ksl-text-muted)] py-4 text-center">
+              No matching members found.
+            </p>
+          ) : (
+            <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] divide-y divide-[var(--ksl-border)] max-h-64 overflow-y-auto">
+              {filteredMembers.map((m) => {
+                const nameInfo = resolveDisplayName(m.id, m.display_name, nicknames);
+                const isMe = m.id === user?.id;
+
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => onOpenContactInfo?.(m)}
+                    className="w-full min-h-[52px] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--ksl-surface-muted)] transition-colors cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Avatar
+                        src={m.avatar_url}
+                        name={nameInfo.displayName}
+                        sizeClass="w-9 h-9 text-xs"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <p className="font-semibold text-xs sm:text-sm text-[var(--ksl-text-primary)] truncate">
+                            {nameInfo.displayName}
+                          </p>
+                          {isMe ? (
+                            <span className="text-[10px] font-bold text-[var(--ksl-accent-text)] bg-[var(--ksl-accent-soft)] px-1.5 py-0.2 rounded-full">
+                              You
+                            </span>
+                          ) : null}
+                        </div>
+                        {nameInfo.isCustom ? (
+                          <p className="text-[11px] text-[var(--ksl-text-muted)] truncate">
+                            {nameInfo.realName}
+                          </p>
+                        ) : m.bio ? (
+                          <p className="text-[11px] text-[var(--ksl-text-muted)] truncate">
+                            {m.bio}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Badge variant={m.role === 'admin' ? 'amber' : 'teal'}>
+                        {formatRoleLabel(m.role || 'member')}
+                      </Badge>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </SheetModal>
+  );
+}
+

@@ -7,6 +7,7 @@ import {
   validateStickerFile,
   validateVideoDuration,
   isNearBottom,
+  sortConversationsByRecent,
 } from './chatHelpers';
 import { computeFittedDimensions } from './imageCompression';
 
@@ -194,4 +195,43 @@ describe('isNearBottom scroll helper', () => {
     expect(isNearBottom(scrolledUp, 120)).toBe(false);
   });
 });
+
+describe('sortConversationsByRecent', () => {
+  it('returns empty array when input is not an array or is empty', () => {
+    expect(sortConversationsByRecent(null)).toEqual([]);
+    expect(sortConversationsByRecent(undefined)).toEqual([]);
+    expect(sortConversationsByRecent([])).toEqual([]);
+  });
+
+  it('orders conversations with newer message timestamps first', () => {
+    const list = [
+      { id: 'older', last_message_at: '2026-11-13T10:00:00Z' },
+      { id: 'newest', last_message_at: '2026-11-14T00:30:00Z' },
+      { id: 'middle', last_message_at: '2026-11-13T18:00:00Z' },
+    ];
+    const sorted = sortConversationsByRecent(list);
+    expect(sorted.map((c) => c.id)).toEqual(['newest', 'middle', 'older']);
+  });
+
+  it('falls back to created_at when last_message_at is absent', () => {
+    const list = [
+      { id: 'conv-c', created_at: '2026-11-10T12:00:00Z' },
+      { id: 'conv-a', last_message_at: '2026-11-13T10:00:00Z' },
+      { id: 'conv-b', created_at: '2026-11-12T12:00:00Z' },
+    ];
+    const sorted = sortConversationsByRecent(list);
+    expect(sorted.map((c) => c.id)).toEqual(['conv-a', 'conv-b', 'conv-c']);
+  });
+
+  it('preserves items with no timestamps at the end without throwing', () => {
+    const list = [
+      { id: 'no-time' },
+      { id: 'has-time', last_message_at: '2026-11-14T01:00:00Z' },
+    ];
+    const sorted = sortConversationsByRecent(list);
+    expect(sorted[0].id).toBe('has-time');
+    expect(sorted[1].id).toBe('no-time');
+  });
+});
+
 

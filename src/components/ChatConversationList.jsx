@@ -17,6 +17,7 @@ import {
   formatChatListTime,
 } from '../lib/chatHelpers';
 import { formatRoleLabel } from '../lib/authHelpers';
+import { resolveDisplayName } from '../lib/nicknameHelpers';
 import { supabase } from '../lib/supabase';
 
 function NewDirectChatModal({
@@ -212,10 +213,24 @@ export default function ChatConversationList({
   error,
   activeConversationId,
   currentUserId,
+  nicknames = {},
   onSelectConversation,
   onRetry,
 }) {
   const [newChatOpen, setNewChatOpen] = useState(false);
+
+  // Dynamic sorting: conversations automatically sort by time of latest message sent
+  const sortedConversations = useMemo(() => {
+    return [...conversations].sort((a, b) => {
+      const timeA = a.last_message_at
+        ? new Date(a.last_message_at).getTime()
+        : new Date(a.created_at || 0).getTime();
+      const timeB = b.last_message_at
+        ? new Date(b.last_message_at).getTime()
+        : new Date(b.created_at || 0).getTime();
+      return timeB - timeA;
+    });
+  }, [conversations]);
 
   return (
     <div className="flex flex-col h-full min-w-0 bg-[var(--ksl-surface)] rounded-2xl border border-[var(--ksl-border)] shadow-ksl-sm overflow-hidden">
@@ -264,20 +279,25 @@ export default function ChatConversationList({
               </button>
             ) : null}
           </div>
-        ) : conversations.length === 0 ? (
+        ) : sortedConversations.length === 0 ? (
           <EmptyState
             illustration="chat"
             title="No chats yet"
             description='Tap "New chat" to start a private 1:1 conversation.'
           />
         ) : (
-          conversations.map((conv) => {
+          sortedConversations.map((conv) => {
             const isGroup = conv.type === 'group';
             const isCircleGroup = isGroup && Boolean(conv.circle_id);
             const isActive = conv.id === activeConversationId;
+            const groupAvatar = conv.avatar_url || conv.group_avatar_url || null;
+
+            const nameInfo = !isGroup && conv.other_user_id
+              ? resolveDisplayName(conv.other_user_id, conv.other_display_name, nicknames)
+              : null;
             const title = isGroup
               ? conv.name || 'KSL Kutumba Samithi'
-              : conv.other_display_name || 'KSL Friend';
+              : nameInfo?.displayName || conv.other_display_name || 'KSL Friend';
             const unread = Math.max(0, Number(conv.unread_count || 0));
 
             let previewText = 'No messages yet — say Namaskara!';
@@ -288,7 +308,7 @@ export default function ChatConversationList({
                 const who =
                   conv.last_message_sender_id === currentUserId
                     ? 'You'
-                    : (conv.last_message_sender_name || 'Friend').split(' ')[0];
+                    : (nicknames[conv.last_message_sender_id] || conv.last_message_sender_name || 'Friend').split(' ')[0];
                 previewText = `${who}: ${conv.last_message_preview || 'Message'}`;
               } else {
                 const prefix =
@@ -309,13 +329,21 @@ export default function ChatConversationList({
                 }`}
               >
                 {isGroup ? (
-                  <div
-                    className={`w-11 h-11 rounded-full text-[var(--ksl-on-media)] flex items-center justify-center shrink-0 shadow-ksl-sm ${
-                      isCircleGroup ? 'bg-[var(--ksl-accent)]' : 'bg-[var(--ksl-accent)]'
-                    }`}
-                  >
-                    <Users className="w-5 h-5" aria-hidden="true" />
-                  </div>
+                  groupAvatar ? (
+                    <img
+                      src={groupAvatar}
+                      alt={title}
+                      className="w-11 h-11 rounded-full object-cover shrink-0 shadow-ksl-sm border border-[var(--ksl-border)]"
+                    />
+                  ) : (
+                    <div
+                      className={`w-11 h-11 rounded-full text-[var(--ksl-on-media)] flex items-center justify-center shrink-0 shadow-ksl-sm ${
+                        isCircleGroup ? 'bg-[var(--ksl-accent)]' : 'bg-[var(--ksl-accent)]'
+                      }`}
+                    >
+                      <Users className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                  )
                 ) : (
                   <Avatar
                     src={conv.other_avatar_url}

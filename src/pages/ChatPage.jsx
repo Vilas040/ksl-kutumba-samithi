@@ -20,6 +20,8 @@ import Avatar from '../components/Avatar';
 import ChatConversationList from '../components/ChatConversationList';
 import ChatMessageBubble from '../components/ChatMessageBubble';
 import ConfirmDialog from '../components/ConfirmDialog';
+import ContactInfoSheet from '../components/ContactInfoSheet';
+import GroupInfoSheet from '../components/GroupInfoSheet';
 import SaalaLendModal from '../components/SaalaLendModal';
 import SettleUpSheet from '../components/SettleUpSheet';
 import StickerPickerPanel from '../components/StickerPickerPanel';
@@ -28,6 +30,7 @@ import { Badge, EmptyState, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { emitChatUpdated } from '../hooks/useChatUnread';
+import { useMemberNicknames, resolveDisplayName } from '../lib/nicknameHelpers';
 import {
   CHAT_BODY_MAX_LENGTH,
   CHAT_PAGE_SIZE,
@@ -103,6 +106,11 @@ export default function ChatPage() {
   const [lightboxUrl, setLightboxUrl] = useState('');
   useScrollLock(Boolean(show30DayModal || lightboxUrl));
 
+  // WhatsApp-style Group & Contact Info sheets + custom nicknames
+  const { nicknames, getDisplayName } = useMemberNicknames(supabase);
+  const [groupInfoOpen, setGroupInfoOpen] = useState(false);
+  const [contactInfoUser, setContactInfoUser] = useState(null);
+
   // Realtime connection status
   const [realtimeState, setRealtimeState] = useState('CONNECTING'); // CONNECTING | SUBSCRIBED | RECONNECTING
 
@@ -177,7 +185,17 @@ export default function ChatPage() {
         }
         return;
       }
-      setConversations(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? [...data] : [];
+      list.sort((a, b) => {
+        const timeA = a.last_message_at
+          ? new Date(a.last_message_at).getTime()
+          : new Date(a.created_at || 0).getTime();
+        const timeB = b.last_message_at
+          ? new Date(b.last_message_at).getTime()
+          : new Date(b.created_at || 0).getTime();
+        return timeB - timeA;
+      });
+      setConversations(list);
     } catch (err) {
       if (!silent) {
         setConvsError(formatChatError(err, 'Could not load your chats.'));
@@ -1289,13 +1307,23 @@ export default function ChatPage() {
     return map;
   }, [stickers]);
 
-  const activeTitle = activeConversation
-    ? activeConversation.type === 'group'
-      ? activeConversation.name || 'KSL Kutumba Samithi'
-      : activeConversation.other_display_name || 'KSL Friend'
-    : 'Chat';
-
   const isGroup = activeConversation?.type === 'group';
+  const groupAvatar = activeConversation?.avatar_url || activeConversation?.group_avatar_url || null;
+
+  const resolvedName = useMemo(() => {
+    if (!activeConversation) return { displayName: 'Chat', realName: null, isCustom: false };
+    if (isGroup) {
+      return {
+        displayName: activeConversation.name || (activeConversation.circle_id ? 'Circle Group' : 'KSL Kutumba Samithi'),
+        realName: null,
+        isCustom: false,
+      };
+    }
+    return getDisplayName(activeConversation.other_user_id, activeConversation.other_display_name);
+  }, [activeConversation, isGroup, getDisplayName]);
+
+  const activeTitle = resolvedName.displayName;
+  const activeRealName = resolvedName.isCustom ? resolvedName.realName : null;
 
   // Mobile chat thread uses full remaining viewport height while keeping keyboard-safe sizing
   const mobileThreadHeightStyle =
@@ -1331,6 +1359,7 @@ export default function ChatPage() {
           error={convsError}
           activeConversationId={activeConversationId}
           currentUserId={user?.id}
+          nicknames={nicknames}
           onSelectConversation={(convId) => navigate(`/chat/${convId}`)}
           onRetry={() => loadConversations()}
         />

@@ -110,6 +110,7 @@ export default function ChatMessageBubble({
   onRequestDelete,
   onRetryFailed,
   onDismissFailed,
+  onOpenSenderProfile,
 }) {
   const isDeleted = Boolean(message.deleted_at);
   const isExpired =
@@ -212,12 +213,16 @@ export default function ChatMessageBubble({
         } gap-1`}
       >
         {!isMine && isGroup && showSenderHeader ? (
-          <div className="flex items-center gap-1.5 px-1 max-w-full min-w-0">
+          <button
+            type="button"
+            onClick={() => onOpenSenderProfile?.(message.sender_id, senderName, senderAvatarUrl)}
+            className="flex items-center gap-1.5 px-1 max-w-full min-w-0 hover:opacity-80 transition-opacity cursor-pointer text-left"
+          >
             <Avatar src={senderAvatarUrl} name={senderName} sizeClass="w-5 h-5 text-[10px]" />
-            <span className="text-[11px] font-bold text-[var(--ksl-text-muted)] truncate">
+            <span className="text-[11px] font-bold text-[var(--ksl-text-muted)] hover:text-[var(--ksl-accent-text)] transition-colors truncate">
               {senderName}
             </span>
-          </div>
+          </button>
         ) : null}
 
         {message.kind === 'sticker' ? (

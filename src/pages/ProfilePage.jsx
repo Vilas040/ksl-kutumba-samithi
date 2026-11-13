@@ -20,6 +20,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
+import PhotoCropModal from '../components/PhotoCropModal';
 import { Badge, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
@@ -91,6 +92,7 @@ export default function ProfilePage() {
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || '');
   const [pendingAvatar, setPendingAvatar] = useState(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
+  const [cropFile, setCropFile] = useState(null);
 
   // Member/admin-only contact fields
   const [countryCode, setCountryCode] = useState('+91');
@@ -174,17 +176,25 @@ export default function ProfilePage() {
     };
   }, [user?.id, isMemberOrAdmin]);
 
-  async function handleFileSelect(e) {
+  function handleFileSelect(e) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
     setError('');
     setSuccess('');
+    setCropFile(file);
+  }
+
+  async function handleApplyCroppedAvatar(croppedFile) {
+    if (!croppedFile) return;
+
+    setError('');
+    setSuccess('');
     setCompressing(true);
 
     try {
-      const compressed = await compressAvatarImage(file);
+      const compressed = await compressAvatarImage(croppedFile);
       if (previewUrlRef.current) {
         URL.revokeObjectURL(previewUrlRef.current);
       }
@@ -900,6 +910,15 @@ export default function ProfilePage() {
           <span>{signingOut ? 'Logging out...' : 'Log out'}</span>
         </button>
       </div>
+
+      {/* WhatsApp-style Circular Crop & Resize Modal */}
+      <PhotoCropModal
+        open={Boolean(cropFile)}
+        file={cropFile}
+        title="Adjust profile photo"
+        onClose={() => setCropFile(null)}
+        onConfirm={handleApplyCroppedAvatar}
+      />
     </section>
   );
 }

@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import Avatar from './Avatar';
+import PhotoCropModal from './PhotoCropModal';
 import { Badge, SheetModal, getButtonClasses } from './ui';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel } from '../lib/authHelpers';
@@ -60,6 +61,7 @@ export default function GroupInfoSheet({
   const [editDesc, setEditDesc] = useState('');
   const [savingDetails, setSavingDetails] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [cropFile, setCropFile] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -149,14 +151,21 @@ export default function GroupInfoSheet({
 
   if (!open) return null;
 
-  async function handlePhotoSelected(e) {
+  function handlePhotoSelected(e) {
     const file = e.target.files?.[0];
-    if (!file || !supabase || !convId) return;
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (!file) return;
+    setError(null);
+    setCropFile(file);
+  }
+
+  async function handleApplyCroppedPhoto(croppedFile) {
+    if (!croppedFile || !supabase || !convId) return;
     setError(null);
     setUploadingPhoto(true);
 
     try {
-      const compressed = await compressAvatarImage(file);
+      const compressed = await compressAvatarImage(croppedFile);
       const path = `group-avatars/${convId}/${Date.now()}.${compressed.extension}`;
 
       // Upload to avatars bucket (or chat-media if fallback)
@@ -185,14 +194,17 @@ export default function GroupInfoSheet({
       const { data: pubData } = supabase.storage
         .from(uploadBucket)
         .getPublicUrl(path);
-      const finalUrl = pubData?.publicUrl || '';
+      const finalUrl = pubData?.publicUrl ? `${pubData.publicUrl}?t=${Date.now()}` : '';
 
-      // Update conversations record
-      await supabase
-        .from('conversations')
-        .update({ avatar_url: finalUrl })
-        .eq('id', convId)
-        .catch(() => {});
+      // Direct update to conversations
+      try {
+        await supabase
+          .from('conversations')
+          .update({ avatar_url: finalUrl })
+          .eq('id', convId);
+      } catch {
+        // Fallback to RPC
+      }
 
       // Call RPC if available
       try {
@@ -202,7 +214,9 @@ export default function GroupInfoSheet({
           p_description: groupDesc,
           p_avatar_url: finalUrl,
         });
-      } catch {}
+      } catch {
+        // Non-fatal
+      }
 
       setGroupAvatarUrl(finalUrl);
       onConversationUpdated?.({ id: convId, avatar_url: finalUrl });
@@ -210,7 +224,6 @@ export default function GroupInfoSheet({
       setError(err?.message || 'Could not update group photo.');
     } finally {
       setUploadingPhoto(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   }
 
@@ -229,14 +242,17 @@ export default function GroupInfoSheet({
     setError(null);
     try {
       // 1. Direct update to conversations
-      await supabase
-        .from('conversations')
-        .update({
-          name: cleanName,
-          description: cleanDesc,
-        })
-        .eq('id', convId)
-        .catch(() => {});
+      try {
+        await supabase
+          .from('conversations')
+          .update({
+            name: cleanName,
+            description: cleanDesc,
+          })
+          .eq('id', convId);
+      } catch {
+        // Fallback to RPC
+      }
 
       // 2. Call RPC if exists
       try {
@@ -260,24 +276,25 @@ export default function GroupInfoSheet({
   }
 
   return (
-    <SheetModal
-      open={open}
-      maxWidthClass="sm:max-w-lg"
-      titleId="group-info-title"
-      title="Group Info"
-      subtitle={`${members.length} member${members.length === 1 ? '' : 's'}`}
-      onClose={onClose}
-    >
-      <div className="space-y-5">
-        {error ? (
-          <div
-            role="alert"
-            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-xs text-[var(--ksl-danger-text)]"
-          >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span className="break-words font-medium">{error}</span>
-          </div>
-        ) : null}
+    <>
+      <SheetModal
+        open={open}
+        maxWidthClass="sm:max-w-lg"
+        titleId="group-info-title"
+        title="Group Info"
+        subtitle={`${members.length} member${members.length === 1 ? '' : 's'}`}
+        onClose={onClose}
+      >
+        <div className="space-y-5">
+          {error ? (
+            <div
+              role="alert"
+              className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-xs text-[var(--ksl-danger-text)]"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span className="break-words font-medium">{error}</span>
+            </div>
+          ) : null}
 
         {/* Group Avatar & Big Photo */}
         <div className="flex flex-col items-center gap-3 pt-1 pb-3 border-b border-[var(--ksl-border)]">
@@ -510,7 +527,17 @@ export default function GroupInfoSheet({
           )}
         </div>
       </div>
-    </SheetModal>
+      </SheetModal>
+
+      {/* WhatsApp-style Circular Crop & Resize Modal */}
+      <PhotoCropModal
+        open={Boolean(cropFile)}
+        file={cropFile}
+        title="Adjust group photo"
+        onClose={() => setCropFile(null)}
+        onConfirm={handleApplyCroppedPhoto}
+      />
+    </>
   );
 }
 

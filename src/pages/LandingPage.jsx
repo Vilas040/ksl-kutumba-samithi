@@ -16,6 +16,8 @@ import NextBirthdayCard from '../components/NextBirthdayCard';
 import { LANDING_CONTENT } from '../content/landing';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
+import { extractMemberNamesFromSite } from '../lib/memberHelpers';
+import { supabase } from '../lib/supabase';
 
 const COLOR_CLASSES = [
   'text-[var(--text)]',
@@ -119,7 +121,7 @@ function MemberLavaWall({ names = LANDING_CONTENT.amongMembers?.names || [] }) {
   const maxActive = isDesktop ? Math.min(5, pool.length) : Math.min(3, pool.length);
 
   useEffect(() => {
-    if (reducedMotion || pool.length <= 1) return;
+    if (reducedMotion || pool.length === 0) return;
 
     const cols = isDesktop ? 3 : 2;
     const rows = 4;
@@ -425,29 +427,6 @@ function MemberLavaWall({ names = LANDING_CONTENT.amongMembers?.names || [] }) {
 
   if (pool.length === 0) return null;
 
-  if (pool.length === 1) {
-    return (
-      <section
-        ref={cardRef}
-        aria-label="Among our members"
-        data-blur-plate="lava-wall"
-        className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[370px] lg:max-w-md mx-auto rounded-3xl bg-[var(--surface)]/90 border border-[var(--border)] shadow-ksl-sm px-4 py-5 sm:px-6 text-center space-y-3"
-      >
-        <div className="space-y-1">
-          <p className="ksl-eyebrow">{LANDING_CONTENT.amongMembers.eyebrow}</p>
-          <h2 className="font-display text-base sm:text-xl font-bold uppercase tracking-tight text-[var(--text)]">
-            {LANDING_CONTENT.amongMembers.heading}
-          </h2>
-        </div>
-        <div className="relative w-full h-[120px] sm:h-[130px] flex items-center justify-center p-4">
-          <span className="font-sans font-semibold text-[clamp(1rem,2.5vw,1.5rem)] text-[var(--text)] truncate max-w-[220px]">
-            {pool[0]}
-          </span>
-        </div>
-      </section>
-    );
-  }
-
   if (reducedMotion) {
     return (
       <section
@@ -527,6 +506,73 @@ export default function LandingPage() {
   const friendlyName =
     profile?.display_name?.trim() || session?.user?.email || 'friend';
 
+  const [memberNames, setMemberNames] = useState(() => {
+    const initial = LANDING_CONTENT.amongMembers?.names || ['Vilas'];
+    return Array.isArray(initial) && initial.length > 0 ? initial : ['Vilas'];
+  });
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadMembersFromSite() {
+      if (!supabase) return;
+      try {
+        // 1. Try public RPC (works for both visitors and logged-in members)
+        const { data: publicData, error: publicErr } = await supabase.rpc(
+          'get_landing_member_names'
+        );
+        if (!publicErr && Array.isArray(publicData) && publicData.length > 0) {
+          const names = extractMemberNamesFromSite({ landingRpcData: publicData });
+          if (active && names.length > 0) {
+            setMemberNames(names);
+            return;
+          }
+        }
+
+        // 2. If authenticated, try members directory RPC
+        const { data: dirData, error: dirErr } = await supabase.rpc(
+          'get_members_directory'
+        );
+        if (!dirErr && Array.isArray(dirData) && dirData.length > 0) {
+          const names = extractMemberNamesFromSite({ directoryRpcData: dirData });
+          if (active && names.length > 0) {
+            setMemberNames(names);
+            return;
+          }
+        }
+
+        // 3. Fallback: query active profiles if permitted
+        const { data: profData, error: profErr } = await supabase
+          .from('profiles')
+          .select('display_name, email')
+          .eq('is_blocked', false)
+          .in('role', ['member', 'admin']);
+        if (!profErr && Array.isArray(profData) && profData.length > 0) {
+          const names = extractMemberNamesFromSite({ profilesData: profData });
+          if (active && names.length > 0) {
+            setMemberNames(names);
+            return;
+          }
+        }
+
+        // 4. Current profile fallback
+        if (profile?.display_name?.trim()) {
+          const names = extractMemberNamesFromSite({ currentProfile: profile });
+          if (active && names.length > 0) {
+            setMemberNames(names);
+          }
+        }
+      } catch {
+        // Non-fatal
+      }
+    }
+
+    loadMembersFromSite();
+    return () => {
+      active = false;
+    };
+  }, [profile?.display_name]);
+
   return (
     <div
       aria-label="KSL Kutumba Samithi"
@@ -561,6 +607,9 @@ export default function LandingPage() {
 
           {/* ---------- 4. Next Birthday (members and admins only) ---------- */}
           {isMemberOrAdmin ? <NextBirthdayCard /> : null}
+
+          {/* ---------- Among Our Members Smooth Random Scatter Wall ---------- */}
+          <MemberLavaWall names={memberNames} />
         </>
       ) : (
         <>
@@ -609,8 +658,8 @@ export default function LandingPage() {
             </div>
           </section>
 
-          {/* ---------- Among Our Members Smooth Random Scatter Wall (logged-out only) ---------- */}
-          <MemberLavaWall />
+          {/* ---------- Among Our Members Smooth Random Scatter Wall ---------- */}
+          <MemberLavaWall names={memberNames} />
         </>
       )}
 

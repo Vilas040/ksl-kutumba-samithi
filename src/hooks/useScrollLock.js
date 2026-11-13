@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 let lockCount = 0;
 let originalHtmlOverflow = '';
 let originalBodyOverflow = '';
+let originalHtmlOverscroll = '';
+let originalBodyOverscroll = '';
 
 /**
  * Acquire a body scroll lock. Reference-counted so nested or
@@ -13,9 +15,13 @@ export function acquireScrollLock() {
   if (lockCount === 0) {
     originalHtmlOverflow = document.documentElement.style.overflow || '';
     originalBodyOverflow = document.body.style.overflow || '';
+    originalHtmlOverscroll = document.documentElement.style.overscrollBehavior || '';
+    originalBodyOverscroll = document.body.style.overscrollBehavior || '';
 
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
+    document.body.style.overscrollBehavior = 'none';
   }
   lockCount += 1;
 }
@@ -30,6 +36,8 @@ export function releaseScrollLock() {
   if (lockCount === 0) {
     document.documentElement.style.overflow = originalHtmlOverflow;
     document.body.style.overflow = originalBodyOverflow;
+    document.documentElement.style.overscrollBehavior = originalHtmlOverscroll;
+    document.body.style.overscrollBehavior = originalBodyOverscroll;
   }
 }
 
@@ -48,6 +56,8 @@ export function resetScrollLockForTest() {
   if (typeof document !== 'undefined') {
     document.documentElement.style.overflow = originalHtmlOverflow || '';
     document.body.style.overflow = originalBodyOverflow || '';
+    document.documentElement.style.overscrollBehavior = originalHtmlOverscroll || '';
+    document.body.style.overscrollBehavior = originalBodyOverscroll || '';
   }
 }
 

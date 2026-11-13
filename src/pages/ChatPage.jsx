@@ -1079,8 +1079,12 @@ export default function ChatPage() {
         return;
       }
 
-      if (prepared.previewUrl) {
-        URL.revokeObjectURL(prepared.previewUrl);
+      if (prepared.previewUrl && storagePath) {
+        // Pre-populate mediaUrls with the crisp local preview so there is zero flash or wait
+        setMediaUrls((prev) => ({
+          ...prev,
+          [storagePath]: prepared.previewUrl,
+        }));
       }
 
       removePendingMessage(localId);

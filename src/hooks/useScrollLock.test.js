@@ -28,11 +28,15 @@ describe('useScrollLock hook & utilities', () => {
     expect(getScrollLockCount()).toBe(1);
     expect(globalThis.document.documentElement.style.overflow).toBe('hidden');
     expect(globalThis.document.body.style.overflow).toBe('hidden');
+    expect(globalThis.document.documentElement.style.overscrollBehavior).toBe('none');
+    expect(globalThis.document.body.style.overscrollBehavior).toBe('none');
 
     releaseScrollLock();
     expect(getScrollLockCount()).toBe(0);
     expect(globalThis.document.documentElement.style.overflow).toBe('');
     expect(globalThis.document.body.style.overflow).toBe('');
+    expect(globalThis.document.documentElement.style.overscrollBehavior).toBe('');
+    expect(globalThis.document.body.style.overscrollBehavior).toBe('');
   });
 
   it('supports reference counting for nested locks', () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -27,7 +27,14 @@ function scrollInputIntoView(e) {
   const el = e.currentTarget;
   setTimeout(() => {
     try {
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const scrollParent = el?.closest?.('.overflow-y-auto');
+      if (scrollParent) {
+        const elRect = el.getBoundingClientRect();
+        const parentRect = scrollParent.getBoundingClientRect();
+        if (elRect.top < parentRect.top || elRect.bottom > parentRect.bottom) {
+          el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      }
     } catch {
       // Ignore outside browser DOM
     }
@@ -70,17 +77,21 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
     }
   }, [currentUserId]);
 
+  const wasOpenRef = useRef(false);
+
   useEffect(() => {
-    if (!open) return;
-    setAmountText('');
-    setReason('');
-    setDueDate('');
-    setVisibility('all');
-    setMemberSearch('');
-    setSelectedIds([]);
-    setFormError(null);
-    setSubmitting(false);
-    loadMembers();
+    if (open && !wasOpenRef.current) {
+      setAmountText('');
+      setReason('');
+      setDueDate('');
+      setVisibility('all');
+      setMemberSearch('');
+      setSelectedIds([]);
+      setFormError(null);
+      setSubmitting(false);
+      loadMembers();
+    }
+    wasOpenRef.current = open;
   }, [open, loadMembers]);
 
   useEffect(() => {
@@ -124,9 +135,26 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
     e.preventDefault();
     setFormError(null);
 
+    // Sanitize user amount input (strip any accidental trailing dot, trailing /-, etc.)
+    let cleanedAmount = (amountText || '').trim();
+    if (cleanedAmount.endsWith('.')) {
+      cleanedAmount = cleanedAmount.slice(0, -1).trim();
+    }
+    if (cleanedAmount.endsWith('/-') || cleanedAmount.endsWith('/')) {
+      cleanedAmount = cleanedAmount.replace(/\s*\/(?:-)?$/, '').trim();
+    }
+
+    if (!cleanedAmount) {
+      setFormError({
+        message: 'Please enter the amount you need.',
+        code: 'AMT_REQUIRED',
+      });
+      return;
+    }
+
     let amountPaise;
     try {
-      amountPaise = parseRupeesToPaise(amountText, {
+      amountPaise = parseRupeesToPaise(cleanedAmount, {
         allowZero: false,
         maxPaise: SAALA_MAX_PAISE,
       });

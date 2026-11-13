@@ -24,7 +24,14 @@ function scrollInputIntoView(e) {
   const el = e.currentTarget;
   setTimeout(() => {
     try {
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const scrollParent = el?.closest?.('.overflow-y-auto');
+      if (scrollParent) {
+        const elRect = el.getBoundingClientRect();
+        const parentRect = scrollParent.getBoundingClientRect();
+        if (elRect.top < parentRect.top || elRect.bottom > parentRect.bottom) {
+          el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      }
     } catch {
       // Ignore in non-DOM test envs
     }

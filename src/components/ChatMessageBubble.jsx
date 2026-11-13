@@ -1,9 +1,97 @@
-import { AlertCircle, Clock, ImageOff, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { AlertCircle, Clock, Image as ImageIcon, ImageOff, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import Avatar from './Avatar';
 import SaalaChatCard from './SaalaChatCard';
 import PostShareChatCard from './PostShareChatCard';
 import { getButtonClasses } from './ui';
 import { formatChatMessageTime } from '../lib/chatHelpers';
+
+function ChatImage({ mediaUrl, message, onOpenImage }) {
+  const [loaded, setLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  const aspectRatio =
+    message.media_w && message.media_h
+      ? `${message.media_w} / ${message.media_h}`
+      : '4 / 3';
+
+  return (
+    <div
+      className="relative w-full max-w-[240px] sm:max-w-[280px] rounded-xl overflow-hidden bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)]/50 shadow-sm"
+      style={{ aspectRatio }}
+    >
+      {/* Warm pulsing shimmer placeholder until image loads */}
+      {(!loaded || !mediaUrl) && !hasError ? (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[var(--ksl-surface-muted)] to-[var(--ksl-media-scrim-soft)] animate-pulse text-[var(--ksl-text-muted)]"
+        >
+          <ImageIcon className="w-6 h-6 opacity-40" />
+          <span className="text-[10px] font-medium opacity-60">Loading photo...</span>
+        </div>
+      ) : null}
+
+      {hasError ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-3 text-center text-xs text-[var(--ksl-danger-text)] bg-[var(--ksl-danger-soft)]">
+          <AlertCircle className="w-5 h-5 opacity-70" />
+          <span className="text-[11px] font-medium">Failed to load photo</span>
+        </div>
+      ) : null}
+
+      {mediaUrl && !hasError ? (
+        <button
+          type="button"
+          onClick={() => onOpenImage?.(mediaUrl)}
+          aria-label="View full photo"
+          className="w-full h-full block cursor-pointer group"
+        >
+          <img
+            src={mediaUrl}
+            alt="Shared photo in chat"
+            loading="lazy"
+            decoding="async"
+            width={message.media_w || 320}
+            height={message.media_h || 240}
+            onLoad={() => setLoaded(true)}
+            onError={() => setHasError(true)}
+            className={`w-full h-full object-cover block transition-all duration-300 ease-out group-hover:scale-[1.02] ${
+              loaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.98]'
+            }`}
+          />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function ChatVideo({ mediaUrl, message }) {
+  const aspectRatio =
+    message.media_w && message.media_h
+      ? `${message.media_w} / ${message.media_h}`
+      : '16 / 9';
+
+  return (
+    <div
+      className="relative w-full max-w-[260px] sm:max-w-[300px] rounded-xl overflow-hidden bg-[var(--ksl-video-bg)] border border-[var(--ksl-border)]/50 shadow-sm"
+      style={{ aspectRatio }}
+    >
+      {mediaUrl ? (
+        <video
+          controls
+          preload="metadata"
+          playsInline
+          src={mediaUrl}
+          className="w-full h-full object-contain rounded-xl bg-[var(--ksl-video-bg)]"
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs text-[var(--ksl-text-muted)] bg-[var(--ksl-media-scrim-soft)]">
+          <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+          <span>Loading video...</span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function ChatMessageBubble({
   message,
@@ -181,51 +269,18 @@ export default function ChatMessageBubble({
               </div>
             ) : message.kind === 'image' ? (
               <div className="space-y-1.5 min-w-0">
-                {mediaUrl ? (
-                  <button
-                    type="button"
-                    onClick={() => onOpenImage(mediaUrl)}
-                    aria-label="View full photo"
-                    className="block rounded-xl overflow-hidden bg-[var(--ksl-surface-muted)] cursor-pointer min-w-[44px] min-h-[44px]"
-                  >
-                    <img
-                      src={mediaUrl}
-                      alt="Shared photo in chat"
-                      loading="lazy"
-                      width={message.media_w || 320}
-                      height={message.media_h || 240}
-                      style={{
-                        aspectRatio:
-                          message.media_w && message.media_h
-                            ? `${message.media_w} / ${message.media_h}`
-                            : '4 / 3',
-                      }}
-                      className="w-full max-w-[240px] sm:max-w-[280px] max-h-[300px] object-cover block"
-                    />
-                  </button>
-                ) : (
-                  <div className="w-52 h-36 rounded-xl bg-[var(--ksl-media-scrim-soft)] flex items-center justify-center gap-2 text-xs">
-                    <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
-                    <span>Loading photo...</span>
-                  </div>
-                )}
+                <ChatImage
+                  mediaUrl={mediaUrl}
+                  message={message}
+                  onOpenImage={onOpenImage}
+                />
               </div>
             ) : message.kind === 'video' ? (
               <div className="space-y-1.5 min-w-0">
-                {mediaUrl ? (
-                  <video
-                    controls
-                    preload="metadata"
-                    playsInline
-                    src={mediaUrl}
-                    className="w-full max-w-[260px] sm:max-w-[300px] max-h-[300px] rounded-xl bg-[var(--ksl-video-bg)]"
-                  />
-                ) : (
-                  <div className="w-52 h-36 rounded-xl bg-[var(--ksl-media-scrim-soft)] flex items-center justify-center gap-2 text-xs">
-                    <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
-                    <span>Loading video...</span>
-                  </div>
-                )}
+                <ChatVideo
+                  mediaUrl={mediaUrl}
+                  message={message}
+                />
               </div>
             ) : null}
 

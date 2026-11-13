@@ -41,9 +41,14 @@ export function parseRupeesToPaise(
     throw new Error('Enter an amount.');
   }
 
-  if (cleaned.startsWith('₹')) {
-    cleaned = cleaned.slice(1).trim();
-  }
+  // Normalize whitespace (including non-breaking spaces \u00A0 and \u202F)
+  cleaned = cleaned.replace(/[\u00A0\u202F\s]+/g, ' ').trim();
+
+  // Strip leading currency labels (case-insensitive): ₹, Rs., Rs, INR
+  cleaned = cleaned.replace(/^(?:₹|rs\.?|inr)\s*/i, '').trim();
+
+  // Strip trailing /- or /- (common Indian currency notation: 500/-)
+  cleaned = cleaned.replace(/\s*\/(?:-)?$/, '').trim();
 
   if (!cleaned) {
     throw new Error('Enter an amount.');

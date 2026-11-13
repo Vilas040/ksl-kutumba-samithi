@@ -49,20 +49,8 @@ export const LANDING_CONTENT = {
   amongMembers: {
     eyebrow: 'Among our members',
     heading: 'The Kutumba Circle',
-    names: [
-      'Vilas',
-      'Krithik',
-      'Rohan',
-      'Aditi',
-      'Karthik',
-      'Sneha',
-      'Pranav',
-      'Megha',
-      'Arjun',
-      'Divya',
-      'Vikram',
-      'Ananya',
-    ],
+    // Fallback baseline only before live site members load from database
+    names: ['Vilas'],
   },
 
   footer: {

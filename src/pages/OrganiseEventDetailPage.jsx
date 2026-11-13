@@ -56,28 +56,28 @@ function AttendanceGroupCard({ title, badgeVariant, members, emptyText }) {
   return (
     <Card variant="default" padding="p-4" className="space-y-3 min-w-0">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-extrabold text-[var(--ksl-text)]">{title}</h3>
+        <h3 className="text-sm font-semibold text-[var(--ksl-text-primary)]">{title}</h3>
         <Badge variant={badgeVariant} className="ksl-num">
           {members.length}
         </Badge>
       </div>
 
       {members.length === 0 ? (
-        <p className="text-xs text-[var(--ksl-text-muted)] py-2">{emptyText}</p>
+        <p className="text-xs text-[var(--ksl-text-secondary)] py-2">{emptyText}</p>
       ) : (
         <ul className="space-y-2">
           {members.map((m) => (
             <li
               key={m.user_id}
-              className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] min-w-0"
+              className="flex items-center justify-between gap-3 px-3 py-2 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] min-w-0"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-3 min-w-0">
                 <Avatar
                   src={m.avatar_url}
                   name={m.display_name}
                   sizeClass="w-8 h-8 text-xs"
                 />
-                <span className="text-sm font-bold text-[var(--ksl-text)] truncate">
+                <span className="text-sm font-bold text-[var(--ksl-text-primary)] truncate">
                   {m.display_name}
                   {m.isSelf ? ' (You)' : ''}
                 </span>
@@ -306,15 +306,15 @@ export default function OrganiseEventDetailPage() {
     return (
       <section className="max-w-xl mx-auto space-y-4">
         <Link to="/organise" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>Back to Organise</span>
         </Link>
 
         <div
           role="alert"
-          className="rounded-3xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-6 space-y-3 text-sm text-[var(--ksl-danger-text)]"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-6 space-y-3 text-sm text-[var(--ksl-danger-text)]"
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5 min-w-0">
               <p className="font-bold text-base break-words">
@@ -342,7 +342,7 @@ export default function OrganiseEventDetailPage() {
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link to="/organise" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>All planned events</span>
         </Link>
 
@@ -353,7 +353,7 @@ export default function OrganiseEventDetailPage() {
               onClick={() => setEditOpen(true)}
               className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
             >
-              <Edit3 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Edit3 className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Edit</span>
             </button>
           ) : null}
@@ -364,7 +364,7 @@ export default function OrganiseEventDetailPage() {
               onClick={() => setCancelDialogOpen(true)}
               className={getButtonClasses({ variant: 'danger', size: 'sm' })}
             >
-              <Ban className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Ban className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Cancel event</span>
             </button>
           ) : null}
@@ -374,7 +374,7 @@ export default function OrganiseEventDetailPage() {
       {actionError ? (
         <div
           role="alert"
-          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 flex items-start gap-3 text-sm text-[var(--ksl-danger-text)]"
         >
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <p className="font-semibold break-words">{actionError.message}</p>
@@ -392,10 +392,10 @@ export default function OrganiseEventDetailPage() {
         </div>
 
         <div className="space-y-2 min-w-0">
-          <h1 className="text-[clamp(1.4rem,4vw,2rem)] font-extrabold text-[var(--ksl-text)] leading-tight break-words">
+          <h1 className="text-[clamp(1.4rem,4vw,2rem)] font-semibold text-[var(--ksl-text-primary)] leading-tight break-words">
             {event.name}
           </h1>
-          <div className="flex items-center gap-2 text-sm text-[var(--ksl-text-muted)]">
+          <div className="flex items-center gap-2 text-sm text-[var(--ksl-text-secondary)]">
             <Avatar
               src={event.creator_avatar_url}
               name={event.creator_name}
@@ -403,7 +403,7 @@ export default function OrganiseEventDetailPage() {
             />
             <span>
               Hosted by{' '}
-              <strong className="text-[var(--ksl-text)]">
+              <strong className="text-[var(--ksl-text-primary)]">
                 {isCreator ? 'You' : event.creator_name || 'KSL Friend'}
               </strong>
             </span>
@@ -411,26 +411,26 @@ export default function OrganiseEventDetailPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-3.5 space-y-1">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+          <div className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-3.5 space-y-1">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
               Date &amp; time (IST)
             </p>
-            <p className="text-sm font-bold text-[var(--ksl-text)] inline-flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+            <p className="text-sm font-bold text-[var(--ksl-text-primary)] inline-flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
               <span className="break-words">{formatIstDateTime(event.starts_at)}</span>
             </p>
           </div>
 
-          <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-3.5 space-y-1">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+          <div className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-3.5 space-y-1">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
               {eventState === 'cancelled'
                 ? 'Status'
                 : countdown.isZeroOrPast
                   ? 'Countdown'
                   : 'Starts in'}
             </p>
-            <p className="text-base font-extrabold text-[var(--ksl-teal-text)] ksl-num inline-flex items-center gap-2">
-              <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <p className="text-base font-semibold text-[var(--ksl-accent-text)] ksl-num inline-flex items-center gap-2">
+              <Clock className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>
                 {eventState === 'cancelled' ? 'Cancelled' : countdown.text}
               </span>
@@ -440,10 +440,10 @@ export default function OrganiseEventDetailPage() {
 
         {event.notes ? (
           <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-bg)] p-3.5 space-y-1">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
               Notes
             </p>
-            <p className="text-sm text-[var(--ksl-text)] whitespace-pre-wrap break-words">
+            <p className="text-sm text-[var(--ksl-text-primary)] whitespace-pre-wrap break-words">
               {event.notes}
             </p>
           </div>
@@ -451,17 +451,17 @@ export default function OrganiseEventDetailPage() {
 
         {/* Attendance switcher (window open -> can change answer until end of IST day) */}
         {showAttendanceControls ? (
-          <div className="rounded-2xl border border-[var(--ksl-saffron)] bg-[var(--ksl-saffron-soft)]/50 p-4 space-y-3">
+          <div className="rounded-2xl border border-[var(--ksl-accent)] bg-[var(--ksl-accent-soft)]/50 p-4 space-y-3">
             <div className="space-y-0.5">
-              <p className="text-sm font-extrabold text-[var(--ksl-text)]">
+              <p className="text-sm font-semibold text-[var(--ksl-text-primary)]">
                 Are you coming?
               </p>
-              <p className="text-xs text-[var(--ksl-text-muted)]">
+              <p className="text-xs text-[var(--ksl-text-secondary)]">
                 You can update your answer until the end of today (IST).
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-3">
               <button
                 type="button"
                 disabled={rsvpBusy}
@@ -471,9 +471,9 @@ export default function OrganiseEventDetailPage() {
                 })}
               >
                 {rsvpBusy ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Check className="w-4 h-4" aria-hidden="true" />
+                  <Check className="w-5 h-5" aria-hidden="true" />
                 )}
                 <span>I&apos;m there</span>
               </button>
@@ -486,7 +486,7 @@ export default function OrganiseEventDetailPage() {
                   variant: myInvite.rsvp === 'not_going' ? 'danger' : 'secondary',
                 })}
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                <X className="w-5 h-5" aria-hidden="true" />
                 <span>I&apos;m not there</span>
               </button>
             </div>
@@ -494,24 +494,24 @@ export default function OrganiseEventDetailPage() {
         ) : null}
 
         {showLockedAttendance ? (
-          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] p-4 space-y-3">
+          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] p-4 space-y-3">
             <div className="space-y-0.5">
-              <p className="text-sm font-extrabold text-[var(--ksl-text)]">
+              <p className="text-sm font-semibold text-[var(--ksl-text-primary)]">
                 Are you coming?
               </p>
-              <p className="text-xs text-[var(--ksl-text-muted)]">
+              <p className="text-xs text-[var(--ksl-text-secondary)]">
                 Opens 30 mins prior to the event time. You&apos;ll be able to respond until the end of that day (IST).
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-3">
               <button
                 type="button"
                 disabled
                 aria-label="I'm there (opens 30 minutes prior to the event time)"
                 className={getButtonClasses({ variant: 'secondary' })}
               >
-                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Lock className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>I&apos;m there</span>
               </button>
 
@@ -521,7 +521,7 @@ export default function OrganiseEventDetailPage() {
                 aria-label="I'm not there (opens 30 minutes prior to the event time)"
                 className={getButtonClasses({ variant: 'secondary' })}
               >
-                <X className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <X className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>I&apos;m not there</span>
               </button>
             </div>
@@ -529,7 +529,7 @@ export default function OrganiseEventDetailPage() {
         ) : null}
 
         {/* Split Expenses / Open Expenses Action */}
-        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+        <div className="flex flex-wrap items-center gap-3 pt-1">
           {isCreator && eventState !== 'cancelled' && !hasExpensesTab ? (
             <button
               type="button"
@@ -538,9 +538,9 @@ export default function OrganiseEventDetailPage() {
               className={getButtonClasses({ variant: 'primary' })}
             >
               {splitBusy ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
               ) : (
-                <IndianRupee className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <IndianRupee className="w-5 h-5 shrink-0" aria-hidden="true" />
               )}
               <span>Split {event.name} expenses</span>
             </button>
@@ -552,7 +552,7 @@ export default function OrganiseEventDetailPage() {
               onClick={() => navigate(`/expenses/${event.expense_event_id}`)}
               className={getButtonClasses({ variant: 'teal' })}
             >
-              <Receipt className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Receipt className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Open expenses</span>
             </button>
           ) : null}
@@ -564,8 +564,8 @@ export default function OrganiseEventDetailPage() {
         <Card variant="default" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <MapPin className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
-              <h2 className="text-base font-extrabold text-[var(--ksl-text)] break-words">
+              <MapPin className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
+              <h2 className="text-base font-semibold text-[var(--ksl-text-primary)] break-words">
                 {event.location_name || 'Event location'}
               </h2>
             </div>
@@ -578,7 +578,7 @@ export default function OrganiseEventDetailPage() {
                 className={getButtonClasses({ variant: 'teal', size: 'sm' })}
               >
                 <span>Open in Google Maps</span>
-                <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <ExternalLink className="w-5 h-5 shrink-0" aria-hidden="true" />
               </a>
             ) : null}
           </div>
@@ -597,7 +597,7 @@ export default function OrganiseEventDetailPage() {
 
       {/* Attendance Breakdown: There / Not there / No answer */}
       <div className="space-y-3">
-        <h2 className="text-base font-extrabold text-[var(--ksl-text)]">
+        <h2 className="text-base font-semibold text-[var(--ksl-text-primary)]">
           Attendance
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" width="300" height="220">
+  <defs>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="55%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="220" rx="22" fill="url(#g2)"/>
+  <circle cx="220" cy="78" r="34" fill="#fde047"/>
+  <path d="M0 164 Q75 110 155 148 T300 132 V220 H0 Z" fill="#0f172a" opacity="0.72"/>
+  <path d="M0 182 Q95 146 195 170 T300 160 V220 H0 Z" fill="#0f172a"/>
+  <rect x="22" y="22" width="118" height="30" rx="15" fill="#ffffff" opacity="0.92"/>
+  <text x="81" y="42" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="800" fill="#0f172a" letter-spacing="0.8">NANDI DAWN</text>
+</svg>
+

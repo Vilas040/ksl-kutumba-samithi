@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" width="240" height="300">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="55%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#7c2d12"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="300" rx="22" fill="url(#g1)"/>
+  <circle cx="176" cy="72" r="46" fill="#fef3c7" opacity="0.24"/>
+  <path d="M88 128h64l-8 76H96z" fill="#fffbeb"/>
+  <ellipse cx="120" cy="128" rx="32" ry="8" fill="#fde68a"/>
+  <path d="M74 202c0 22 92 22 92 0h-16c0 10-60 10-60 0z" fill="#fef3c7"/>
+  <path d="M104 106c-5-12 6-18 2-30M122 102c-5-12 6-18 2-30M140 106c-5-12 6-18 2-30" fill="none" stroke="#fffbeb" stroke-width="5" stroke-linecap="round"/>
+  <rect x="24" y="242" width="138" height="32" rx="16" fill="#111827" opacity="0.82"/>
+  <text x="93" y="263" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="800" fill="#ffffff" letter-spacing="0.8">FILTER KAAPI</text>
+</svg>
+

@@ -27,12 +27,14 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
+  const loginMode = searchParams.get('mode') === 'visitor' ? 'visitor' : 'member';
   const queryReturnTo = searchParams.get('returnTo');
   const fromLoc = location.state?.from;
   const stateFromPath = fromLoc
     ? `${fromLoc.pathname || '/'}${fromLoc.search || ''}${fromLoc.hash || ''}`
     : '';
-  const redirectTarget = sanitizeReturnTo(queryReturnTo || stateFromPath || '/');
+  const defaultTarget = loginMode === 'visitor' ? '/posts' : '/';
+  const redirectTarget = sanitizeReturnTo(queryReturnTo || stateFromPath || defaultTarget);
 
   const [step, setStep] = useState('email'); // 'email' | 'otp'
   const [emailInput, setEmailInput] = useState('');
@@ -234,18 +236,24 @@ export default function LoginPage() {
       <Card variant="elevated" padding="p-5 sm:p-7" className="space-y-5">
         <div className="space-y-2 min-w-0">
           <Badge variant="saffron" icon={ShieldCheck}>
-            Email OTP Login
+            {loginMode === 'visitor' ? 'Visitor OTP Login' : 'Member OTP Login'}
           </Badge>
-          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-extrabold text-[var(--ksl-text)] leading-tight break-words">
-            {step === 'email' ? 'Sign in to KSL Kutumba' : 'Enter your code'}
-          </h1>
-          <p className="text-sm text-[var(--ksl-text-muted)] leading-relaxed break-words">
+          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-semibold text-[var(--ksl-text-primary)] leading-tight break-words">
             {step === 'email'
-              ? 'No passwords needed. We will email you a one-time code.'
+              ? loginMode === 'visitor'
+                ? 'Sign in as visitor'
+                : 'Sign in to KSL Kutumba'
+              : 'Enter your code'}
+          </h1>
+          <p className="text-sm text-[var(--ksl-text-secondary)] leading-relaxed break-words">
+            {step === 'email'
+              ? loginMode === 'visitor'
+                ? 'Visitors can browse photo posts with a one-time email code.'
+                : 'No passwords needed. We will email you a one-time code.'
               : 'Type the numeric code we emailed to:'}
           </p>
           {step === 'otp' ? (
-            <p className="text-sm font-bold text-[var(--ksl-text)] break-all">
+            <p className="text-sm font-bold text-[var(--ksl-text-primary)] break-all">
               {submittedEmail}
             </p>
           ) : null}
@@ -256,13 +264,13 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="login-email"
-                className="block text-sm font-semibold text-[var(--ksl-text)]"
+                className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
               >
                 Email address
               </label>
               <div className="relative">
                 <Mail
-                  className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -297,7 +305,7 @@ export default function LoginPage() {
               </p>
             ) : null}
 
-            <div className="flex flex-col sm:flex-row gap-2.5">
+            <div className="flex flex-col sm:flex-row gap-3">
               <button
                 type="submit"
                 disabled={submitting}
@@ -310,7 +318,7 @@ export default function LoginPage() {
                 to="/"
                 className={getButtonClasses({ variant: 'secondary' })}
               >
-                <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Home</span>
               </Link>
             </div>
@@ -320,13 +328,13 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="login-otp"
-                className="block text-sm font-semibold text-[var(--ksl-text)]"
+                className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
               >
                 One-time code ({EXPECTED_OTP_LENGTH} digits)
               </label>
               <div className="relative">
                 <KeyRound
-                  className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -343,10 +351,10 @@ export default function LoginPage() {
                     e.currentTarget.scrollIntoView({ block: 'nearest' })
                   }
                   placeholder="123456"
-                  className={`${CONTROL_INPUT_CLASSES} min-h-[48px] pl-10 text-lg font-extrabold tracking-[0.28em] text-center ksl-num placeholder:tracking-[0.28em]`}
+                  className={`${CONTROL_INPUT_CLASSES} min-h-[48px] pl-10 text-lg font-semibold tracking-[0.28em] text-center ksl-num placeholder:tracking-[0.28em]`}
                 />
               </div>
-              <p className="text-xs text-[var(--ksl-text-muted)]">
+              <p className="text-xs text-[var(--ksl-text-secondary)]">
                 Submits automatically when {EXPECTED_OTP_LENGTH} digits are
                 entered.
               </p>
@@ -355,7 +363,7 @@ export default function LoginPage() {
             {info ? (
               <p
                 role="status"
-                className="text-sm font-semibold text-[var(--ksl-teal-text)] bg-[var(--ksl-teal-soft)] border border-[var(--ksl-border)] rounded-xl px-3.5 py-2.5 break-words"
+                className="text-sm font-semibold text-[var(--ksl-accent-text)] bg-[var(--ksl-accent-soft)] border border-[var(--ksl-border)] rounded-xl px-3.5 py-2.5 break-words"
               >
                 {info}
               </p>
@@ -378,7 +386,7 @@ export default function LoginPage() {
               {submitting ? 'Verifying...' : 'Verify code'}
             </button>
 
-            <div className="flex flex-col sm:flex-row gap-2.5">
+            <div className="flex flex-col sm:flex-row gap-3">
               <button
                 type="button"
                 onClick={handleResendCode}
@@ -386,7 +394,7 @@ export default function LoginPage() {
                 className={getButtonClasses({ variant: 'subtle', size: 'sm', className: 'flex-1' })}
               >
                 <RefreshCw
-                  className={`w-4 h-4 shrink-0 ${resending ? 'animate-spin' : ''}`}
+                  className={`w-5 h-5 shrink-0 ${resending ? 'animate-spin' : ''}`}
                   aria-hidden="true"
                 />
                 <span className="ksl-num">

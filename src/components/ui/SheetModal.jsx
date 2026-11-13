@@ -17,24 +17,28 @@ export default function SheetModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-black/55 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--ksl-overlay)] sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
       <div
-        className={`w-full ${maxWidthClass} min-h-dvh max-h-dvh sm:min-h-0 sm:max-h-[88dvh] bg-[var(--ksl-surface)] sm:rounded-3xl border-0 sm:border border-[var(--ksl-border)] shadow-ksl-sheet flex flex-col overflow-hidden`}
+        className={`w-full ${maxWidthClass} max-h-[92dvh] sm:max-h-[88dvh] bg-[var(--ksl-surface)] rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--ksl-border)] flex flex-col overflow-hidden safe-bottom`}
       >
-        <div className="shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-3">
+        <div className="shrink-0 pt-2.5 pb-1 flex justify-center sm:hidden" aria-hidden="true">
+          <span className="w-9 h-1 rounded-full bg-[var(--ksl-border-strong)]" />
+        </div>
+
+        <div className="shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] pt-3 pb-3.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="text-lg font-extrabold text-[var(--ksl-text)] truncate"
+              className="text-lg font-semibold text-[var(--ksl-text-primary)] truncate"
             >
               {title}
             </h2>
             {subtitle ? (
-              <p className="text-xs text-[var(--ksl-text-muted)] truncate">
+              <p className="text-xs text-[var(--ksl-text-secondary)] truncate">
                 {subtitle}
               </p>
             ) : null}
@@ -48,7 +52,7 @@ export default function SheetModal({
                 onClick={onClose}
                 disabled={closeDisabled}
                 aria-label={closeLabel}
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] hover:text-[var(--ksl-text)] transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] hover:text-[var(--ksl-text-primary)] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -61,7 +65,7 @@ export default function SheetModal({
         </div>
 
         {footer ? (
-          <div className="shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)]/70">
+          <div className="shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] pt-3.5 pb-3.5 border-t border-[var(--ksl-border)] bg-[var(--ksl-surface)]">
             {footer}
           </div>
         ) : null}

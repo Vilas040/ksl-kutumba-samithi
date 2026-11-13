@@ -16,11 +16,11 @@ export default function PageHeader({
             {kicker}
           </Badge>
         ) : null}
-        <h1 className="text-[clamp(1.45rem,4vw,2rem)] font-extrabold text-[var(--ksl-text)] tracking-tight leading-tight break-words">
+        <h1 className="text-[clamp(1.45rem,4vw,2rem)] font-semibold text-[var(--ksl-text-primary)] tracking-[-0.01em] leading-tight break-words">
           {title}
         </h1>
         {subtitle ? (
-          <p className="text-sm text-[var(--ksl-text-muted)] leading-relaxed break-words">
+          <p className="text-sm text-[var(--ksl-text-secondary)] leading-relaxed break-words">
             {subtitle}
           </p>
         ) : null}

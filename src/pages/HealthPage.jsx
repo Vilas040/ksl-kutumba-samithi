@@ -29,9 +29,9 @@ export default function HealthPage() {
 
       {/* Main Status Card */}
       <div
-        className={`rounded-3xl border p-5 sm:p-7 space-y-4 shadow-ksl-sm ${
+        className={`rounded-2xl border p-5 sm:p-7 space-y-4 shadow-ksl-sm ${
           isOk
-            ? 'bg-[var(--ksl-teal-soft)] border-[var(--ksl-border)]'
+            ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-border)]'
             : isChecking
               ? 'bg-[var(--ksl-warn-soft)] border-[var(--ksl-border)]'
               : 'bg-[var(--ksl-danger-soft)] border-[var(--ksl-danger-border)]'
@@ -48,7 +48,7 @@ export default function HealthPage() {
               />
             ) : isOk ? (
               <CheckCircle2
-                className="w-7 h-7 text-[var(--ksl-teal-text)]"
+                className="w-7 h-7 text-[var(--ksl-accent-text)]"
                 aria-hidden="true"
               />
             ) : (
@@ -69,17 +69,17 @@ export default function HealthPage() {
                 {isChecking ? 'CHECKING' : isOk ? 'OK' : 'ERROR'}
               </Badge>
               {checkedAt ? (
-                <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+                <span className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
                   Last checked: {checkedAt}
                 </span>
               ) : null}
             </div>
 
-            <p className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] break-words">
+            <p className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] break-words">
               {message}
             </p>
             {details ? (
-              <p className="text-sm text-[var(--ksl-text-muted)] break-words">
+              <p className="text-sm text-[var(--ksl-text-secondary)] break-words">
                 {details}
               </p>
             ) : null}
@@ -88,18 +88,18 @@ export default function HealthPage() {
 
         {/* Config Checklist (never prints the key itself) */}
         <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 space-y-3 text-sm shadow-ksl-sm">
-          <p className="font-extrabold text-[var(--ksl-text)]">
+          <p className="font-semibold text-[var(--ksl-text-primary)]">
             Environment Check
           </p>
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 min-w-0">
-            <span className="text-[var(--ksl-text-muted)] font-mono text-xs sm:text-sm truncate">
+            <span className="text-[var(--ksl-text-secondary)] font-mono text-xs sm:text-sm truncate">
               VITE_SUPABASE_URL
             </span>
             <span
               className={`text-xs font-bold break-all ${
                 supabaseConfigStatus.urlLooksValid
-                  ? 'text-[var(--ksl-teal-text)]'
+                  ? 'text-[var(--ksl-accent-text)]'
                   : supabaseConfigStatus.urlValid
                     ? 'text-[var(--ksl-warn-text)]'
                     : 'text-[var(--ksl-danger-text)]'
@@ -112,14 +112,14 @@ export default function HealthPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 min-w-0">
-            <span className="text-[var(--ksl-text-muted)] font-mono text-xs sm:text-sm truncate">
+            <span className="text-[var(--ksl-text-secondary)] font-mono text-xs sm:text-sm truncate">
               VITE_SUPABASE_ANON_KEY
             </span>
             <span
               className={`text-xs font-bold break-words ${
                 supabaseConfigStatus.keyKind === 'publishable' ||
                 supabaseConfigStatus.keyKind === 'legacy_anon'
-                  ? 'text-[var(--ksl-teal-text)]'
+                  ? 'text-[var(--ksl-accent-text)]'
                   : 'text-[var(--ksl-danger-text)]'
               }`}
             >
@@ -130,7 +130,7 @@ export default function HealthPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+        <div className="flex flex-wrap items-center gap-3 pt-1">
           <button
             type="button"
             onClick={recheck}
@@ -138,14 +138,14 @@ export default function HealthPage() {
             className={getButtonClasses({ variant: 'primary' })}
           >
             <RefreshCw
-              className={`w-4 h-4 shrink-0 ${isChecking ? 'animate-spin' : ''}`}
+              className={`w-5 h-5 shrink-0 ${isChecking ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
             <span>Re-check connection</span>
           </button>
 
           <Link to="/" className={getButtonClasses({ variant: 'secondary' })}>
-            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Back to Home</span>
           </Link>
         </div>

@@ -8,7 +8,7 @@ export function CardListSkeleton({ count = 3 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-5 space-y-3 shadow-ksl-sm"
+          className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-5 space-y-3 shadow-ksl-sm"
         >
           <div className="flex items-center gap-3">
             <SkeletonBox className="w-11 h-11 rounded-2xl shrink-0" />
@@ -30,7 +30,7 @@ export function PostFeedSkeleton({ count = 2 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] overflow-hidden shadow-ksl-sm"
+          className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] overflow-hidden shadow-ksl-sm"
         >
           <div className="p-4 sm:p-5 flex items-center gap-3">
             <SkeletonBox className="w-10 h-10 rounded-xl shrink-0" />
@@ -40,7 +40,7 @@ export function PostFeedSkeleton({ count = 2 }) {
             </div>
           </div>
           <SkeletonBox className="w-full aspect-[4/3] rounded-none" />
-          <div className="p-4 sm:p-5 space-y-2.5">
+          <div className="p-4 sm:p-5 space-y-3">
             <SkeletonBox className="h-4 w-3/4" />
             <SkeletonBox className="h-4 w-1/2" />
           </div>

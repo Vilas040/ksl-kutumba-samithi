@@ -108,7 +108,7 @@ export default function SaalaLendModal({ open, request, onClose, onContinue }) {
       titleId="saala-lend-amount-title"
       title={
         <span className="inline-flex items-center gap-2">
-          <HandCoins className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+          <HandCoins className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
           <span className="truncate">Lend to {borrowerName}</span>
         </span>
       }
@@ -116,7 +116,7 @@ export default function SaalaLendModal({ open, request, onClose, onContinue }) {
       onClose={onClose}
       closeLabel="Close lend amount dialog"
       footer={
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -131,7 +131,7 @@ export default function SaalaLendModal({ open, request, onClose, onContinue }) {
             className={getButtonClasses({ variant: 'primary' })}
           >
             <span>Continue to pay</span>
-            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <ArrowRight className="w-5 h-5 shrink-0" aria-hidden="true" />
           </button>
         </div>
       }
@@ -145,18 +145,18 @@ export default function SaalaLendModal({ open, request, onClose, onContinue }) {
         {error ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-3 text-sm text-[var(--ksl-danger-text)]"
           >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <p className="font-semibold break-words">{error}</p>
           </div>
         ) : null}
 
-        <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-3.5 space-y-1">
-          <p className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+        <div className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-3.5 space-y-1">
+          <p className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
             Reason
           </p>
-          <p className="text-sm font-medium text-[var(--ksl-text)] break-words">
+          <p className="text-sm font-medium text-[var(--ksl-text-primary)] break-words">
             {request.reason}
           </p>
         </div>
@@ -164,7 +164,7 @@ export default function SaalaLendModal({ open, request, onClose, onContinue }) {
         <div className="space-y-1.5">
           <label
             htmlFor="saala-lend-amount-input"
-            className="block text-sm font-bold text-[var(--ksl-text)]"
+            className="block text-sm font-bold text-[var(--ksl-text-primary)]"
           >
             How much do you want to lend? (₹)
           </label>
@@ -179,9 +179,9 @@ export default function SaalaLendModal({ open, request, onClose, onContinue }) {
             }}
             placeholder="e.g., 500"
             required
-            className={`${CONTROL_INPUT_CLASSES} text-lg font-extrabold ksl-num`}
+            className={`${CONTROL_INPUT_CLASSES} text-lg font-semibold ksl-num`}
           />
-          <p className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+          <p className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
             Min ₹1 &bull; Max {formatPaise(remainingPaise)}
           </p>
           {parsedPreview.error && amountText.trim() && !error ? (
@@ -193,7 +193,7 @@ export default function SaalaLendModal({ open, request, onClose, onContinue }) {
 
         {quickPresets.length > 0 ? (
           <div className="space-y-1.5">
-            <p className="text-xs font-bold text-[var(--ksl-text-muted)]">
+            <p className="text-xs font-bold text-[var(--ksl-text-secondary)]">
               Quick pick
             </p>
             <div className="flex flex-wrap gap-2">

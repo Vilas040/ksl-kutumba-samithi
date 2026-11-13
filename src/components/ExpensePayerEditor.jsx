@@ -194,11 +194,11 @@ export default function ExpensePayerEditor({
   }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-sm font-bold text-[var(--ksl-text)]">{heading}</h3>
-          <p className="text-xs text-[var(--ksl-text-muted)]">{subtitle}</p>
+          <h3 className="text-sm font-bold text-[var(--ksl-text-primary)]">{heading}</h3>
+          <p className="text-xs text-[var(--ksl-text-secondary)]">{subtitle}</p>
         </div>
 
         {totalPaise !== null ? (
@@ -277,11 +277,11 @@ export default function ExpensePayerEditor({
               key={person.user_id}
               className={`rounded-2xl border p-3 transition-colors ${
                 isSelected
-                  ? 'bg-[var(--ksl-saffron-soft)]/55 border-[var(--ksl-saffron)]'
+                  ? 'bg-[var(--ksl-accent-soft)]/55 border-[var(--ksl-accent)]'
                   : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)]'
               }`}
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
                 <button
                   type="button"
                   onClick={() => handleTogglePayer(person.user_id)}
@@ -290,19 +290,19 @@ export default function ExpensePayerEditor({
                   <span
                     className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                       isSelected
-                        ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white'
+                        ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)]'
                         : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-transparent'
                     }`}
                     aria-hidden="true"
                   >
-                    <Check className="w-4 h-4" />
+                    <Check className="w-5 h-5" />
                   </span>
                   <Avatar
                     src={person.avatar_url}
                     name={person.display_name}
                     sizeClass="w-9 h-9 text-xs"
                   />
-                  <span className="font-bold text-sm text-[var(--ksl-text)] truncate">
+                  <span className="font-bold text-sm text-[var(--ksl-text-primary)] truncate">
                     {person.display_name}
                     {isMe ? ' (You)' : ''}
                   </span>
@@ -312,7 +312,7 @@ export default function ExpensePayerEditor({
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <div className="relative w-32">
                       <span
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-muted)]"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-secondary)]"
                         aria-hidden="true"
                       >
                         ₹
@@ -338,7 +338,7 @@ export default function ExpensePayerEditor({
                         className={getButtonClasses({
                           variant: 'secondary',
                           size: 'sm',
-                          className: 'text-[var(--ksl-saffron-text)] whitespace-nowrap',
+                          className: 'text-[var(--ksl-accent-text)] whitespace-nowrap',
                         })}
                       >
                         Fill rest

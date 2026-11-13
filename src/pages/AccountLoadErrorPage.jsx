@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, LogOut, RefreshCw } from 'lucide-react';
 import BrandMark from '../components/BrandMark';
+import ThemeToggleButton from '../components/ThemeToggleButton';
 import { Card, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 
@@ -19,11 +20,14 @@ export default function AccountLoadErrorPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-[var(--ksl-bg)] text-[var(--ksl-text)] safe-top safe-bottom safe-x px-4 py-8 sm:py-14">
+    <div className="min-h-dvh bg-[var(--ksl-bg)] text-[var(--ksl-text-primary)] safe-top safe-bottom safe-x px-4 py-8 sm:py-14">
+      <div className="flex justify-end max-w-md mx-auto mb-3">
+        <ThemeToggleButton showLabel />
+      </div>
       <Card variant="elevated" padding="p-6 sm:p-8" className="w-full max-w-md mx-auto text-center space-y-5">
-        <div className="flex items-center justify-center gap-2.5">
+        <div className="flex items-center justify-center gap-3">
           <BrandMark sizeClass="w-9 h-9" />
-          <span className="font-extrabold text-sm text-[var(--ksl-text-muted)]">
+          <span className="font-semibold text-sm text-[var(--ksl-text-secondary)]">
             KSL Kutumba Samithi
           </span>
         </div>
@@ -33,21 +37,21 @@ export default function AccountLoadErrorPage() {
         </div>
 
         <div className="space-y-2 min-w-0">
-          <h1 className="text-[clamp(1.35rem,4vw,1.8rem)] font-extrabold text-[var(--ksl-text)] break-words">
+          <h1 className="text-[clamp(1.35rem,4vw,1.8rem)] font-semibold text-[var(--ksl-text-primary)] break-words">
             Couldn&apos;t load your account, try again
           </h1>
-          <p className="text-sm sm:text-base text-[var(--ksl-text-muted)] leading-relaxed break-words">
+          <p className="text-sm sm:text-base text-[var(--ksl-text-secondary)] leading-relaxed break-words">
             We couldn&apos;t finish loading your account details right now. Check
             your internet connection and tap Retry, or log out and sign in again.
           </p>
           {profileError ? (
-            <p className="text-xs text-[var(--ksl-text-subtle)] font-mono">
+            <p className="text-xs text-[var(--ksl-text-muted)] font-mono">
               Code: {profileError}
             </p>
           ) : null}
         </div>
 
-        <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
+        <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
           <button
             type="button"
             onClick={handleRetry}
@@ -55,7 +59,7 @@ export default function AccountLoadErrorPage() {
             className={getButtonClasses({ variant: 'primary' })}
           >
             <RefreshCw
-              className={`w-4 h-4 shrink-0 ${retrying ? 'animate-spin' : ''}`}
+              className={`w-5 h-5 shrink-0 ${retrying ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
             <span>{retrying ? 'Retrying...' : 'Retry'}</span>
@@ -67,7 +71,7 @@ export default function AccountLoadErrorPage() {
             disabled={retrying}
             className={getButtonClasses({ variant: 'secondary' })}
           >
-            <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <LogOut className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Log out</span>
           </button>
         </div>

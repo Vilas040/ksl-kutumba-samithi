@@ -363,8 +363,8 @@ export default function DailyDetailSheet({
         titleId="daily-detail-sheet-title"
         title={
           <span className="inline-flex items-center gap-2 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)] flex items-center justify-center shrink-0">
-              <CategoryIcon className="w-4 h-4" aria-hidden="true" />
+            <span className="w-8 h-8 rounded-xl bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)] flex items-center justify-center shrink-0">
+              <CategoryIcon className="w-5 h-5" aria-hidden="true" />
             </span>
             <span className="truncate">{expense?.title || entry.title}</span>
           </span>
@@ -400,7 +400,7 @@ export default function DailyDetailSheet({
                   }
                   className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
                 >
-                  <Flag className="w-4 h-4 shrink-0 text-[var(--ksl-warn-text)]" aria-hidden="true" />
+                  <Flag className="w-5 h-5 shrink-0 text-[var(--ksl-warn-text)]" aria-hidden="true" />
                   <span>Raise concern</span>
                 </button>
 
@@ -411,7 +411,7 @@ export default function DailyDetailSheet({
                       onClick={() => onEdit({ ...expense, participants })}
                       className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
                     >
-                      <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <Pencil className="w-5 h-5 shrink-0" aria-hidden="true" />
                       <span>Edit</span>
                     </button>
                     <button
@@ -419,7 +419,7 @@ export default function DailyDetailSheet({
                       onClick={() => setDeleteConfirmOpen(true)}
                       className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
                     >
-                      <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                       <span>Delete</span>
                     </button>
                   </>
@@ -430,8 +430,8 @@ export default function DailyDetailSheet({
         }
       >
         {loading ? (
-          <div className="py-12 flex flex-col items-center justify-center gap-3 text-sm text-[var(--ksl-text-muted)]">
-            <Loader2 className="w-6 h-6 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+          <div className="py-12 flex flex-col items-center justify-center gap-3 text-sm text-[var(--ksl-text-secondary)]">
+            <Loader2 className="w-6 h-6 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
             <span>Loading daily expense...</span>
           </div>
         ) : loadError || !expense ? (
@@ -439,7 +439,7 @@ export default function DailyDetailSheet({
             role="alert"
             className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 space-y-3 text-sm text-[var(--ksl-danger-text)]"
           >
-            <div className="flex items-start gap-2.5">
+            <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="font-semibold break-words">
                 {loadError?.message || 'Entry could not be loaded.'}
@@ -470,13 +470,13 @@ export default function DailyDetailSheet({
                   aria-label="Dismiss error"
                   className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0 cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
             ) : null}
 
             {/* Summary Header */}
-            <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-4 space-y-3">
+            <div className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-4 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -486,23 +486,23 @@ export default function DailyDetailSheet({
                       {participants.length} {participants.length === 1 ? 'person' : 'people'}
                     </Badge>
                   </div>
-                  <p className="text-xs text-[var(--ksl-text-muted)] break-words">
+                  <p className="text-xs text-[var(--ksl-text-secondary)] break-words">
                     With {participants.map((p) => nameLabel(p.user_id)).join(', ')}
                   </p>
                 </div>
 
                 <div className="text-left sm:text-right shrink-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
                     Total bill
                   </p>
-                  <p className="text-2xl font-extrabold text-[var(--ksl-text)] ksl-num">
+                  <p className="text-2xl font-semibold text-[var(--ksl-text-primary)] ksl-num">
                     {formatPaise(expense.amount_paise)}
                   </p>
                 </div>
               </div>
 
               {expense.note ? (
-                <p className="text-sm text-[var(--ksl-text)] bg-[var(--ksl-surface)] border border-[var(--ksl-border)] rounded-xl px-3 py-2 break-words">
+                <p className="text-sm text-[var(--ksl-text-primary)] bg-[var(--ksl-surface)] border border-[var(--ksl-border)] rounded-xl px-3 py-2 break-words">
                   {expense.note}
                 </p>
               ) : null}
@@ -511,7 +511,7 @@ export default function DailyDetailSheet({
             {/* By-item breakdown if split by item */}
             {expense.split_type === 'by_item' && expenseItems.length > 0 ? (
               <div className="space-y-2">
-                <h3 className="text-sm font-extrabold text-[var(--ksl-text)]">Items</h3>
+                <h3 className="text-sm font-semibold text-[var(--ksl-text-primary)]">Items</h3>
                 <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] divide-y divide-[var(--ksl-border)]">
                   {expenseItems.map((it) => (
                     <div
@@ -519,14 +519,14 @@ export default function DailyDetailSheet({
                       className="px-3.5 py-2.5 flex items-baseline justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0">
-                        <span className="font-bold text-[var(--ksl-text)] break-words">
+                        <span className="font-bold text-[var(--ksl-text-primary)] break-words">
                           {it.name}
                         </span>{' '}
-                        <span className="text-[var(--ksl-text-muted)] break-words">
+                        <span className="text-[var(--ksl-text-secondary)] break-words">
                           ({(it.assigned_user_ids || []).map((uid) => nameLabel(uid)).join(', ')})
                         </span>
                       </div>
-                      <span className="font-extrabold text-[var(--ksl-text)] shrink-0 ksl-num">
+                      <span className="font-semibold text-[var(--ksl-text-primary)] shrink-0 ksl-num">
                         {formatPaise(it.amount_paise)}
                       </span>
                     </div>
@@ -536,9 +536,9 @@ export default function DailyDetailSheet({
             ) : null}
 
             {/* Who owes whom + Settle actions (reuses computeWhoOwesWhom + SettleUpSheet) */}
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-extrabold text-[var(--ksl-text)]">
+                <h3 className="text-sm font-semibold text-[var(--ksl-text-primary)]">
                   Who pays whom
                 </h3>
 
@@ -554,7 +554,7 @@ export default function DailyDetailSheet({
                     }
                     className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
                   >
-                    <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
                     <span>Record payment</span>
                   </button>
                 ) : null}
@@ -567,7 +567,7 @@ export default function DailyDetailSheet({
               ) : null}
 
               {whoOwesWhomState.transfers.length === 0 ? (
-                <div className="rounded-2xl bg-[var(--ksl-teal-soft)] border border-[var(--ksl-border)] px-4 py-3 flex items-center gap-2.5 text-sm font-bold text-[var(--ksl-teal-text)]">
+                <div className="rounded-2xl bg-[var(--ksl-accent-soft)] border border-[var(--ksl-border)] px-4 py-3 flex items-center gap-3 text-sm font-bold text-[var(--ksl-accent-text)]">
                   <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <span>All settled up for this entry.</span>
                 </div>
@@ -580,34 +580,34 @@ export default function DailyDetailSheet({
                     return (
                       <div
                         key={`${tr.from_user_id}->${tr.to_user_id}`}
-                        className={`rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-2.5 ${
+                        className={`rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-3 ${
                           youOwe
                             ? 'bg-[var(--ksl-danger-soft)] border-[var(--ksl-danger-border)]'
                             : owedToYou
-                              ? 'bg-[var(--ksl-teal-soft)] border-[var(--ksl-border)]'
+                              ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-border)]'
                               : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)]'
                         }`}
                       >
                         <div className="flex flex-wrap items-center gap-1.5 text-sm min-w-0">
                           {youOwe ? (
-                            <ArrowUpRight className="w-4 h-4 text-[var(--ksl-danger-text)] shrink-0" aria-hidden="true" />
+                            <ArrowUpRight className="w-5 h-5 text-[var(--ksl-danger-text)] shrink-0" aria-hidden="true" />
                           ) : owedToYou ? (
-                            <ArrowDownLeft className="w-4 h-4 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+                            <ArrowDownLeft className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
                           ) : null}
-                          <span className="font-extrabold text-[var(--ksl-text)] break-words">
+                          <span className="font-semibold text-[var(--ksl-text-primary)] break-words">
                             {youOwe ? 'You' : tr.from_name}
                           </span>
-                          <span className="text-xs text-[var(--ksl-text-muted)] inline-flex items-center gap-1">
+                          <span className="text-xs text-[var(--ksl-text-secondary)] inline-flex items-center gap-1">
                             <span>{youOwe ? 'owe' : 'owes'}</span>
                             <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           </span>
-                          <span className="font-extrabold text-[var(--ksl-text)] break-words">
+                          <span className="font-semibold text-[var(--ksl-text-primary)] break-words">
                             {owedToYou ? 'You' : tr.to_name}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          <span className="text-sm font-extrabold text-[var(--ksl-text)] ksl-num">
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="text-sm font-semibold text-[var(--ksl-text-primary)] ksl-num">
                             {formatPaise(tr.amount_paise)}
                           </span>
                           {youOwe ? (
@@ -635,8 +635,8 @@ export default function DailyDetailSheet({
 
             {/* Pending & Past Settlements */}
             {pendingSettlements.length > 0 || pastSettlements.length > 0 ? (
-              <div className="space-y-2.5">
-                <h3 className="text-sm font-extrabold text-[var(--ksl-text)]">
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold text-[var(--ksl-text-primary)]">
                   Payments ({settlements.length})
                 </h3>
 
@@ -648,7 +648,7 @@ export default function DailyDetailSheet({
                     return (
                       <div
                         key={s.id}
-                        className="rounded-2xl bg-[var(--ksl-warn-soft)] border border-[var(--ksl-border-strong)] p-3.5 space-y-2.5"
+                        className="rounded-2xl bg-[var(--ksl-warn-soft)] border border-[var(--ksl-border-strong)] p-3.5 space-y-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="space-y-0.5 min-w-0">
@@ -657,15 +657,15 @@ export default function DailyDetailSheet({
                                 Pending
                               </Badge>
                               {s.batch_id ? <Badge variant="info">Batch</Badge> : null}
-                              <span className="text-xs font-bold uppercase text-[var(--ksl-text-subtle)]">
+                              <span className="text-xs font-bold uppercase text-[var(--ksl-text-muted)]">
                                 {String(s.method || 'upi').toUpperCase()}
                               </span>
                             </div>
-                            <p className="text-sm font-extrabold text-[var(--ksl-text)] break-words">
+                            <p className="text-sm font-semibold text-[var(--ksl-text-primary)] break-words">
                               {nameLabel(s.from_user)} &rarr; {nameLabel(s.to_user)}
                             </p>
                           </div>
-                          <span className="text-sm font-extrabold text-[var(--ksl-text)] ksl-num">
+                          <span className="text-sm font-semibold text-[var(--ksl-text-primary)] ksl-num">
                             {formatPaise(s.amount_paise)}
                           </span>
                         </div>
@@ -680,7 +680,7 @@ export default function DailyDetailSheet({
                                   onClick={() => handleConfirmSettlement(s)}
                                   className={getButtonClasses({ variant: 'teal', size: 'sm' })}
                                 >
-                                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                  <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                                   <span>{s.batch_id ? 'Confirm batch' : 'Confirm received'}</span>
                                 </button>
                                 <button
@@ -700,7 +700,7 @@ export default function DailyDetailSheet({
                                   }
                                   className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
                                 >
-                                  <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                  <XCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
                                   <span>Not received</span>
                                 </button>
                               </>
@@ -749,15 +749,15 @@ export default function DailyDetailSheet({
                                   Cancelled
                                 </Badge>
                               )}
-                              <span className="text-xs font-bold uppercase text-[var(--ksl-text-subtle)]">
+                              <span className="text-xs font-bold uppercase text-[var(--ksl-text-muted)]">
                                 {String(s.method || 'upi').toUpperCase()}
                               </span>
                             </div>
-                            <p className="text-sm font-bold text-[var(--ksl-text)] break-words">
+                            <p className="text-sm font-bold text-[var(--ksl-text-primary)] break-words">
                               {nameLabel(s.from_user)} &rarr; {nameLabel(s.to_user)}
                             </p>
                           </div>
-                          <span className="text-sm font-extrabold text-[var(--ksl-text)] ksl-num">
+                          <span className="text-sm font-semibold text-[var(--ksl-text-primary)] ksl-num">
                             {formatPaise(s.amount_paise)}
                           </span>
                         </div>
@@ -778,7 +778,7 @@ export default function DailyDetailSheet({
             {/* Disputes on this entry */}
             {disputes.length > 0 ? (
               <div className="space-y-2">
-                <h3 className="text-sm font-extrabold text-[var(--ksl-text)]">
+                <h3 className="text-sm font-semibold text-[var(--ksl-text-primary)]">
                   Concerns &amp; disputes ({disputes.length})
                 </h3>
                 {disputes.map((d) => {
@@ -789,11 +789,11 @@ export default function DailyDetailSheet({
                       className={`rounded-2xl border p-3.5 text-xs space-y-2 ${
                         isOpenDispute
                           ? 'bg-[var(--ksl-warn-soft)] border-[var(--ksl-border-strong)] text-[var(--ksl-warn-text)]'
-                          : 'bg-[var(--ksl-teal-soft)] border-[var(--ksl-border)] text-[var(--ksl-teal-text)]'
+                          : 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-border)] text-[var(--ksl-accent-text)]'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-extrabold inline-flex items-center gap-1.5">
+                        <span className="font-semibold inline-flex items-center gap-1.5">
                           {isOpenDispute ? (
                             <>
                               <Flag className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -822,14 +822,14 @@ export default function DailyDetailSheet({
                             className={getButtonClasses({
                               variant: 'secondary',
                               size: 'sm',
-                              className: 'text-[var(--ksl-teal-text)]',
+                              className: 'text-[var(--ksl-accent-text)]',
                             })}
                           >
                             Resolve
                           </button>
                         ) : null}
                       </div>
-                      <p className="text-sm text-[var(--ksl-text)] break-words">
+                      <p className="text-sm text-[var(--ksl-text-primary)] break-words">
                         &ldquo;{d.reason}&rdquo;
                       </p>
                       {!isOpenDispute && d.resolution_note ? (
@@ -843,7 +843,7 @@ export default function DailyDetailSheet({
 
             {/* Paid & Share per participant */}
             <div className="space-y-2">
-              <h3 className="text-sm font-extrabold text-[var(--ksl-text)]">
+              <h3 className="text-sm font-semibold text-[var(--ksl-text-primary)]">
                 People in this entry
               </h3>
               <div className="space-y-2">
@@ -857,18 +857,18 @@ export default function DailyDetailSheet({
                       key={p.user_id}
                       className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] px-3.5 py-2.5 flex items-center justify-between gap-3"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0">
                         <Avatar src={p.avatar_url} name={p.display_name} sizeClass="w-9 h-9 text-xs" />
-                        <span className="font-bold text-sm text-[var(--ksl-text)] truncate">
+                        <span className="font-bold text-sm text-[var(--ksl-text-primary)] truncate">
                           {label}
                         </span>
                       </div>
                       <div className="text-right text-xs ksl-num shrink-0">
-                        <p className="font-bold text-[var(--ksl-text)]">
+                        <p className="font-bold text-[var(--ksl-text-primary)]">
                           Share {formatPaise(share)}
                         </p>
                         {paid > 0 ? (
-                          <p className="font-semibold text-[var(--ksl-teal-text)]">
+                          <p className="font-semibold text-[var(--ksl-accent-text)]">
                             Paid {formatPaise(paid)}
                           </p>
                         ) : null}
@@ -880,14 +880,14 @@ export default function DailyDetailSheet({
             </div>
 
             {/* Activity Log with explicit "Daily" badge */}
-            <div className="space-y-2.5">
-              <h3 className="text-sm font-extrabold text-[var(--ksl-text)] inline-flex items-center gap-1.5">
-                <History className="w-4 h-4 text-[var(--ksl-text-subtle)]" aria-hidden="true" />
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-[var(--ksl-text-primary)] inline-flex items-center gap-1.5">
+                <History className="w-5 h-5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
                 <span>Activity log ({activities.length})</span>
               </h3>
 
               {activities.length === 0 ? (
-                <p className="text-xs text-[var(--ksl-text-muted)]">No activity yet.</p>
+                <p className="text-xs text-[var(--ksl-text-secondary)]">No activity yet.</p>
               ) : (
                 <div className="space-y-2">
                   {activities.map((act) => {
@@ -901,11 +901,11 @@ export default function DailyDetailSheet({
                     return (
                       <div
                         key={act.id}
-                        className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                       >
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
                           <Badge variant="teal">Daily</Badge>
-                          <p className="text-xs sm:text-sm font-semibold text-[var(--ksl-text)] break-words min-w-0">
+                          <p className="text-xs sm:text-sm font-semibold text-[var(--ksl-text-primary)] break-words min-w-0">
                             {summary}
                           </p>
                         </div>
@@ -919,7 +919,7 @@ export default function DailyDetailSheet({
                             }))
                           }
                           aria-expanded={showExact}
-                          className="min-h-[44px] px-3 py-1 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] text-xs font-semibold text-[var(--ksl-text-muted)] self-start sm:self-center shrink-0 cursor-pointer ksl-num"
+                          className="min-h-[44px] px-3 py-1 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] text-xs font-semibold text-[var(--ksl-text-secondary)] self-start sm:self-center shrink-0 cursor-pointer ksl-num"
                         >
                           {showExact ? timeInfo.absolute : timeInfo.relative}
                         </button>

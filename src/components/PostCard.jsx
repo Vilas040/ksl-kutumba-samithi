@@ -89,7 +89,7 @@ export default function PostCard({
   }
 
   return (
-    <article className="rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sm overflow-hidden min-w-0">
+    <article className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sm overflow-hidden min-w-0">
       {/* Header */}
       <div className="p-4 sm:px-5 sm:pt-5 sm:pb-3.5 flex items-center justify-between gap-2 min-w-0">
         {isDetail ? (
@@ -98,13 +98,13 @@ export default function PostCard({
               src={post.author_avatar_url}
               name={post.author_name}
               sizeClass="w-11 h-11 text-base"
-              roundedClass="rounded-xl"
+              roundedClass="rounded-full"
             />
             <div className="min-w-0">
-              <p className="font-extrabold text-sm sm:text-base text-[var(--ksl-text)] truncate">
+              <p className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate">
                 {post.author_name || 'KSL Friend'}
               </p>
-              <p className="text-xs text-[var(--ksl-text-muted)]">
+              <p className="text-xs text-[var(--ksl-text-secondary)]">
                 {formatPostTime(post.created_at)}
               </p>
             </div>
@@ -112,19 +112,19 @@ export default function PostCard({
         ) : (
           <Link
             to={`/posts/${post.id}`}
-            className="flex items-center gap-3 min-w-0 min-h-[44px] pr-2 rounded-xl group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-saffron)]"
+            className="flex items-center gap-3 min-w-0 min-h-[44px] pr-2 rounded-xl group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-accent)]"
           >
             <Avatar
               src={post.author_avatar_url}
               name={post.author_name}
               sizeClass="w-11 h-11 text-base"
-              roundedClass="rounded-xl"
+              roundedClass="rounded-full"
             />
             <div className="min-w-0">
-              <p className="font-extrabold text-sm sm:text-base text-[var(--ksl-text)] truncate group-hover:text-[var(--ksl-saffron-text)] transition-colors">
+              <p className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate group-hover:text-[var(--ksl-accent-text)] transition-colors">
                 {post.author_name || 'KSL Friend'}
               </p>
-              <p className="text-xs text-[var(--ksl-text-muted)] group-hover:underline">
+              <p className="text-xs text-[var(--ksl-text-secondary)] group-hover:underline">
                 {formatPostTime(post.created_at)}
               </p>
             </div>
@@ -143,7 +143,7 @@ export default function PostCard({
               aria-label="Edit caption"
               className={getButtonClasses({ variant: 'subtle', size: 'icon' })}
             >
-              <Pencil className="w-4 h-4" aria-hidden="true" />
+              <Pencil className="w-5 h-5" aria-hidden="true" />
             </button>
 
             <button
@@ -152,7 +152,7 @@ export default function PostCard({
               aria-label="Delete post"
               className={getButtonClasses({ variant: 'dangerSoft', size: 'icon' })}
             >
-              <Trash2 className="w-4 h-4" aria-hidden="true" />
+              <Trash2 className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
         ) : null}
@@ -160,7 +160,7 @@ export default function PostCard({
 
       {/* Images */}
       {images.length === 1 ? (
-        <div className="bg-[var(--ksl-surface-subtle)] border-y border-[var(--ksl-border)] overflow-hidden">
+        <div className="px-4 pb-1">
           {(() => {
             const img = images[0];
             const src = signedUrlMap[img.storage_path] || '';
@@ -174,12 +174,12 @@ export default function PostCard({
                 height={img.height}
                 loading="lazy"
                 style={{ aspectRatio: ratio }}
-                className="w-full max-h-[70dvh] object-contain mx-auto bg-[var(--ksl-surface-subtle)]"
+                className="w-full max-h-[70dvh] rounded-xl object-cover bg-[var(--ksl-surface-muted)]"
               />
             ) : (
               <div
                 style={{ aspectRatio: ratio }}
-                className="w-full max-h-[60dvh] ksl-skeleton flex items-center justify-center text-xs text-[var(--ksl-text-muted)]"
+                className="w-full max-h-[60dvh] rounded-xl ksl-skeleton flex items-center justify-center text-xs text-[var(--ksl-text-secondary)]"
               >
                 Loading photo...
               </div>
@@ -187,18 +187,18 @@ export default function PostCard({
           })()}
         </div>
       ) : images.length > 1 ? (
-        <div className="relative bg-[var(--ksl-surface-subtle)] border-y border-[var(--ksl-border)] w-full max-w-full overflow-hidden">
+        <div className="relative px-4 pb-1 w-full max-w-full">
           <div
             ref={scrollerRef}
             onScroll={handleGalleryScroll}
-            className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar"
+            className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar rounded-xl"
           >
             {images.map((img, idx) => {
               const src = signedUrlMap[img.storage_path] || '';
               return (
                 <div
                   key={img.id || `${img.storage_path}-${idx}`}
-                  className="w-full shrink-0 snap-center flex items-center justify-center bg-[var(--ksl-surface-subtle)]"
+                  className="w-full shrink-0 snap-center flex items-center justify-center bg-[var(--ksl-surface-muted)]"
                 >
                   {src ? (
                     <img
@@ -212,12 +212,12 @@ export default function PostCard({
                       height={img.height}
                       loading="lazy"
                       style={{ aspectRatio: '4 / 3' }}
-                      className="w-full max-h-[65dvh] object-contain bg-[var(--ksl-surface-subtle)]"
+                      className="w-full max-h-[65dvh] object-cover bg-[var(--ksl-surface-muted)]"
                     />
                   ) : (
                     <div
                       style={{ aspectRatio: '4 / 3' }}
-                      className="w-full max-h-[65dvh] ksl-skeleton flex items-center justify-center text-xs text-[var(--ksl-text-muted)]"
+                      className="w-full max-h-[65dvh] ksl-skeleton flex items-center justify-center text-xs text-[var(--ksl-text-secondary)]"
                     >
                       Loading photo {idx + 1}...
                     </div>
@@ -228,7 +228,7 @@ export default function PostCard({
           </div>
 
           {/* Photo count badge */}
-          <span className="ksl-num absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/70 text-white text-xs font-bold pointer-events-none">
+          <span className="ksl-num absolute top-3 right-7 px-2.5 py-1 rounded-full bg-[var(--ksl-media-scrim)] text-[var(--ksl-on-media)] text-xs font-bold pointer-events-none">
             {activeSlide + 1} / {images.length}
           </span>
 
@@ -238,7 +238,7 @@ export default function PostCard({
               type="button"
               onClick={() => goToSlide(activeSlide - 1)}
               aria-label="Previous photo"
-              className="absolute left-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="absolute left-6 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-full bg-[var(--ksl-overlay)] hover:bg-[var(--ksl-media-scrim)] text-[var(--ksl-on-media)] flex items-center justify-center transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -249,20 +249,20 @@ export default function PostCard({
               type="button"
               onClick={() => goToSlide(activeSlide + 1)}
               aria-label="Next photo"
-              className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="absolute right-6 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-full bg-[var(--ksl-overlay)] hover:bg-[var(--ksl-media-scrim)] text-[var(--ksl-on-media)] flex items-center justify-center transition-colors cursor-pointer"
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
           ) : null}
 
           {/* Slide dots */}
-          <div className="flex items-center justify-center gap-1.5 py-2 bg-[var(--ksl-surface-subtle)]">
+          <div className="flex items-center justify-center gap-1.5 py-2 bg-[var(--ksl-surface-muted)]">
             {images.map((_, idx) => (
               <span
                 key={idx}
-                className={`h-2 rounded-full transition-all ${
+                className={`h-2 rounded-full transition-colors ${
                   idx === activeSlide
-                    ? 'w-5 bg-[var(--ksl-saffron)]'
+                    ? 'w-5 bg-[var(--ksl-accent)]'
                     : 'w-2 bg-[var(--ksl-border-strong)]'
                 }`}
               />
@@ -278,7 +278,7 @@ export default function PostCard({
             <div className="space-y-1.5">
               <label
                 htmlFor={`edit-caption-${post.id}`}
-                className="block text-xs font-semibold text-[var(--ksl-text-muted)] ksl-num"
+                className="block text-xs font-semibold text-[var(--ksl-text-secondary)] ksl-num"
               >
                 Edit caption ({captionDraft.trim().length}/{MAX_CAPTION_LENGTH})
               </label>
@@ -306,7 +306,7 @@ export default function PostCard({
                 disabled={savingCaption}
                 className={getButtonClasses({ variant: 'primary', size: 'sm' })}
               >
-                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Check className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>{savingCaption ? 'Saving...' : 'Save'}</span>
               </button>
               <button
@@ -315,13 +315,13 @@ export default function PostCard({
                 onClick={() => setEditing(false)}
                 className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
               >
-                <X className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <X className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Cancel</span>
               </button>
             </div>
           </form>
         ) : post.caption ? (
-          <p className="text-sm sm:text-base text-[var(--ksl-text)] leading-relaxed whitespace-pre-wrap break-words">
+          <p className="text-sm sm:text-base text-[var(--ksl-text-primary)] leading-relaxed whitespace-pre-wrap break-words">
             {post.caption}
           </p>
         ) : null}
@@ -337,11 +337,11 @@ export default function PostCard({
               className={`min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-xl border text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer ksl-num ${
                 post.liked_by_me
                   ? 'bg-[var(--ksl-danger-soft)] border-[var(--ksl-danger-border)] text-[var(--ksl-danger-text)]'
-                  : 'bg-[var(--ksl-bg)] border-[var(--ksl-border)] text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] hover:text-[var(--ksl-text)]'
+                  : 'bg-[var(--ksl-bg)] border-[var(--ksl-border)] text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] hover:text-[var(--ksl-text-primary)]'
               }`}
             >
               <Heart
-                className={`w-4 h-4 shrink-0 ${
+                className={`w-5 h-5 shrink-0 ${
                   post.liked_by_me ? 'ksl-heart-pop fill-current' : ''
                 }`}
                 aria-hidden="true"
@@ -352,9 +352,9 @@ export default function PostCard({
             <Link
               to={`/posts/${post.id}`}
               aria-label={`Comments (${post.comment_count ?? 0})`}
-              className="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-xl bg-[var(--ksl-bg)] border border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-subtle)] text-sm font-bold text-[var(--ksl-text-muted)] hover:text-[var(--ksl-text)] inline-flex items-center gap-2 transition-colors ksl-num"
+              className="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-xl bg-[var(--ksl-bg)] border border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-muted)] text-sm font-bold text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] inline-flex items-center gap-2 transition-colors ksl-num"
             >
-              <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <MessageCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>{post.comment_count ?? 0}</span>
             </Link>
           </div>
@@ -363,12 +363,12 @@ export default function PostCard({
             type="button"
             onClick={handleShare}
             aria-label="Share post"
-            className="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-xl bg-[var(--ksl-bg)] border border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-subtle)] text-sm font-bold text-[var(--ksl-text-muted)] hover:text-[var(--ksl-text)] inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-xl bg-[var(--ksl-bg)] border border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-muted)] text-sm font-bold text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
             {shareLabel ? (
-              <Check className="w-4 h-4 shrink-0 text-[var(--ksl-teal-text)]" aria-hidden="true" />
+              <Check className="w-5 h-5 shrink-0 text-[var(--ksl-accent-text)]" aria-hidden="true" />
             ) : (
-              <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Share2 className="w-5 h-5 shrink-0" aria-hidden="true" />
             )}
             <span>{shareLabel || 'Share'}</span>
           </button>

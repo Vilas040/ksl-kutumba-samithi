@@ -104,7 +104,7 @@ export default function OrganiseEventPage() {
   const visibleEvents = grouped[activeTab] || [];
 
   return (
-    <section className="space-y-6">
+    <section className="ksl-stagger space-y-6">
       <PageHeader
         kicker="KSL Meetups & Plans"
         kickerIcon={CalendarPlus}
@@ -120,7 +120,7 @@ export default function OrganiseEventPage() {
               className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
             >
               <RefreshCw
-                className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
+                className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
               <span>Refresh</span>
@@ -131,7 +131,7 @@ export default function OrganiseEventPage() {
               onClick={() => setCreateOpen(true)}
               className={getButtonClasses({ variant: 'primary', size: 'sm' })}
             >
-              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Plan event</span>
             </button>
           </>
@@ -150,9 +150,9 @@ export default function OrganiseEventPage() {
       ) : error ? (
         <div
           role="alert"
-          className="rounded-3xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5 min-w-0">
               <p className="font-semibold break-words">{error.message}</p>
@@ -188,7 +188,7 @@ export default function OrganiseEventPage() {
               onClick={() => setCreateOpen(true)}
               className={getButtonClasses({ variant: 'primary' })}
             >
-              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Plan event</span>
             </button>
           }

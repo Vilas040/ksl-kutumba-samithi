@@ -1,87 +1,97 @@
 # KSL Kutumba Samithi — Design System (`DESIGN.md`)
 
-> Warm, welcoming community hub for Kumaraswamy Layout friends — tactile paper-and-terracotta warmth paired with deep peacock teal accents, crisp tabular rupee typography, full Kannada script clarity, and seamless Light & Dark system theme parity.
+> Professional, official, calm and minimalist — a well-run residents' association, not a social app. Lots of whitespace, **one** accent colour (deep forest green), no gradients, no glows, no neon. Phone-first at 393px.
 
 ---
 
-## 1. Visual Identity & Mood
-- **Personality**: Bengaluru neighbourliness, Sunday filter kaapi, terracotta courtyards, marigold warmth.
-- **Hierarchy**: Calm, generous cream/espresso surfaces hold crisp high-contrast typography and soft tinted cards; **Terracotta Saffron** marks primary calls to action and active navigation; **Peacock Teal** marks positive settlements, verified admin actions, and incoming credits.
-- **Accessibility**: Every interactive text/background combination meets **WCAG AA (`>= 4.5:1` normal text, `>= 3:1` large text >= 18.67px bold or >= 24px)**. Semantic status pills & balance badges always pair an **icon + label + color** (never color alone).
+## 1. Single source of truth
+
+Every colour, shadow and font in the app resolves to a CSS custom property declared in
+[`src/index.css`](../src/index.css). There are **no hard-coded colours in any component**
+(the only literals left are `src/hooks/useTheme.jsx`, which writes the `<meta name="theme-color">`
+value and must be a plain hex, and `index.html`'s static fallbacks — both mirror `--ksl-bg`).
+
+Themes resolve in three states, as before:
+`:root` (light) → `:root[data-theme="dark"]` (explicit) → `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` (OS default).
+The toggle lives in `ThemeProvider` ([`src/hooks/useTheme.jsx`](../src/hooks/useTheme.jsx)) with
+`localStorage` persistence, surfaced by `<ThemeToggleButton />` pinned top-right on phone and desktop.
 
 ---
 
-## 2. Color Tokens (Light & System `prefers-color-scheme: dark`)
+## 2. Colour tokens
 
-Implemented via CSS custom properties in [`src/index.css`](../src/index.css) and mapped in [`tailwind.config.js`](../tailwind.config.js).
-
-| Token | Role | Light Mode | Dark Mode | Contrast Notes |
-| --- | --- | --- | --- | --- |
-| `--ksl-bg` | Page canvas | `#FDF8F2` | `#14100D` | Warm ivory cream / warm deep espresso |
-| `--ksl-surface` | Primary cards & nav rails | `#FFFFFF` | `#1E1814` | Elevated crisp card container |
-| `--ksl-surface-subtle` | Wells, headers, alt rows | `#F5EDE3` | `#28201B` | Tactile warm paper tint |
-| `--ksl-surface-hover` | Hover surface fill | `#EFE3D5` | `#322821` | Gentle interactive feedback |
-| `--ksl-text` | Primary copy & headings | `#211913` | `#F6EFE7` | `> 14:1` against canvas & surface |
-| `--ksl-text-muted` | Captions, hints, meta | `#5E4C3E` | `#C7B6A6` | `>= 6.2:1` Light / `>= 8.5:1` Dark |
-| `--ksl-text-subtle` | Labels, placeholders | `#6E5A4B` | `#AC9A8A` | `>= 4.9:1` AA safe for captions/labels |
-| `--ksl-border` | Card & input borders | `#E3D4C3` | `#3E3229` | Soft organic hairline dividers |
-| `--ksl-border-strong` | Interactive outlines | `#C5B09A` | `#57473B` | Clear input boundary definition |
-| `--ksl-saffron` | Primary button & active fill | `#C24914` | `#B84312` | `#FFFFFF` text -> `5.1:1` Light / `5.5:1` Dark |
-| `--ksl-saffron-hover` | Primary hover fill | `#A83D0F` | `#9F370D` | Higher contrast on hover |
-| `--ksl-saffron-text` | Inline accent links/labels | `#B5410E` | `#F59D73` | `>= 5.4:1` on surface |
-| `--ksl-saffron-soft` | Active nav / pill background | `#FCEBE0` | `#392014` | Paired with `--ksl-saffron-text` (`>= 5.0:1`) |
-| `--ksl-teal` | Secondary / "Gets back" pill fill | `#185E4C` | `#1C6B57` | `#FFFFFF` text -> `>= 6.0:1` |
-| `--ksl-teal-text` | Positive semantic text | `#185E4C` | `#6AD0B4` | `>= 7.5:1` Light / `>= 8.2:1` Dark |
-| `--ksl-teal-soft` | Positive surface tint | `#E1F3EC` | `#132E27` | Paired with `--ksl-teal-text` |
-| `--ksl-warn-text` | Warning / owes badge ink | `#8C4606` | `#F6BA6F` | `>= 6.1:1` Light / `>= 8.4:1` Dark |
-| `--ksl-warn-soft` | Warning pill / notice tint | `#FDF0DC` | `#362512` | Paired with `--ksl-warn-text` |
-| `--ksl-danger` | Destructive button fill | `#B91C1C` | `#DC2626` | `#FFFFFF` text -> `>= 4.8:1` |
-| `--ksl-danger-text` | Error text & alerts | `#B41A1A` | `#FCA5A5` | `>= 5.8:1` |
-| `--ksl-danger-soft` | Error banner background | `#FEECEC` | `#361717` | Paired with `--ksl-danger-text` |
-| `--ksl-info-text` | Info / neutral status ink | `#1E4794` | `#93B8FA` | `>= 6.8:1` |
-| `--ksl-info-soft` | Info banner background | `#E8F0FE` | `#17253F` | Paired with `--ksl-info-text` |
-
-> **QR Code Exception**: `QrCodeBox` always renders its QR canvas card on a `#FFFFFF` surface with `#1A1410` caption ink even in Dark mode so mobile UPI camera scanners never struggle with inverted contrast.
-
----
-
-## 3. Typography (`@fontsource`, 100% Self-Hosted, Zero External Network Calls)
-
-- **Latin UI & Display**: `@fontsource/plus-jakarta-sans` (`latin` subset weights `400`, `500`, `600`, `700`, `800`) — clean humanist geometric sans with friendly letterforms.
-- **Kannada Script**: `@fontsource/noto-sans-kannada` (`kannada` subset weights `400`, `600`, `700`) appended directly in `--ksl-font-sans` so mixed Kannada + English member names (`ವಿಲಾಸ್ · Vilas`, tagline `ನಮ್ಮ ಕುಮಾರಸ್ವಾಮಿ ಲೇಔಟ್ ಬಳಗ`) align smoothly.
-- **Tabular Figures**: Applied via `.ksl-num` (`font-variant-numeric: tabular-nums;`) on all `₹` amounts, balances, split percentages, OTP boxes, and message timestamps.
-
-| Role | Size / Line-Height | Weight | Usage |
+| Token | Role | Light | Dark |
 | --- | --- | --- | --- |
-| Display Hero | `clamp(1.75rem, 5vw, 2.75rem)` / `1.12` | `800` | Landing page hero title |
-| Page Title (`h1`) | `clamp(1.4rem, 3.5vw, 1.95rem)` / `1.2` | `800` | Every inner page heading |
-| Section Heading (`h2`) | `1.125rem` (`18px`) / `1.3` | `700–800` | Card titles, tab headers, sheets |
-| Body | `0.9375rem–1rem` (`15–16px`) / `1.55` | `400–500` | Paragraphs, post captions, messages |
-| Input Control | `1rem` (`16px` minimum) / `1.4` | `500` | Prevents iOS Safari auto-zoom |
-| Micro / Meta | `0.75rem` (`12px`) / `1.35` | `600` | Timestamps, role pills, helper copy |
+| `--ksl-bg` | Page canvas | `#FAFAF8` | `#0F1412` |
+| `--ksl-surface` | Cards, nav, sheets | `#FFFFFF` | `#161C1A` |
+| `--ksl-surface-muted` | Wells, alt rows, chips | `#F3F4F2` | `#1C2321` |
+| `--ksl-surface-hover` | Hover fill | `#ECEDEA` | `#232B29` |
+| `--ksl-border` | Hairline borders (1px) | `#E5E7EB` | `#27302D` |
+| `--ksl-border-strong` | Input / outline buttons | `#D7DAD8` | `#36403D` |
+| `--ksl-text-primary` | Headings & body | `#111827` | `#F2F4F3` |
+| `--ksl-text-secondary` | Secondary copy, captions | `#4B5563` | `#A7B0AD` |
+| `--ksl-text-muted` | Placeholders, eyebrow labels | `#9CA3AF` | `#6B7673` |
+| `--ksl-accent` | The one accent — buttons, links, active nav | `#1F4E46` | `#5FA595` |
+| `--ksl-accent-hover` | Accent hover fill | `#17403A` | `#74B6A7` |
+| `--ksl-accent-soft` | Accent tint (pills, icon chips) | `#E8F0EE` | `#1A2B27` |
+| `--ksl-on-accent` | Ink on an accent fill | `#FFFFFF` | `#0F1412` |
+| `--ksl-danger` / `--ksl-on-danger` | Destructive fill / its ink | `#B42318` / `#FFFFFF` | `#E06C62` / `#0F1412` |
+| `--ksl-danger-text` / `-soft` / `-border` | Error ink / banner / outline | `#B42318` / `#FEF3F2` / `#F3C6C2` | `#E8928A` / `#2A1A19` / `#4A2B28` |
+| `--ksl-success` / `-soft` | Positive status | `#067647` / `#ECFDF3` | `#5BBD8C` / `#14241D` |
+| `--ksl-warn-text` / `-soft` | Warning status | `#B54708` / `#FEF6EE` | `#D9A05B` / `#272018` |
+| `--ksl-info-text` / `-soft` | Neutral status (grey, **not** a second accent) | `#4B5563` / `#F3F4F2` | `#A7B0AD` / `#1C2321` |
+
+**Fixed-context tokens** (identical in both themes, by design):
+`--ksl-on-media` (`#FFFFFF`) and `--ksl-media-scrim` / `--ksl-media-scrim-soft` / `--ksl-lightbox` for
+text and scrims over photos and video; `--ksl-video-bg` (`#000000`) behind `<video>`;
+`--ksl-qr-surface` / `--ksl-qr-ink` so QR codes stay dark-on-white for phone scanners in dark mode;
+`--ksl-whatsapp` / `--ksl-whatsapp-hover` / `--ksl-on-whatsapp` for the WhatsApp brand button;
+`--ksl-avatar-1…5` flat tints for avatar fallbacks.
+
+> **Contrast note**: `--ksl-text-muted` (`#9CA3AF` on white = **2.6:1**, dark = **3.7:1**) is below WCAG AA
+> for body text. It is used only for input placeholders and tiny eyebrow labels. Every text/background
+> pair that carries meaning uses `--ksl-text-secondary` (≥ 7:1 light, ≥ 6:1 dark) or
+> `--ksl-text-primary`. `--ksl-accent` on surface is 9.3:1 light and 6.6:1 dark; `--ksl-on-accent` on
+> `--ksl-accent` is 9.3:1 light and 6.6:1 dark.
 
 ---
 
-## 4. Radii, Spacing, Elevation & Motion
+## 3. Typography
 
-- **Spacing Rhythm**: 4px base unit (`gap-2` `8px` minimum between tap targets, `p-4` `16px` mobile card padding scaling to `p-6` `24px` desktop, `space-y-6` section rhythm).
-- **Radii**:
-  - Inputs, buttons, nav items: `12px` (`rounded-xl`)
-  - Interactive list tiles, chat bubbles: `16px` (`rounded-2xl`)
-  - Primary cards, desktop dialogs: `24px` (`rounded-3xl`)
-  - Pill badges, counters, avatars: `9999px` (`rounded-full`)
-- **Shadows (Warm Espresso Tint)**:
-  - `--ksl-shadow-sm`: `0 1px 2px rgba(33, 25, 19, 0.06), 0 1px 3px rgba(33, 25, 19, 0.04)`
-  - `--ksl-shadow-md`: `0 8px 24px -6px rgba(33, 25, 19, 0.10), 0 2px 6px rgba(33, 25, 19, 0.05)`
-  - `--ksl-shadow-sheet`: `0 20px 50px -12px rgba(20, 16, 13, 0.28)`
-- **Motion**: Crisp `150ms–200ms cubic-bezier(0.22, 1, 0.36, 1)` hover/press & heart pop (`scale(1.06)` -> `1`), disabled cleanly inside `@media (prefers-reduced-motion: reduce)`.
+- **Latin**: `Inter` (`@fontsource/inter`, weights 400/500/600/700, `latin` subset, self-hosted — zero external requests).
+- **Kannada**: `Noto Sans Kannada` (weights 400/500/600), applied automatically to any `:lang(kn)` element and available as `font-kannada`.
+- **Letter-spacing**: `0` everywhere — on `html`, `body`, headings and inputs. The Tailwind `tracking-tight`/`tighter` utilities are remapped to `-0.01em`, the maximum allowed, for large headings only. The single exception is `.ksl-eyebrow` (`0.04em`, uppercase, 12px).
+- **Numerals**: `.ksl-num` (`tabular-nums`) on every ₹ amount, balance, split percentage, OTP box, counter and timestamp.
+
+| Role | Size | Line height | Weight |
+| --- | --- | --- | --- |
+| Page title (`h1`) | `clamp(1.45rem, 4vw, 1.875rem)` → 23–30px | 1.25–1.3 | 600 |
+| Section heading (`h2`) | 20px (`text-xl` / `text-lg`) | 1.4 | 600 |
+| Card heading (`h3`) | 16px | 1.4 | 600 |
+| Body | 15–16px (`body` default 15px) | **1.6** | 400–500 |
+| Secondary / caption | 14px | 1.6 | 400–500 |
+| Small label, meta | 12px | 1.35 | 500 |
+| Input control | 16px minimum (prevents iOS zoom) | 1.4 | 400–500 |
+
+Headings are **600**, never 800/900 — `font-extrabold` and `font-black` no longer appear anywhere in `src/`.
 
 ---
 
-## 5. Responsive Breakpoints & Navigation Contract
+## 4. Shape, depth and spacing
 
-- **Widths Tested**: `320px`, `360px`, `390px`, `768px`, `1024px`, `1440px` (`0px` horizontal overflow across all viewports).
-- **Viewport Height**: Always `100dvh` (`min-h-dvh`, `max-h-dvh`), never `100vh`.
-- **Touch Targets**: `>= 44×44px` minimum for every button, tab, menu item, close button, and input (`>= 8px` gap).
-- **Mobile Bottom Navigation (`< md`)**: 5 spacious tabs (`Home`, `Posts`, `Chat` with unread badge, `Expenses`, `More`). Tapping `More` opens a rounded warm bottom sheet containing `Members`, `Profile`, `Admin` (admins only), `System Health`, and current account badge. Hidden gracefully on 1:1/group active chat threads and while software keyboard inputs are focused (`max-height: 480px` & `:has(:focus)`).
-- **Desktop Navigation (`md+`)**: Persistent `264px` sticky warm sidebar with active saffron left pill, unread counter, secondary footer utility links, and clean main column (`max-w-5xl`).
+- **Radius**: cards `12px` (`rounded-2xl` / `rounded-3xl` / `rounded-card`), buttons & inputs `10px` (`rounded-lg` / `rounded-xl` / `rounded-control`), pills & avatars `999px` (`rounded-full`). The Tailwind scale is remapped in [`tailwind.config.js`](../tailwind.config.js), so existing utilities resolve to the new shape system.
+- **Borders**: always `1px solid var(--ksl-border)`. No stacked or thick borders; the only accent edge is the 2px left rule on the members-only notice.
+- **Shadows**: `--ksl-shadow-sm` and `--ksl-shadow-md` are both `0 1px 2px rgba(0,0,0,0.04)` in light and **`none` in dark**; `--ksl-shadow-sheet` is `0 4px 16px rgba(0,0,0,0.06)` in light, `none` in dark. Depth in dark mode comes from surface steps and borders, not shadow.
+- **Spacing**: 4px grid. 16px page gutters (`px-4`), 20px card padding (`p-5`, the `Card` default), 24px between sections (`space-y-6`), minimum 8px between tap targets.
+
+---
+
+## 5. Responsive contract (unchanged, still enforced)
+
+- Mobile-first, designed at **393px**, verified from **320px** up with 0px horizontal overflow.
+- `100dvh` only (`min-h-dvh` / `max-h-dvh`), never `100vh`.
+- Every button, tab, menu item and input is at least **44×44px** with at least 8px between targets.
+- Inputs are at least 16px to prevent iOS Safari auto-zoom.
+- Bottom tab bar plus a More sheet on phones; persistent sidebar from `md` up.
+- Tables become stacked cards; modals become full-screen sheets on phones.
+- Safe areas respected via `viewport-fit=cover` and `env(safe-area-inset-*)`; the keyboard never covers the chat or form input.

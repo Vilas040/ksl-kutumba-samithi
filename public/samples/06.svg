@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 220" width="260" height="220">
+  <defs>
+    <linearGradient id="g6" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+  </defs>
+  <rect width="260" height="220" rx="22" fill="url(#g6)"/>
+  <path d="M56 154 H204 L190 92 C186 78 174 70 158 70 H102 C86 70 74 78 70 92 Z" fill="#18181b"/>
+  <rect x="86" y="84" width="88" height="34" rx="8" fill="#bae6fd"/>
+  <circle cx="88" cy="136" r="10" fill="#fef08a"/>
+  <circle cx="172" cy="136" r="10" fill="#fef08a"/>
+  <rect x="20" y="172" width="144" height="30" rx="15" fill="#18181b"/>
+  <text x="92" y="192" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="800" fill="#facc15" letter-spacing="0.8">AUTO NIGHTS</text>
+</svg>
+

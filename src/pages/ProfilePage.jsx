@@ -284,7 +284,7 @@ export default function ProfilePage() {
   const roleLabel = formatRoleLabel(role);
 
   return (
-    <section className="max-w-2xl mx-auto space-y-6">
+    <section className="ksl-stagger max-w-2xl mx-auto space-y-6">
       <PageHeader
         kicker="Account & Privacy"
         kickerIcon={User}
@@ -298,7 +298,7 @@ export default function ProfilePage() {
             disabled={signingOut}
             className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
           >
-            <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <LogOut className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>{signingOut ? 'Logging out...' : 'Log out'}</span>
           </button>
         }
@@ -313,7 +313,7 @@ export default function ProfilePage() {
             sizeClass="w-20 h-20 text-2xl"
           />
 
-          <div className="min-w-0 flex-1 space-y-2.5">
+          <div className="min-w-0 flex-1 space-y-3">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <Badge
                 variant={
@@ -327,14 +327,14 @@ export default function ProfilePage() {
               >
                 {roleLabel}
               </Badge>
-              <span className="inline-flex items-center gap-1.5 text-xs text-[var(--ksl-text-muted)] min-w-0 break-all">
+              <span className="inline-flex items-center gap-1.5 text-xs text-[var(--ksl-text-secondary)] min-w-0 break-all">
                 <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{email}</span>
               </span>
             </div>
 
             {isMemberOrAdmin && friendOfLine ? (
-              <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--ksl-teal-text)] break-words">
+              <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--ksl-accent-text)] break-words">
                 <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{friendOfLine}</span>
               </p>
@@ -354,9 +354,9 @@ export default function ProfilePage() {
                 className={getButtonClasses({ variant: 'subtle', size: 'sm' })}
               >
                 {compressing ? (
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                  <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
                 ) : (
-                  <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <Camera className="w-5 h-5 shrink-0" aria-hidden="true" />
                 )}
                 <span>{compressing ? 'Compressing...' : 'Change photo'}</span>
               </label>
@@ -367,20 +367,20 @@ export default function ProfilePage() {
                   onClick={handleClearPhoto}
                   className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
                 >
-                  <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <span>Remove</span>
                 </button>
               ) : null}
             </div>
 
             {pendingAvatar ? (
-              <p className="text-xs font-semibold text-[var(--ksl-teal-text)] ksl-num">
+              <p className="text-xs font-semibold text-[var(--ksl-accent-text)] ksl-num">
                 Compressed to {Math.round(pendingAvatar.sizeBytes / 1024)} KB (
                 {pendingAvatar.width}&times;{pendingAvatar.height}) &mdash; save to
                 upload.
               </p>
             ) : (
-              <p className="text-xs text-[var(--ksl-text-muted)]">
+              <p className="text-xs text-[var(--ksl-text-secondary)]">
                 Auto-compressed in your browser (max 256&times;256, under 100 KB).
               </p>
             )}
@@ -392,7 +392,7 @@ export default function ProfilePage() {
           <div className="space-y-1.5">
             <label
               htmlFor="profile-display-name"
-              className="block text-sm font-semibold text-[var(--ksl-text)]"
+              className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
             >
               Display name
             </label>
@@ -414,11 +414,11 @@ export default function ProfilePage() {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="profile-bio"
-                className="block text-sm font-semibold text-[var(--ksl-text)]"
+                className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
               >
                 Short bio
               </label>
-              <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+              <span className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
                 {bio.length} / 300
               </span>
             </div>
@@ -439,20 +439,20 @@ export default function ProfilePage() {
 
         {/* Members & Admin Only Contact Settings */}
         {isMemberOrAdmin ? (
-          <div className="rounded-2xl bg-[var(--ksl-surface-subtle)]/70 border border-[var(--ksl-border)] p-4 sm:p-5 space-y-5">
+          <div className="rounded-2xl bg-[var(--ksl-surface-muted)]/70 border border-[var(--ksl-border)] p-4 sm:p-5 space-y-5">
             <div className="space-y-1">
-              <h2 className="text-base font-extrabold text-[var(--ksl-text)]">
+              <h2 className="text-base font-semibold text-[var(--ksl-text-primary)]">
                 Member Contact &amp; UPI (Optional)
               </h2>
-              <p className="text-xs sm:text-sm text-[var(--ksl-text-muted)] break-words">
+              <p className="text-xs sm:text-sm text-[var(--ksl-text-secondary)] break-words">
                 Only approved members can see these, and only if you turn on the
                 switches below. Visitors never see phone numbers or UPI IDs.
               </p>
             </div>
 
             {contactsLoading ? (
-              <div className="flex items-center gap-2 text-sm text-[var(--ksl-text-muted)]">
-                <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+              <div className="flex items-center gap-2 text-sm text-[var(--ksl-text-secondary)]">
+                <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
                 <span>Loading your saved contact settings...</span>
               </div>
             ) : (
@@ -462,9 +462,9 @@ export default function ProfilePage() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="profile-phone"
-                      className="text-sm font-semibold text-[var(--ksl-text)] flex items-center gap-1.5"
+                      className="text-sm font-semibold text-[var(--ksl-text-primary)] flex items-center gap-1.5"
                     >
-                      <Phone className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+                      <Phone className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
                       <span>WhatsApp / Phone number</span>
                     </label>
                     <div className="flex flex-col min-[420px]:flex-row gap-2">
@@ -499,7 +499,7 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="flex items-center justify-between gap-3 min-w-0">
-                    <span className="text-sm font-medium text-[var(--ksl-text)] break-words">
+                    <span className="text-sm font-medium text-[var(--ksl-text-primary)] break-words">
                       Show my phone to members
                     </span>
                     <button
@@ -510,12 +510,12 @@ export default function ProfilePage() {
                       onClick={() => setShowPhone((v) => !v)}
                       className={`min-w-[56px] min-h-[44px] px-1.5 rounded-full flex items-center shrink-0 transition-colors cursor-pointer ${
                         showPhone
-                          ? 'bg-[var(--ksl-teal)]'
+                          ? 'bg-[var(--ksl-accent)]'
                           : 'bg-[var(--ksl-border-strong)]'
                       }`}
                     >
                       <span
-                        className={`w-7 h-7 rounded-full bg-white shadow-sm transform transition-transform ${
+                        className={`w-7 h-7 rounded-full bg-[var(--ksl-surface)] shadow-sm transform transition-transform ${
                           showPhone ? 'translate-x-5' : 'translate-x-0'
                         }`}
                       />
@@ -530,9 +530,9 @@ export default function ProfilePage() {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="profile-upi"
-                      className="text-sm font-semibold text-[var(--ksl-text)] flex items-center gap-1.5"
+                      className="text-sm font-semibold text-[var(--ksl-text-primary)] flex items-center gap-1.5"
                     >
-                      <Wallet className="w-4 h-4 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+                      <Wallet className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
                       <span>UPI ID</span>
                     </label>
                     <input
@@ -552,7 +552,7 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="flex items-center justify-between gap-3 min-w-0">
-                    <span className="text-sm font-medium text-[var(--ksl-text)] break-words">
+                    <span className="text-sm font-medium text-[var(--ksl-text-primary)] break-words">
                       Show my UPI ID to members
                     </span>
                     <button
@@ -563,12 +563,12 @@ export default function ProfilePage() {
                       onClick={() => setShowUpi((v) => !v)}
                       className={`min-w-[56px] min-h-[44px] px-1.5 rounded-full flex items-center shrink-0 transition-colors cursor-pointer ${
                         showUpi
-                          ? 'bg-[var(--ksl-teal)]'
+                          ? 'bg-[var(--ksl-accent)]'
                           : 'bg-[var(--ksl-border-strong)]'
                       }`}
                     >
                       <span
-                        className={`w-7 h-7 rounded-full bg-white shadow-sm transform transition-transform ${
+                        className={`w-7 h-7 rounded-full bg-[var(--ksl-surface)] shadow-sm transform transition-transform ${
                           showUpi ? 'translate-x-5' : 'translate-x-0'
                         }`}
                       />
@@ -579,8 +579,8 @@ export default function ProfilePage() {
             )}
           </div>
         ) : (
-          <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-4 text-xs sm:text-sm text-[var(--ksl-text-muted)] break-words">
-            You are currently a <strong className="text-[var(--ksl-text)]">Visitor</strong>. Once an admin approves
+          <div className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-4 text-xs sm:text-sm text-[var(--ksl-text-secondary)] break-words">
+            You are currently a <strong className="text-[var(--ksl-text-primary)]">Visitor</strong>. Once an admin approves
             you as a Member, you can also share an optional phone number and UPI
             ID with the group.
           </div>
@@ -598,9 +598,9 @@ export default function ProfilePage() {
         {success ? (
           <p
             role="status"
-            className="text-sm font-semibold text-[var(--ksl-teal-text)] bg-[var(--ksl-teal-soft)] border border-[var(--ksl-border)] rounded-xl px-4 py-3 flex items-center gap-2 break-words"
+            className="text-sm font-semibold text-[var(--ksl-accent-text)] bg-[var(--ksl-accent-soft)] border border-[var(--ksl-border)] rounded-xl px-4 py-3 flex items-center gap-2 break-words"
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>{success}</span>
           </p>
         ) : null}
@@ -614,7 +614,7 @@ export default function ProfilePage() {
               className: 'w-full sm:w-auto',
             })}
           >
-            <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Save className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>{saving ? 'Saving...' : 'Save profile'}</span>
           </button>
         </div>
@@ -623,23 +623,23 @@ export default function ProfilePage() {
       {isMemberOrAdmin ? (
         <Link
           to="/settle#history"
-          className="block rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-saffron)] p-4 sm:p-5 shadow-ksl-sm hover:shadow-ksl-md transition-all"
+          className="ksl-pressable block rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-accent)] p-4 sm:p-5 shadow-ksl-sm hover:shadow-ksl-md transition-colors"
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-11 h-11 rounded-2xl bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)] flex items-center justify-center shrink-0">
+              <span className="w-11 h-11 rounded-2xl bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)] flex items-center justify-center shrink-0">
                 <History className="w-5 h-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm sm:text-base font-extrabold text-[var(--ksl-text)] truncate">
+                <p className="text-sm sm:text-base font-semibold text-[var(--ksl-text-primary)] truncate">
                   Payment history (last 7 days)
                 </p>
-                <p className="text-xs text-[var(--ksl-text-muted)] break-words">
+                <p className="text-xs text-[var(--ksl-text-secondary)] break-words">
                   View your daily batch payments and trip settlements in Settle up
                 </p>
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-[var(--ksl-text-subtle)] shrink-0" aria-hidden="true" />
+            <ChevronRight className="w-5 h-5 text-[var(--ksl-text-muted)] shrink-0" aria-hidden="true" />
           </div>
         </Link>
       ) : null}

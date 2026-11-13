@@ -199,7 +199,7 @@ export default function NewEventPage() {
     <section className="max-w-2xl mx-auto space-y-5">
       <div className="flex items-center justify-between gap-3">
         <Link to="/expenses" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>Back to Expenses</span>
         </Link>
       </div>
@@ -209,10 +209,10 @@ export default function NewEventPage() {
           <Badge variant="saffron" icon={CalendarPlus}>
             Step 1 of 2 &bull; Trip &amp; Members
           </Badge>
-          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-extrabold text-[var(--ksl-text)]">
+          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-semibold text-[var(--ksl-text-primary)]">
             Add a trip or group expense
           </h1>
-          <p className="text-sm text-[var(--ksl-text-muted)]">
+          <p className="text-sm text-[var(--ksl-text-secondary)]">
             Enter the trip name and pick everyone involved. Next, you&apos;ll add individual bills with how much each person paid.
           </p>
         </div>
@@ -220,7 +220,7 @@ export default function NewEventPage() {
         {submitError ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 flex items-start gap-3 text-sm text-[var(--ksl-danger-text)]"
           >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
@@ -237,11 +237,11 @@ export default function NewEventPage() {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="event-name"
-                className="text-sm font-bold text-[var(--ksl-text)]"
+                className="text-sm font-bold text-[var(--ksl-text-primary)]"
               >
                 Name of the trip or outing
               </label>
-              <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+              <span className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
                 {name.length}/{MAX_EVENT_NAME_LENGTH}
               </span>
             </div>
@@ -260,7 +260,7 @@ export default function NewEventPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="event-date"
-              className="block text-sm font-bold text-[var(--ksl-text)]"
+              className="block text-sm font-bold text-[var(--ksl-text-primary)]"
             >
               Date
             </label>
@@ -279,10 +279,10 @@ export default function NewEventPage() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-[var(--ksl-text)] ksl-num">
+              <h2 className="text-sm font-bold text-[var(--ksl-text-primary)] ksl-num">
                 Total members involved ({selectedIds.length} selected)
               </h2>
-              <p className="text-xs text-[var(--ksl-text-muted)]">
+              <p className="text-xs text-[var(--ksl-text-secondary)]">
                 Pick everyone in this trip or hangout. You are included automatically.
               </p>
             </div>
@@ -290,7 +290,7 @@ export default function NewEventPage() {
 
           <div className="relative">
             <Search
-              className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -304,8 +304,8 @@ export default function NewEventPage() {
           </div>
 
           {loadingMembers ? (
-            <div className="rounded-2xl border border-[var(--ksl-border)] p-6 flex items-center justify-center gap-2.5 text-sm text-[var(--ksl-text-muted)]">
-              <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+            <div className="rounded-2xl border border-[var(--ksl-border)] p-6 flex items-center justify-center gap-3 text-sm text-[var(--ksl-text-secondary)]">
+              <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
               <span>Loading friends list...</span>
             </div>
           ) : membersError ? (
@@ -320,7 +320,7 @@ export default function NewEventPage() {
               </button>
             </div>
           ) : filteredMembers.length === 0 ? (
-            <div className="rounded-2xl border border-[var(--ksl-border)] p-5 text-center text-sm text-[var(--ksl-text-muted)]">
+            <div className="rounded-2xl border border-[var(--ksl-border)] p-5 text-center text-sm text-[var(--ksl-text-secondary)]">
               No friends matched "{search}".
             </div>
           ) : (
@@ -338,7 +338,7 @@ export default function NewEventPage() {
                     onClick={() => toggleMember(member.id)}
                     className={`w-full min-h-[54px] px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-colors ${
                       checked
-                        ? 'bg-[var(--ksl-saffron-soft)]/60 border-[var(--ksl-saffron)]'
+                        ? 'bg-[var(--ksl-accent-soft)]/60 border-[var(--ksl-accent)]'
                         : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] hover:border-[var(--ksl-border-strong)]'
                     } ${isCreator ? 'cursor-default' : 'cursor-pointer'}`}
                   >
@@ -346,12 +346,12 @@ export default function NewEventPage() {
                       <span
                         className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${
                           checked
-                            ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white'
+                            ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)]'
                             : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-transparent'
                         }`}
                         aria-hidden="true"
                       >
-                        <Check className="w-4 h-4" />
+                        <Check className="w-5 h-5" />
                       </span>
                       <Avatar
                         src={member.avatar_url}
@@ -359,11 +359,11 @@ export default function NewEventPage() {
                         sizeClass="w-9 h-9 text-xs"
                       />
                       <div className="min-w-0">
-                        <p className="font-bold text-sm text-[var(--ksl-text)] truncate">
+                        <p className="font-bold text-sm text-[var(--ksl-text-primary)] truncate">
                           {displayName}
                           {isCreator ? ' (You)' : ''}
                         </p>
-                        <p className="text-[11px] text-[var(--ksl-text-muted)] inline-flex items-center gap-1">
+                        <p className="text-[11px] text-[var(--ksl-text-secondary)] inline-flex items-center gap-1">
                           <Shield className="w-3 h-3 shrink-0" aria-hidden="true" />
                           <span>
                             {isCreator ? 'Creator' : formatRoleLabel(member.role)}
@@ -380,7 +380,7 @@ export default function NewEventPage() {
           )}
         </div>
 
-        <div className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <Link to="/expenses" className={getButtonClasses({ variant: 'secondary' })}>
             Cancel
           </Link>
@@ -392,7 +392,7 @@ export default function NewEventPage() {
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                 <span>Starting trip...</span>
               </>
             ) : (

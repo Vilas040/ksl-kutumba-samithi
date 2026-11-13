@@ -1126,8 +1126,8 @@ export default function ChatPage() {
       ref={sectionRef}
       className={
         activeConversationId
-          ? 'lg:h-[calc(100dvh-4.5rem)] flex flex-col lg:grid lg:grid-cols-12 lg:gap-5 min-w-0'
-          : 'h-[calc(100dvh-9.5rem)] md:h-[calc(100dvh-4.5rem)] flex flex-col lg:grid lg:grid-cols-12 lg:gap-5 min-w-0'
+          ? 'lg:h-[calc(100dvh-6.25rem)] flex flex-col lg:grid lg:grid-cols-12 lg:gap-5 min-w-0'
+          : 'h-[calc(100dvh-9.5rem)] md:h-[calc(100dvh-6.25rem)] flex flex-col lg:grid lg:grid-cols-12 lg:gap-5 min-w-0'
       }
       style={
         activeConversationId &&
@@ -1158,7 +1158,7 @@ export default function ChatPage() {
       <div
         className={`${
           activeConversationId ? 'flex' : 'hidden lg:flex'
-        } lg:col-span-8 xl:col-span-8 flex-col h-full min-h-0 min-w-0 bg-[var(--ksl-surface)] lg:rounded-3xl border-0 lg:border border-[var(--ksl-border)] shadow-ksl-sm overflow-hidden`}
+        } lg:col-span-8 xl:col-span-8 flex-col h-full min-h-0 min-w-0 bg-[var(--ksl-surface)] lg:rounded-2xl border-0 lg:border border-[var(--ksl-border)] shadow-ksl-sm overflow-hidden`}
       >
         {!activeConversationId ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[var(--ksl-bg)]">
@@ -1187,21 +1187,21 @@ export default function ChatPage() {
           <>
             {/* Thread Header */}
             <header className="shrink-0 px-3 sm:px-5 py-2.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-2 min-w-0">
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <Link
                   to="/chat"
                   aria-label="Back to chats"
-                  className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)] shrink-0 transition-colors"
+                  className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] shrink-0 transition-colors"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </Link>
 
                 {isGroup ? (
                   <div
-                    className={`w-10 h-10 rounded-full text-white flex items-center justify-center shrink-0 shadow-ksl-sm ${
+                    className={`w-10 h-10 rounded-full text-[var(--ksl-on-media)] flex items-center justify-center shrink-0 shadow-ksl-sm ${
                       activeConversation?.circle_id
-                        ? 'bg-[var(--ksl-teal)]'
-                        : 'bg-[var(--ksl-saffron)]'
+                        ? 'bg-[var(--ksl-accent)]'
+                        : 'bg-[var(--ksl-accent)]'
                     }`}
                   >
                     <Users className="w-5 h-5" aria-hidden="true" />
@@ -1216,11 +1216,11 @@ export default function ChatPage() {
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 min-w-0">
-                    <h2 className="font-extrabold text-sm sm:text-base text-[var(--ksl-text)] truncate">
+                    <h2 className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate">
                       {activeTitle}
                     </h2>
                   </div>
-                  <p className="text-[11px] text-[var(--ksl-text-subtle)] truncate">
+                  <p className="text-[11px] text-[var(--ksl-text-muted)] truncate">
                     {isGroup
                       ? activeConversation?.circle_id
                         ? 'Circle group chat'
@@ -1243,9 +1243,9 @@ export default function ChatPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Call on WhatsApp"
-                    className="min-w-[44px] min-h-[44px] px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#1EB956] text-[#082914] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 shadow-ksl-sm transition-colors"
+                    className="min-w-[44px] min-h-[44px] px-3 py-2 rounded-xl bg-[var(--ksl-whatsapp)] hover:bg-[var(--ksl-whatsapp-hover)] text-[var(--ksl-on-whatsapp)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 shadow-ksl-sm transition-colors"
                   >
-                    <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <Phone className="w-5 h-5 shrink-0" aria-hidden="true" />
                     <span className="hidden min-[380px]:inline">Call</span>
                   </a>
                 ) : null}
@@ -1261,7 +1261,7 @@ export default function ChatPage() {
                     setHasNewUnreadBelow(false);
                   }
                 }}
-                className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-2.5"
+                className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-3"
               >
                 {hasOlder && !threadLoading ? (
                   <div className="flex justify-center pb-2">
@@ -1269,16 +1269,16 @@ export default function ChatPage() {
                       type="button"
                       disabled={loadingOlder}
                       onClick={handleLoadOlder}
-                      className="min-h-[44px] px-4 py-2 rounded-full bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-subtle)] text-xs font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5 shadow-ksl-sm cursor-pointer transition-colors"
+                      className="min-h-[44px] px-4 py-2 rounded-full bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-muted)] text-xs font-bold text-[var(--ksl-text-primary)] inline-flex items-center gap-1.5 shadow-ksl-sm cursor-pointer transition-colors"
                     >
                       {loadingOlder ? (
                         <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
                           <span>Loading older...</span>
                         </>
                       ) : (
                         <>
-                          <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                          <ChevronUp className="w-5 h-5" aria-hidden="true" />
                           <span>Load older</span>
                         </>
                       )}
@@ -1287,8 +1287,8 @@ export default function ChatPage() {
                 ) : null}
 
                 {threadLoading && combinedMessages.length === 0 ? (
-                  <div className="py-16 flex items-center justify-center gap-2.5 text-sm text-[var(--ksl-text-muted)]">
-                    <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+                  <div className="py-16 flex items-center justify-center gap-3 text-sm text-[var(--ksl-text-secondary)]">
+                    <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
                     <span>Loading messages...</span>
                   </div>
                 ) : threadError ? (
@@ -1310,10 +1310,10 @@ export default function ChatPage() {
                   </div>
                 ) : combinedMessages.length === 0 ? (
                   <div className="py-12 px-4 text-center space-y-2">
-                    <p className="text-sm font-bold text-[var(--ksl-text)]">
+                    <p className="text-sm font-bold text-[var(--ksl-text-primary)]">
                       No messages here yet
                     </p>
-                    <p className="text-xs text-[var(--ksl-text-muted)]">
+                    <p className="text-xs text-[var(--ksl-text-secondary)]">
                       Say Namaskara or drop a KSL sticker below!
                     </p>
                   </div>
@@ -1351,10 +1351,10 @@ export default function ChatPage() {
                       (msg.media_path ? mediaUrls[msg.media_path] || '' : '');
 
                     return (
-                      <div key={msg.id || msg._localId} className="space-y-2.5 min-w-0">
+                      <div key={msg.id || msg._localId} className="space-y-3 min-w-0">
                         {showDateDivider ? (
                           <div className="flex justify-center py-1">
-                            <span className="px-3 py-1 rounded-full bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] text-[11px] font-bold text-[var(--ksl-text-muted)] ksl-num">
+                            <span className="px-3 py-1 rounded-full bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] text-[11px] font-bold text-[var(--ksl-text-secondary)] ksl-num">
                               {formatChatDateDivider(msg.created_at)}
                             </span>
                           </div>
@@ -1397,9 +1397,9 @@ export default function ChatPage() {
                     scrollToBottom('smooth');
                     if (activeConversationId) markRead(activeConversationId);
                   }}
-                  className="absolute bottom-3 left-1/2 -translate-x-1/2 min-h-[44px] px-4 py-2 rounded-full bg-[var(--ksl-teal)] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-ksl-md cursor-pointer"
+                  className="absolute bottom-3 left-1/2 -translate-x-1/2 min-h-[44px] px-4 py-2 rounded-full bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] text-xs font-bold inline-flex items-center gap-1.5 shadow-ksl-md cursor-pointer"
                 >
-                  <ArrowDown className="w-4 h-4" aria-hidden="true" />
+                  <ArrowDown className="w-5 h-5" aria-hidden="true" />
                   <span>New messages</span>
                 </button>
               ) : null}
@@ -1425,7 +1425,7 @@ export default function ChatPage() {
                 className="shrink-0 mx-3 mb-2 rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] px-3.5 py-2.5 flex items-start justify-between gap-2 text-xs text-[var(--ksl-danger-text)]"
               >
                 <div className="flex items-start gap-2 min-w-0">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                   <div className="min-w-0">
                     <p className="font-semibold break-words">{composerError.message}</p>
                     {composerError.code ? (
@@ -1439,7 +1439,7 @@ export default function ChatPage() {
                   aria-label="Dismiss error"
                   className="min-w-[44px] min-h-[44px] -my-1 -mr-1 rounded-xl flex items-center justify-center text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-border)]/40 cursor-pointer shrink-0"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
             ) : null}
@@ -1464,10 +1464,10 @@ export default function ChatPage() {
                   disabled={uploadingMedia}
                   aria-label="Attach photo or video"
                   title="Attach photo or video (kept for 30 days)"
-                  className="min-w-[44px] min-h-[44px] rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-hover)] text-[var(--ksl-text)] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                  className="min-w-[44px] min-h-[44px] rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-hover)] text-[var(--ksl-text-primary)] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                 >
                   {uploadingMedia ? (
-                    <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-saffron-text)]" />
+                    <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" />
                   ) : (
                     <Paperclip className="w-5 h-5" />
                   )}
@@ -1480,8 +1480,8 @@ export default function ChatPage() {
                   aria-expanded={stickerPickerOpen}
                   className={`min-w-[44px] min-h-[44px] rounded-2xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                     stickerPickerOpen
-                      ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white shadow-ksl-sm'
-                      : 'bg-[var(--ksl-surface-subtle)] border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-hover)] text-[var(--ksl-text)]'
+                      ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                      : 'bg-[var(--ksl-surface-muted)] border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-hover)] text-[var(--ksl-text-primary)]'
                   }`}
                 >
                   <Smile className="w-5 h-5" />
@@ -1512,14 +1512,14 @@ export default function ChatPage() {
                       handleSendText();
                     }
                   }}
-                  className="flex-1 min-w-0 min-h-[44px] max-h-28 px-3.5 py-2.5 rounded-2xl bg-[var(--ksl-bg)] border border-[var(--ksl-border-strong)] focus:border-[var(--ksl-saffron)] focus:ring-2 focus:ring-[var(--ksl-saffron-glow)] focus:outline-none text-base text-[var(--ksl-text)] placeholder:text-[var(--ksl-text-subtle)] resize-none leading-snug transition-colors"
+                  className="flex-1 min-w-0 min-h-[44px] max-h-28 px-3.5 py-2.5 rounded-2xl bg-[var(--ksl-bg)] border border-[var(--ksl-border-strong)] focus:border-[var(--ksl-accent)] focus:ring-2 focus:ring-[var(--ksl-accent-soft)] focus:outline-none text-base text-[var(--ksl-text-primary)] placeholder:text-[var(--ksl-text-muted)] resize-none leading-snug transition-colors"
                 />
 
                 <button
                   type="submit"
                   disabled={!draftText.trim()}
                   aria-label="Send message"
-                  className="min-w-[44px] min-h-[44px] px-3.5 rounded-2xl bg-[var(--ksl-saffron)] hover:bg-[var(--ksl-saffron-hover)] disabled:opacity-45 text-white font-bold inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer shadow-ksl-sm"
+                  className="min-w-[44px] min-h-[44px] px-3.5 rounded-2xl bg-[var(--ksl-accent)] hover:bg-[var(--ksl-accent-hover)] disabled:opacity-45 text-[var(--ksl-on-accent)] font-bold inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer shadow-ksl-sm"
                 >
                   <Send className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -1532,12 +1532,12 @@ export default function ChatPage() {
       {/* First-Time 30-Day Media Expiry Notice Dialog */}
       {show30DayModal ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ksl-overlay)] p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="chat-media-notice-title"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4">
+          <div className="w-full max-w-sm rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-2xl bg-[var(--ksl-warn-soft)] text-[var(--ksl-warn-text)] flex items-center justify-center shrink-0">
                 <Info className="w-5 h-5" aria-hidden="true" />
@@ -1545,11 +1545,11 @@ export default function ChatPage() {
               <div className="space-y-1 min-w-0">
                 <h3
                   id="chat-media-notice-title"
-                  className="text-base font-extrabold text-[var(--ksl-text)]"
+                  className="text-base font-semibold text-[var(--ksl-text-primary)]"
                 >
                   Chat media note
                 </h3>
-                <p className="text-sm text-[var(--ksl-text-muted)] leading-relaxed">
+                <p className="text-sm text-[var(--ksl-text-secondary)] leading-relaxed">
                   Chat photos and videos are deleted after 30 days to keep storage
                   free for everyone. (Videos max 30s &amp; 8 MB.)
                 </p>
@@ -1579,7 +1579,7 @@ export default function ChatPage() {
       {/* Fullscreen Image Lightbox */}
       {lightboxUrl ? (
         <div
-          className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[var(--ksl-lightbox)] flex flex-col items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Full photo preview"
@@ -1589,7 +1589,7 @@ export default function ChatPage() {
             type="button"
             onClick={() => setLightboxUrl('')}
             aria-label="Close photo preview"
-            className="self-end min-w-[44px] min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center mb-3 cursor-pointer"
+            className="self-end min-w-[44px] min-h-[44px] rounded-full bg-[var(--ksl-on-media)]/15 hover:bg-[var(--ksl-on-media)]/25 text-[var(--ksl-on-media)] flex items-center justify-center mb-3 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

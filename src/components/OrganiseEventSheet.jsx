@@ -250,7 +250,7 @@ export default function OrganiseEventSheet({
       closeDisabled={submitting}
       maxWidthClass="sm:max-w-xl"
       footer={
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -267,7 +267,7 @@ export default function OrganiseEventSheet({
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                 <span>{isEditing ? 'Saving...' : 'Creating...'}</span>
               </>
             ) : (
@@ -281,7 +281,7 @@ export default function OrganiseEventSheet({
         {submitError ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-3 text-sm text-[var(--ksl-danger-text)]"
           >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
@@ -296,10 +296,10 @@ export default function OrganiseEventSheet({
         {/* Title */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="organise-title" className="text-sm font-bold text-[var(--ksl-text)]">
+            <label htmlFor="organise-title" className="text-sm font-bold text-[var(--ksl-text-primary)]">
               Event title
             </label>
-            <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+            <span className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
               {name.length}/{MAX_EVENT_NAME_LENGTH}
             </span>
           </div>
@@ -317,7 +317,7 @@ export default function OrganiseEventSheet({
 
         {/* Purpose */}
         <div className="space-y-2">
-          <span className="block text-sm font-bold text-[var(--ksl-text)]">
+          <span className="block text-sm font-bold text-[var(--ksl-text-primary)]">
             Purpose
           </span>
           <div className="flex flex-wrap gap-2">
@@ -329,10 +329,10 @@ export default function OrganiseEventSheet({
                   type="button"
                   onClick={() => setPurpose(p.key)}
                   aria-pressed={active}
-                  className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer ${
+                  className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white shadow-ksl-sm'
-                      : 'bg-[var(--ksl-surface-subtle)] border-[var(--ksl-border)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-hover)]'
+                      ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                      : 'bg-[var(--ksl-surface-muted)] border-[var(--ksl-border)] text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-hover)]'
                   }`}
                 >
                   {p.label}
@@ -345,7 +345,7 @@ export default function OrganiseEventSheet({
         {/* Date & Time in IST */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="space-y-1.5 min-w-0">
-            <label htmlFor="organise-date" className="block text-sm font-bold text-[var(--ksl-text)]">
+            <label htmlFor="organise-date" className="block text-sm font-bold text-[var(--ksl-text-primary)]">
               Date (IST)
             </label>
             <input
@@ -359,7 +359,7 @@ export default function OrganiseEventSheet({
           </div>
 
           <div className="space-y-1.5 min-w-0">
-            <label htmlFor="organise-time" className="block text-sm font-bold text-[var(--ksl-text)]">
+            <label htmlFor="organise-time" className="block text-sm font-bold text-[var(--ksl-text-primary)]">
               Start time (IST)
             </label>
             <input
@@ -376,26 +376,26 @@ export default function OrganiseEventSheet({
         {/* Invited Members */}
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+            <span className="text-sm font-bold text-[var(--ksl-text-primary)] inline-flex items-center gap-1.5">
+              <Users className="w-5 h-5 text-[var(--ksl-accent-text)]" aria-hidden="true" />
               <span>Who is invited?</span>
             </span>
             <Badge variant="neutral">Only invited see it</Badge>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => setInviteScope('all')}
               aria-pressed={inviteScope === 'all'}
               className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border text-left transition-colors cursor-pointer ${
                 inviteScope === 'all'
-                  ? 'bg-[var(--ksl-saffron-soft)] border-[var(--ksl-saffron)] text-[var(--ksl-saffron-text)]'
-                  : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] text-[var(--ksl-text)]'
+                  ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-accent)] text-[var(--ksl-accent-text)]'
+                  : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] text-[var(--ksl-text-primary)]'
               }`}
             >
-              <p className="text-sm font-extrabold">All KSL members</p>
-              <p className="text-xs text-[var(--ksl-text-muted)]">
+              <p className="text-sm font-semibold">All KSL members</p>
+              <p className="text-xs text-[var(--ksl-text-secondary)]">
                 Every active member right now
               </p>
             </button>
@@ -406,22 +406,22 @@ export default function OrganiseEventSheet({
               aria-pressed={inviteScope === 'selected'}
               className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border text-left transition-colors cursor-pointer ${
                 inviteScope === 'selected'
-                  ? 'bg-[var(--ksl-saffron-soft)] border-[var(--ksl-saffron)] text-[var(--ksl-saffron-text)]'
-                  : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] text-[var(--ksl-text)]'
+                  ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-accent)] text-[var(--ksl-accent-text)]'
+                  : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] text-[var(--ksl-text-primary)]'
               }`}
             >
-              <p className="text-sm font-extrabold">Selected friends</p>
-              <p className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+              <p className="text-sm font-semibold">Selected friends</p>
+              <p className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
                 {selectedIds.length} picked
               </p>
             </button>
           </div>
 
           {inviteScope === 'selected' ? (
-            <div className="space-y-2.5 pt-1">
+            <div className="space-y-3 pt-1">
               <div className="relative">
                 <Search
-                  className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -435,8 +435,8 @@ export default function OrganiseEventSheet({
               </div>
 
               {loadingMembers ? (
-                <div className="rounded-2xl border border-[var(--ksl-border)] p-4 flex items-center justify-center gap-2 text-sm text-[var(--ksl-text-muted)]">
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <div className="rounded-2xl border border-[var(--ksl-border)] p-4 flex items-center justify-center gap-2 text-sm text-[var(--ksl-text-secondary)]">
+                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                   <span>Loading friends...</span>
                 </div>
               ) : membersError ? (
@@ -451,7 +451,7 @@ export default function OrganiseEventSheet({
                   </button>
                 </div>
               ) : filteredMembers.length === 0 ? (
-                <p className="text-xs text-[var(--ksl-text-muted)] p-3 text-center border border-[var(--ksl-border)] rounded-2xl">
+                <p className="text-xs text-[var(--ksl-text-secondary)] p-3 text-center border border-[var(--ksl-border)] rounded-2xl">
                   No matching friends found.
                 </p>
               ) : (
@@ -466,26 +466,26 @@ export default function OrganiseEventSheet({
                         onClick={() => toggleInvite(m.id)}
                         className={`w-full min-h-[50px] px-3 py-2 rounded-2xl border flex items-center gap-3 text-left transition-colors cursor-pointer ${
                           checked
-                            ? 'bg-[var(--ksl-saffron-soft)]/60 border-[var(--ksl-saffron)]'
-                            : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-subtle)]'
+                            ? 'bg-[var(--ksl-accent-soft)]/60 border-[var(--ksl-accent)]'
+                            : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-muted)]'
                         }`}
                       >
                         <span
                           className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${
                             checked
-                              ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white'
+                              ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)]'
                               : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-transparent'
                           }`}
                           aria-hidden="true"
                         >
-                          <Check className="w-4 h-4" />
+                          <Check className="w-5 h-5" />
                         </span>
                         <Avatar src={m.avatar_url} name={display} sizeClass="w-8 h-8 text-xs" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-bold text-[var(--ksl-text)] truncate">
+                          <p className="text-sm font-bold text-[var(--ksl-text-primary)] truncate">
                             {display}
                           </p>
-                          <p className="text-[11px] text-[var(--ksl-text-muted)]">
+                          <p className="text-[11px] text-[var(--ksl-text-secondary)]">
                             {formatRoleLabel(m.role)}
                           </p>
                         </div>
@@ -501,10 +501,10 @@ export default function OrganiseEventSheet({
         {/* Optional Notes */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="organise-notes" className="text-sm font-bold text-[var(--ksl-text)]">
+            <label htmlFor="organise-notes" className="text-sm font-bold text-[var(--ksl-text-primary)]">
               Notes (optional)
             </label>
-            <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+            <span className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
               {notes.length}/{MAX_PLANNED_EVENT_NOTES_LENGTH}
             </span>
           </div>
@@ -520,7 +520,7 @@ export default function OrganiseEventSheet({
         </div>
 
         {/* Optional Location Picker (OpenStreetMap + Leaflet + Nominatim) */}
-        <div className="space-y-3 rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)]/50 p-3.5">
+        <div className="space-y-3 rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)]/50 p-3.5">
           <button
             type="button"
             onClick={() => setShowLocationPicker((v) => !v)}
@@ -529,19 +529,19 @@ export default function OrganiseEventSheet({
           >
             <span className="flex items-center gap-2 min-w-0">
               <MapPin
-                className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0"
+                className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0"
                 aria-hidden="true"
               />
-              <span className="text-sm font-bold text-[var(--ksl-text)] truncate">
+              <span className="text-sm font-bold text-[var(--ksl-text-primary)] truncate">
                 {locationName
                   ? `Location: ${locationName}`
                   : 'Add location on map (optional)'}
               </span>
             </span>
             {showLocationPicker ? (
-              <ChevronUp className="w-4 h-4 shrink-0 text-[var(--ksl-text-muted)]" />
+              <ChevronUp className="w-5 h-5 shrink-0 text-[var(--ksl-text-secondary)]" />
             ) : (
-              <ChevronDown className="w-4 h-4 shrink-0 text-[var(--ksl-text-muted)]" />
+              <ChevronDown className="w-5 h-5 shrink-0 text-[var(--ksl-text-secondary)]" />
             )}
           </button>
 

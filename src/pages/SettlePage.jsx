@@ -299,7 +299,7 @@ export default function SettlePage() {
   }, [settleSheetState, user?.id]);
 
   return (
-    <section className="space-y-6 pb-8">
+    <section className="ksl-stagger space-y-6 pb-8">
       <PageHeader
         kicker="Payments & Running Totals"
         kickerIcon={Wallet}
@@ -314,7 +314,7 @@ export default function SettlePage() {
             className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
           >
             <RefreshCw
-              className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
+              className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
             <span>Refresh</span>
@@ -327,7 +327,7 @@ export default function SettlePage() {
           role="alert"
           className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 flex items-start justify-between gap-2 text-sm text-[var(--ksl-danger-text)]"
         >
-          <div className="flex items-start gap-2.5 min-w-0">
+          <div className="flex items-start gap-3 min-w-0">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <p className="font-semibold break-words">{actionError.message}</p>
@@ -342,7 +342,7 @@ export default function SettlePage() {
             aria-label="Dismiss error"
             className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center shrink-0 cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
       ) : null}
@@ -352,9 +352,9 @@ export default function SettlePage() {
       ) : error ? (
         <div
           role="alert"
-          className="rounded-3xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <p className="font-semibold break-words">{error.message}</p>
@@ -376,26 +376,26 @@ export default function SettlePage() {
           {/* Quick Summary KPI Row */}
           <div className="grid grid-cols-2 gap-3">
             <Card className="bg-[var(--ksl-danger-soft)]/55 border-[var(--ksl-danger-border)]" padding="p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
                 Daily you owe
               </p>
-              <p className="text-xl sm:text-2xl font-extrabold text-[var(--ksl-danger-text)] mt-0.5 ksl-num truncate">
+              <p className="text-xl sm:text-2xl font-semibold text-[var(--ksl-danger-text)] mt-0.5 ksl-num truncate">
                 {formatPaise(netting.totalOwedPaise)}
               </p>
-              <p className="text-[11px] text-[var(--ksl-text-muted)] mt-0.5 ksl-num">
+              <p className="text-[11px] text-[var(--ksl-text-secondary)] mt-0.5 ksl-num">
                 Across {netting.youOwe.length}{' '}
                 {netting.youOwe.length === 1 ? 'friend' : 'friends'}
               </p>
             </Card>
 
-            <Card className="bg-[var(--ksl-teal-soft)]/70" padding="p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+            <Card className="bg-[var(--ksl-accent-soft)]/70" padding="p-4">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
                 Daily to receive
               </p>
-              <p className="text-xl sm:text-2xl font-extrabold text-[var(--ksl-teal-text)] mt-0.5 ksl-num truncate">
+              <p className="text-xl sm:text-2xl font-semibold text-[var(--ksl-accent-text)] mt-0.5 ksl-num truncate">
                 {formatPaise(netting.totalReceivePaise)}
               </p>
-              <p className="text-[11px] text-[var(--ksl-text-muted)] mt-0.5 ksl-num">
+              <p className="text-[11px] text-[var(--ksl-text-secondary)] mt-0.5 ksl-num">
                 From {netting.youWillReceive.length}{' '}
                 {netting.youWillReceive.length === 1 ? 'friend' : 'friends'}
               </p>
@@ -407,7 +407,7 @@ export default function SettlePage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
                 id="settle-waiting-heading"
-                className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] inline-flex items-center gap-2"
+                className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] inline-flex items-center gap-2"
               >
                 <Clock className="w-5 h-5 text-[var(--ksl-warn-text)] shrink-0" aria-hidden="true" />
                 <span>Waiting for you</span>
@@ -420,8 +420,8 @@ export default function SettlePage() {
             </div>
 
             {waitingForMe.length === 0 ? (
-              <Card padding="p-4" className="text-sm text-[var(--ksl-text-muted)] flex items-center gap-2.5">
-                <CheckCircle2 className="w-5 h-5 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+              <Card padding="p-4" className="text-sm text-[var(--ksl-text-secondary)] flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
                 <span>No incoming payments waiting for your confirmation.</span>
               </Card>
             ) : (
@@ -446,14 +446,14 @@ export default function SettlePage() {
                             sizeClass="w-11 h-11 text-sm"
                           />
                           <div className="min-w-0 space-y-1">
-                            <p className="text-sm sm:text-base font-extrabold text-[var(--ksl-text)] break-words">
+                            <p className="text-sm sm:text-base font-semibold text-[var(--ksl-text-primary)] break-words">
                               {item.from_name} paid you
                             </p>
-                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ksl-text-muted)]">
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ksl-text-secondary)]">
                               <Badge variant="warn">
                                 {String(item.method || 'upi').toUpperCase()}
                               </Badge>
-                              <span className="font-semibold text-[var(--ksl-text)] break-words">
+                              <span className="font-semibold text-[var(--ksl-text-primary)] break-words">
                                 {item.source_label}
                                 {item.kind === 'batch'
                                   ? ` (${item.entry_count} ${
@@ -465,14 +465,14 @@ export default function SettlePage() {
                               <span className="ksl-num">{timeInfo.relative}</span>
                             </div>
                             {item.reference ? (
-                              <p className="text-xs text-[var(--ksl-text-muted)] break-words">
+                              <p className="text-xs text-[var(--ksl-text-secondary)] break-words">
                                 Ref: <span className="font-semibold">{item.reference}</span>
                               </p>
                             ) : null}
                           </div>
                         </div>
 
-                        <p className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num shrink-0">
+                        <p className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num shrink-0">
                           {formatPaise(item.amount_paise)}
                         </p>
                       </div>
@@ -488,15 +488,15 @@ export default function SettlePage() {
                               }))
                             }
                             aria-expanded={expanded}
-                            className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] text-xs font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5 cursor-pointer"
+                            className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] text-xs font-bold text-[var(--ksl-text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <span>
                               {expanded ? 'Hide included entries' : `View ${batchItems.length} included entries`}
                             </span>
                             {expanded ? (
-                              <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <ChevronUp className="w-5 h-5 shrink-0" aria-hidden="true" />
                             ) : (
-                              <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <ChevronDown className="w-5 h-5 shrink-0" aria-hidden="true" />
                             )}
                           </button>
 
@@ -508,16 +508,16 @@ export default function SettlePage() {
                                   className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
                                 >
                                   <div className="min-w-0">
-                                    <p className="font-bold text-[var(--ksl-text)] truncate">
+                                    <p className="font-bold text-[var(--ksl-text-primary)] truncate">
                                       {bi.title}
                                     </p>
                                     {bi.entry_date ? (
-                                      <p className="text-[11px] text-[var(--ksl-text-muted)]">
+                                      <p className="text-[11px] text-[var(--ksl-text-secondary)]">
                                         {formatEventDate(bi.entry_date)}
                                       </p>
                                     ) : null}
                                   </div>
-                                  <span className="font-extrabold text-[var(--ksl-text)] ksl-num shrink-0">
+                                  <span className="font-semibold text-[var(--ksl-text-primary)] ksl-num shrink-0">
                                     {formatPaise(bi.amount_paise)}
                                   </span>
                                 </div>
@@ -535,9 +535,9 @@ export default function SettlePage() {
                           className={getButtonClasses({ variant: 'teal', size: 'sm' })}
                         >
                           {busy ? (
-                            <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                            <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
                           ) : (
-                            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                           )}
                           <span>Received</span>
                         </button>
@@ -557,7 +557,7 @@ export default function SettlePage() {
                           }
                           className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
                         >
-                          <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <XCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
                           <span>Not received</span>
                         </button>
                       </div>
@@ -573,19 +573,19 @@ export default function SettlePage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
                 id="settle-you-owe-heading"
-                className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] inline-flex items-center gap-2"
+                className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] inline-flex items-center gap-2"
               >
                 <ArrowUpRight className="w-5 h-5 text-[var(--ksl-danger-text)] shrink-0" aria-hidden="true" />
                 <span>You owe</span>
               </h2>
-              <span className="text-xs text-[var(--ksl-text-subtle)]">
+              <span className="text-xs text-[var(--ksl-text-muted)]">
                 Daily expenses &bull; Netted total
               </span>
             </div>
 
             {netting.youOwe.length === 0 ? (
-              <Card padding="p-4" className="text-sm text-[var(--ksl-text-muted)] flex items-center gap-2.5">
-                <CheckCircle2 className="w-5 h-5 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+              <Card padding="p-4" className="text-sm text-[var(--ksl-text-secondary)] flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
                 <span>You don&apos;t owe anyone for daily expenses right now.</span>
               </Card>
             ) : (
@@ -608,10 +608,10 @@ export default function SettlePage() {
                             sizeClass="w-11 h-11 text-sm"
                           />
                           <div className="min-w-0 space-y-0.5">
-                            <p className="text-base font-extrabold text-[var(--ksl-text)] truncate">
+                            <p className="text-base font-semibold text-[var(--ksl-text-primary)] truncate">
                               {pair.display_name}
                             </p>
-                            <p className="text-xs text-[var(--ksl-text-muted)] ksl-num break-words">
+                            <p className="text-xs text-[var(--ksl-text-secondary)] ksl-num break-words">
                               {pair.entry_count}{' '}
                               {pair.entry_count === 1 ? 'entry' : 'entries'}
                               {pair.gross_they_owe_paise > 0
@@ -624,7 +624,7 @@ export default function SettlePage() {
                         </div>
 
                         <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                          <span className="text-lg font-extrabold text-[var(--ksl-danger-text)] ksl-num">
+                          <span className="text-lg font-semibold text-[var(--ksl-danger-text)] ksl-num">
                             {formatPaise(pair.net_paise)}
                           </span>
 
@@ -645,7 +645,7 @@ export default function SettlePage() {
                       {pendingBatch ? (
                         <div className="rounded-2xl bg-[var(--ksl-warn-soft)] border border-[var(--ksl-border-strong)] p-3 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--ksl-warn-text)] min-w-0">
-                            <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <Clock className="w-5 h-5 shrink-0" aria-hidden="true" />
                             <span className="break-words ksl-num">
                               {pendingBatch.from_user === user?.id
                                 ? `${formatPaise(
@@ -670,7 +670,7 @@ export default function SettlePage() {
                       ) : pendingSingle ? (
                         <div className="rounded-2xl bg-[var(--ksl-warn-soft)] border border-[var(--ksl-border-strong)] p-3 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 text-xs font-bold text-[var(--ksl-warn-text)] min-w-0">
-                            <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <Clock className="w-5 h-5 shrink-0" aria-hidden="true" />
                             <span className="break-words ksl-num">
                               A single entry payment ({formatPaise(pendingSingle.amount_paise)}) is still pending confirmation.
                             </span>
@@ -698,15 +698,15 @@ export default function SettlePage() {
                             }))
                           }
                           aria-expanded={expanded}
-                          className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] text-xs font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5 cursor-pointer"
+                          className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] text-xs font-bold text-[var(--ksl-text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <span>
                             {expanded ? 'Hide breakdown' : `View ${pair.entry_count} entries`}
                           </span>
                           {expanded ? (
-                            <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <ChevronUp className="w-5 h-5 shrink-0" aria-hidden="true" />
                           ) : (
-                            <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <ChevronDown className="w-5 h-5 shrink-0" aria-hidden="true" />
                           )}
                         </button>
 
@@ -719,17 +719,17 @@ export default function SettlePage() {
                               return (
                                 <div
                                   key={`${entry.event_id}-${entry.direction}`}
-                                  className="px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-xs"
+                                  className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
                                 >
-                                  <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className="w-8 h-8 rounded-xl bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)] flex items-center justify-center shrink-0">
-                                      <CatIcon className="w-4 h-4" aria-hidden="true" />
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <span className="w-8 h-8 rounded-xl bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)] flex items-center justify-center shrink-0">
+                                      <CatIcon className="w-5 h-5" aria-hidden="true" />
                                     </span>
                                     <div className="min-w-0">
-                                      <p className="font-bold text-[var(--ksl-text)] truncate">
+                                      <p className="font-bold text-[var(--ksl-text-primary)] truncate">
                                         {entry.title}
                                       </p>
-                                      <p className="text-[11px] text-[var(--ksl-text-muted)] ksl-num">
+                                      <p className="text-[11px] text-[var(--ksl-text-secondary)] ksl-num">
                                         {entry.entry_date
                                           ? formatEventDate(entry.entry_date)
                                           : ''}{' '}
@@ -739,9 +739,9 @@ export default function SettlePage() {
                                   </div>
 
                                   <span
-                                    className={`font-extrabold ksl-num shrink-0 ${
+                                    className={`font-semibold ksl-num shrink-0 ${
                                       isCounter
-                                        ? 'text-[var(--ksl-teal-text)]'
+                                        ? 'text-[var(--ksl-accent-text)]'
                                         : 'text-[var(--ksl-danger-text)]'
                                     }`}
                                   >
@@ -766,19 +766,19 @@ export default function SettlePage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
                 id="settle-you-receive-heading"
-                className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] inline-flex items-center gap-2"
+                className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] inline-flex items-center gap-2"
               >
-                <ArrowDownLeft className="w-5 h-5 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+                <ArrowDownLeft className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
                 <span>You will receive</span>
               </h2>
-              <span className="text-xs text-[var(--ksl-text-subtle)]">
+              <span className="text-xs text-[var(--ksl-text-muted)]">
                 Daily expenses &bull; Netted total
               </span>
             </div>
 
             {netting.youWillReceive.length === 0 ? (
-              <Card padding="p-4" className="text-sm text-[var(--ksl-text-muted)] flex items-center gap-2.5">
-                <Info className="w-5 h-5 text-[var(--ksl-text-subtle)] shrink-0" aria-hidden="true" />
+              <Card padding="p-4" className="text-sm text-[var(--ksl-text-secondary)] flex items-center gap-3">
+                <Info className="w-5 h-5 text-[var(--ksl-text-muted)] shrink-0" aria-hidden="true" />
                 <span>Nobody owes you a daily balance right now.</span>
               </Card>
             ) : (
@@ -797,10 +797,10 @@ export default function SettlePage() {
                             sizeClass="w-11 h-11 text-sm"
                           />
                           <div className="min-w-0 space-y-0.5">
-                            <p className="text-base font-extrabold text-[var(--ksl-text)] truncate">
+                            <p className="text-base font-semibold text-[var(--ksl-text-primary)] truncate">
                               {pair.display_name}
                             </p>
-                            <p className="text-xs text-[var(--ksl-text-muted)] ksl-num break-words">
+                            <p className="text-xs text-[var(--ksl-text-secondary)] ksl-num break-words">
                               {pair.entry_count}{' '}
                               {pair.entry_count === 1 ? 'entry' : 'entries'}
                               {pair.gross_you_owe_paise > 0
@@ -812,7 +812,7 @@ export default function SettlePage() {
                           </div>
                         </div>
 
-                        <span className="text-lg font-extrabold text-[var(--ksl-teal-text)] ksl-num shrink-0">
+                        <span className="text-lg font-semibold text-[var(--ksl-accent-text)] ksl-num shrink-0">
                           {formatPaise(pair.net_paise)}
                         </span>
                       </div>
@@ -833,15 +833,15 @@ export default function SettlePage() {
                             }))
                           }
                           aria-expanded={expanded}
-                          className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] text-xs font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5 cursor-pointer"
+                          className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] text-xs font-bold text-[var(--ksl-text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <span>
                             {expanded ? 'Hide breakdown' : `View ${pair.entry_count} entries`}
                           </span>
                           {expanded ? (
-                            <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <ChevronUp className="w-5 h-5 shrink-0" aria-hidden="true" />
                           ) : (
-                            <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <ChevronDown className="w-5 h-5 shrink-0" aria-hidden="true" />
                           )}
                         </button>
 
@@ -854,17 +854,17 @@ export default function SettlePage() {
                               return (
                                 <div
                                   key={`${entry.event_id}-${entry.direction}`}
-                                  className="px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-xs"
+                                  className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
                                 >
-                                  <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className="w-8 h-8 rounded-xl bg-[var(--ksl-teal-soft)] text-[var(--ksl-teal-text)] flex items-center justify-center shrink-0">
-                                      <CatIcon className="w-4 h-4" aria-hidden="true" />
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <span className="w-8 h-8 rounded-xl bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)] flex items-center justify-center shrink-0">
+                                      <CatIcon className="w-5 h-5" aria-hidden="true" />
                                     </span>
                                     <div className="min-w-0">
-                                      <p className="font-bold text-[var(--ksl-text)] truncate">
+                                      <p className="font-bold text-[var(--ksl-text-primary)] truncate">
                                         {entry.title}
                                       </p>
-                                      <p className="text-[11px] text-[var(--ksl-text-muted)] ksl-num">
+                                      <p className="text-[11px] text-[var(--ksl-text-secondary)] ksl-num">
                                         {entry.entry_date
                                           ? formatEventDate(entry.entry_date)
                                           : ''}{' '}
@@ -874,10 +874,10 @@ export default function SettlePage() {
                                   </div>
 
                                   <span
-                                    className={`font-extrabold ksl-num shrink-0 ${
+                                    className={`font-semibold ksl-num shrink-0 ${
                                       isCounter
                                         ? 'text-[var(--ksl-danger-text)]'
-                                        : 'text-[var(--ksl-teal-text)]'
+                                        : 'text-[var(--ksl-accent-text)]'
                                     }`}
                                   >
                                     {isCounter ? '−' : '+'}
@@ -901,26 +901,26 @@ export default function SettlePage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2
                 id="settle-trips-heading"
-                className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] inline-flex items-center gap-2"
+                className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] inline-flex items-center gap-2"
               >
-                <Receipt className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+                <Receipt className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
                 <span>Trips and events</span>
               </h2>
               <Link
                 to="/expenses"
-                className="text-xs font-bold text-[var(--ksl-saffron-text)] hover:underline min-h-[44px] inline-flex items-center"
+                className="text-xs font-bold text-[var(--ksl-accent-text)] hover:underline min-h-[44px] inline-flex items-center"
               >
                 All trips &rarr;
               </Link>
             </div>
 
             {unsettledOccasions.length === 0 ? (
-              <Card padding="p-4" className="text-sm text-[var(--ksl-text-muted)] flex items-center gap-2.5">
-                <CheckCircle2 className="w-5 h-5 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+              <Card padding="p-4" className="text-sm text-[var(--ksl-text-secondary)] flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
                 <span>All your trips &amp; events are settled.</span>
               </Card>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {unsettledOccasions.map((ev) => {
                   const net = BigInt(ev.my_net_paise ?? 0);
                   const owes = net < 0n;
@@ -929,40 +929,40 @@ export default function SettlePage() {
                     <Link
                       key={ev.id}
                       to={`/expenses/${ev.id}?tab=settle`}
-                      className="block rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-saffron)] p-4 shadow-ksl-sm hover:shadow-ksl-md transition-all"
+                      className="ksl-pressable block rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-accent)] p-4 shadow-ksl-sm hover:shadow-ksl-md transition-colors"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm sm:text-base font-extrabold text-[var(--ksl-text)] truncate">
+                            <p className="text-sm sm:text-base font-semibold text-[var(--ksl-text-primary)] truncate">
                               {ev.name}
                             </p>
                             {ev.status === 'closed' ? (
                               <Badge variant="neutral">Closed</Badge>
                             ) : null}
                           </div>
-                          <p className="text-xs text-[var(--ksl-text-muted)] inline-flex items-center gap-1.5">
+                          <p className="text-xs text-[var(--ksl-text-secondary)] inline-flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                             <span>{formatEventDate(ev.event_date)}</span>
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2.5 shrink-0">
+                        <div className="flex items-center gap-3 shrink-0">
                           <div className="text-right">
                             <p
-                              className={`text-sm sm:text-base font-extrabold ksl-num ${
+                              className={`text-sm sm:text-base font-semibold ksl-num ${
                                 owes
                                   ? 'text-[var(--ksl-danger-text)]'
-                                  : 'text-[var(--ksl-teal-text)]'
+                                  : 'text-[var(--ksl-accent-text)]'
                               }`}
                             >
                               {owes ? `You owe ${formatPaise(absVal)}` : `Owed ${formatPaise(absVal)}`}
                             </p>
-                            <p className="text-[11px] font-semibold text-[var(--ksl-text-subtle)]">
+                            <p className="text-[11px] font-semibold text-[var(--ksl-text-muted)]">
                               Open trip settle tab
                             </p>
                           </div>
-                          <ChevronRight className="w-5 h-5 text-[var(--ksl-text-subtle)] shrink-0" aria-hidden="true" />
+                          <ChevronRight className="w-5 h-5 text-[var(--ksl-text-muted)] shrink-0" aria-hidden="true" />
                         </div>
                       </div>
                     </Link>
@@ -978,14 +978,14 @@ export default function SettlePage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2
                   id="settle-history-heading"
-                  className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] inline-flex items-center gap-2"
+                  className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] inline-flex items-center gap-2"
                 >
-                  <History className="w-5 h-5 text-[var(--ksl-text-subtle)] shrink-0" aria-hidden="true" />
+                  <History className="w-5 h-5 text-[var(--ksl-text-muted)] shrink-0" aria-hidden="true" />
                   <span>Payment history</span>
                 </h2>
                 <Badge variant="neutral">Last 7 days</Badge>
               </div>
-              <p className="text-xs text-[var(--ksl-text-muted)]">
+              <p className="text-xs text-[var(--ksl-text-secondary)]">
                 Shows your payments from the last 7 days. Older payment records remain stored safely in each trip or daily entry for balances and audit logs.
               </p>
             </div>
@@ -997,7 +997,7 @@ export default function SettlePage() {
                 description="When you pay someone or confirm a payment you received, it appears here for 7 days."
               />
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {historyRows.map((row) => {
                   const timeInfo = formatActivityTime(row.created_at);
                   const isOutgoing = row.direction === 'outgoing';
@@ -1011,14 +1011,14 @@ export default function SettlePage() {
                             sizeClass="w-10 h-10 text-xs"
                           />
                           <div className="min-w-0 space-y-1">
-                            <p className="text-sm font-extrabold text-[var(--ksl-text)] break-words">
+                            <p className="text-sm font-semibold text-[var(--ksl-text-primary)] break-words">
                               {isOutgoing
                                 ? `You paid ${row.other_name}`
                                 : `${row.other_name} paid you`}
                             </p>
-                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ksl-text-muted)]">
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ksl-text-secondary)]">
                               {statusBadge(row.status)}
-                              <span className="font-semibold text-[var(--ksl-text)] break-words">
+                              <span className="font-semibold text-[var(--ksl-text-primary)] break-words">
                                 {row.source_label}
                                 {row.kind === 'batch' && Number(row.entry_count) > 1
                                   ? ` (${row.entry_count} entries)`
@@ -1036,13 +1036,13 @@ export default function SettlePage() {
                           </div>
                         </div>
 
-                        <span className="text-sm sm:text-base font-extrabold text-[var(--ksl-text)] ksl-num shrink-0">
+                        <span className="text-sm sm:text-base font-semibold text-[var(--ksl-text-primary)] ksl-num shrink-0">
                           {formatPaise(row.amount_paise)}
                         </span>
                       </div>
 
                       {row.reference ? (
-                        <p className="text-xs text-[var(--ksl-text-muted)] break-words">
+                        <p className="text-xs text-[var(--ksl-text-secondary)] break-words">
                           Ref: <span className="font-semibold">{row.reference}</span>
                         </p>
                       ) : null}

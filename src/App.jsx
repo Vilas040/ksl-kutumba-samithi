@@ -1,6 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
+import { RestrictedNoticeProvider } from './hooks/useRestrictedNotice';
+import { ThemeProvider } from './hooks/useTheme';
 import { needsCircleChoice } from './lib/circleHelpers';
 import AppShell from './layouts/AppShell';
 import FirstLoginScreen from './components/FirstLoginScreen';
@@ -37,11 +39,11 @@ function RedirectEventDetail() {
 function SessionHydrationScreen() {
   return (
     <div
-      className="min-h-dvh bg-[var(--ksl-bg)] text-[var(--ksl-text-muted)] flex flex-col items-center justify-center gap-3 px-4"
+      className="min-h-dvh bg-[var(--ksl-bg)] text-[var(--ksl-text-secondary)] flex flex-col items-center justify-center gap-3 px-4"
       role="status"
       aria-live="polite"
     >
-      <Loader2 className="w-8 h-8 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+      <Loader2 className="w-8 h-8 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
       <p className="text-sm font-semibold">Checking your session...</p>
     </div>
   );
@@ -112,12 +114,12 @@ function AppRoutes() {
         <Route element={<RequireAuth />}>
           <Route path="/posts" element={<PostsPage />} />
           <Route path="/posts/:id" element={<PostDetailPage />} />
-          <Route path="/members" element={<MembersPage />} />
-          <Route path="/members/:id" element={<MemberDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
 
         <Route element={<RequireRole role="member" />}>
+          <Route path="/members" element={<MembersPage />} />
+          <Route path="/members/:id" element={<MemberDetailPage />} />
           <Route path="/posts/new" element={<NewPostPage />} />
           <Route path="/chat" element={<ChatPage />} />
           <Route path="/chat/:id" element={<ChatPage />} />
@@ -155,10 +157,14 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
+        <AuthProvider>
+          <RestrictedNoticeProvider>
+            <AppRoutes />
+          </RestrictedNoticeProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }

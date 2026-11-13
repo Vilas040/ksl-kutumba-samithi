@@ -1,80 +1,72 @@
-// All wording for the public Landing Page lives here so you can edit text
-// easily without touching component layout code.
+// Clean, minimal wording and static showcase assets for the Landing Page.
 
 export const LANDING_CONTENT = {
-  locationBadge: 'Kumaraswamy Layout, Bengaluru',
-  kannadaTagline: 'ನಮ್ಮ ಕುಮಾರಸ್ವಾಮಿ ಲೇಔಟ್ ಬಳಗ',
-  fullName: 'Kumaraswamy Layout Kutumba Samithi',
+  centerPill: {
+    kannadaTitle: 'ಕುಮಾರಸ್ವಾಮಿ ಲೇಔಟ್ ಕುಟುಂಬ ಸಮಿತಿ',
+  },
 
-  noticeBox: {
-    badge: 'Members-only notice',
-    text: "Members-only site. Only approved members can use it. Visitors can only look at posts and our members' profiles.",
+  exclusivity: {
+    badge: 'Invite-only · Selected few',
+    headline: 'A private corner built strictly for selected friends.',
+    detail:
+      'Approved members unlock the full private hub — guests can sign in as a visitor to browse photo posts.',
   },
 
   cta: {
     primaryLabel: "I'm a member",
-    otpNote: 'Login uses a one-time code sent to your email.',
+    visitorLabel: "I'm a visitor",
+    otpNote: 'Posts open after login · Email one-time code',
     browsePostsLabel: 'View posts',
-    browseMembersLabel: 'Members directory',
+    browseMembersLabel: 'Members',
     signOutLabel: 'Log out',
     signingOutLabel: 'Logging out...',
-    signedInPrefix: 'Hi,',
+    signedInPrefix: 'Hey,',
   },
 
-  whyExists: {
-    heading: 'Why this site exists',
-    subtitle: 'A quiet, warm corner built just for our neighborhood circle.',
-    body: [
-      'We wanted a private, ad-free place for our Kumaraswamy Layout friends to hang out, share candid photo memories, split trip and darshini expenses fairly, and chat without noise.',
-      'Unlike crowded social feeds, everything here stays inside our own small circle—fast on phones, installable to your home screen, and built strictly around friends we know in real life.',
+  // 14 symmetric geodesic sphere tiles (4 upper + 6 equator + 4 lower)
+  samplePhotos: [
+    // Upper latitude (+42 deg, 4 tiles @ 90 deg spacing)
+    { id: 's01', src: '/samples/01.svg', alt: 'Filter Kaapi morning', theta: 45, phi: 42 },
+    { id: 's02', src: '/samples/02.svg', alt: 'Nandi Dawn ride', theta: 135, phi: 42 },
+    { id: 's03', src: '/samples/03.svg', alt: 'Dose at 8 AM', theta: 225, phi: 42 },
+    { id: 's04', src: '/samples/04.svg', alt: 'Cubbon Park walk', theta: 315, phi: 42 },
+
+    // Equatorial latitude (0 deg, 6 tiles @ 60 deg spacing)
+    { id: 's05', src: '/samples/05.svg', alt: 'Last metro ride', theta: 0, phi: 0 },
+    { id: 's06', src: '/samples/06.svg', alt: 'Auto nights', theta: 60, phi: 0 },
+    { id: 's07', src: '/samples/07.svg', alt: 'Bengaluru monsoon', theta: 120, phi: 0 },
+    { id: 's08', src: '/samples/08.svg', alt: 'Sunday turf match', theta: 180, phi: 0 },
+    { id: 's09', src: '/samples/09.svg', alt: 'Candid reel', theta: 240, phi: 0 },
+    { id: 's10', src: '/samples/10.svg', alt: 'KSL 14th Cross', theta: 300, phi: 0 },
+
+    // Lower latitude (-42 deg, 4 tiles @ 90 deg spacing offset)
+    { id: 's11', src: '/samples/11.svg', alt: 'Weekend road trip', theta: 0, phi: -42 },
+    { id: 's12', src: '/samples/12.svg', alt: 'Zero drama splits', theta: 90, phi: -42 },
+    { id: 's13', src: '/samples/13.svg', alt: 'Sunset hangout spot', theta: 180, phi: -42 },
+    { id: 's14', src: '/samples/14.svg', alt: 'Circle evening lights', theta: 270, phi: -42 },
+  ],
+
+  amongMembers: {
+    eyebrow: 'Among our members',
+    heading: 'The Kutumba Circle',
+    names: [
+      'Vilas',
+      'Krithik',
+      'Rohan',
+      'Aditi',
+      'Karthik',
+      'Sneha',
+      'Pranav',
+      'Megha',
+      'Arjun',
+      'Divya',
+      'Vikram',
+      'Ananya',
     ],
-  },
-
-  whatYouCanDo: {
-    heading: 'What you can do',
-    subtitle: 'Everything our Bengaluru crew uses together.',
-    cards: [
-      {
-        id: 'posts',
-        title: 'Photo posts',
-        tag: 'Memories',
-        description:
-          'Share trip photos, birthday candids, and Sunday breakfast snapshots—with likes, comments, and quick links.',
-      },
-      {
-        id: 'chat',
-        title: 'Chat and stickers',
-        tag: 'Group & 1:1',
-        description:
-          'Hang out in the group thread or 1:1 DMs with custom Bengaluru sticker packs, photos, and short videos.',
-      },
-      {
-        id: 'expenses',
-        title: 'Expense splitting with UPI',
-        tag: 'Exact paise',
-        description:
-          'Log group bills with equal, custom, percentage, or item splits and settle up in seconds using UPI links or QR codes.',
-      },
-      {
-        id: 'profiles',
-        title: 'Member profiles with WhatsApp call',
-        tag: 'Stay connected',
-        description:
-          'Browse member bios and photos, and jump straight to a WhatsApp call whenever a friend chooses to share their number.',
-      },
-    ],
-  },
-
-  whoCanJoin: {
-    heading: 'Who can join',
-    badge: 'Invite-only circle',
-    body: 'Members are hand-picked by the admin together with the existing members, who control who gets in. When visitor access is open, guests can still sign in with an email code to browse posts and view member names and bios.',
   },
 
   footer: {
     title: 'Kumaraswamy Layout Kutumba Samithi',
-    note: 'Private Bengaluru friends hub • Zero ads, zero tracking.',
-    healthLabel: 'System health',
+    note: 'Bengaluru',
   },
 };
-

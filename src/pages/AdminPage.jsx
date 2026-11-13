@@ -125,8 +125,8 @@ function AdminCodeGate({ children }) {
 
   if (checking) {
     return (
-      <div className="min-h-[40dvh] flex flex-col items-center justify-center gap-3 text-[var(--ksl-text-muted)]">
-        <Loader2 className="w-7 h-7 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+      <div className="min-h-[40dvh] flex flex-col items-center justify-center gap-3 text-[var(--ksl-text-secondary)]">
+        <Loader2 className="w-7 h-7 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
         <p className="text-sm font-medium">Checking admin access...</p>
       </div>
     );
@@ -140,10 +140,10 @@ function AdminCodeGate({ children }) {
             <AlertTriangle className="w-7 h-7 text-[var(--ksl-warn-text)]" aria-hidden="true" />
           </div>
           <div className="space-y-1.5 min-w-0">
-            <h1 className="text-xl font-extrabold text-[var(--ksl-text)] break-words">
+            <h1 className="text-xl font-semibold text-[var(--ksl-text-primary)] break-words">
               Run database update first
             </h1>
-            <p className="text-sm text-[var(--ksl-text-muted)] leading-relaxed break-words">
+            <p className="text-sm text-[var(--ksl-text-secondary)] leading-relaxed break-words">
               Paste and run <code>supabase/migrations/004_admin_extras.sql</code>{' '}
               in your Supabase SQL Editor, then tap Retry.
             </p>
@@ -153,7 +153,7 @@ function AdminCodeGate({ children }) {
             onClick={checkUnlockStatus}
             className={getButtonClasses({ variant: 'primary', fullWidth: true })}
           >
-            <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <RefreshCw className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Retry</span>
           </button>
         </Card>
@@ -218,14 +218,14 @@ function SetAdminCodeScreen({ onDone }) {
   return (
     <section className="max-w-md mx-auto py-4 sm:py-8">
       <Card variant="elevated" padding="p-5 sm:p-7" className="space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-[var(--ksl-saffron-soft)] flex items-center justify-center">
-          <Key className="w-7 h-7 text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+        <div className="w-14 h-14 rounded-2xl bg-[var(--ksl-accent-soft)] flex items-center justify-center">
+          <Key className="w-7 h-7 text-[var(--ksl-accent-text)]" aria-hidden="true" />
         </div>
         <div className="space-y-1.5 min-w-0">
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--ksl-text)] break-words">
+          <h1 className="text-xl sm:text-2xl font-semibold text-[var(--ksl-text-primary)] break-words">
             Set your admin code
           </h1>
-          <p className="text-sm text-[var(--ksl-text-muted)] break-words leading-relaxed">
+          <p className="text-sm text-[var(--ksl-text-secondary)] break-words leading-relaxed">
             This adds a second layer of protection beyond your email OTP. You
             will need to enter this code to unlock the admin panel.
           </p>
@@ -233,7 +233,7 @@ function SetAdminCodeScreen({ onDone }) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="new-admin-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
+            <label htmlFor="new-admin-code" className="block text-sm font-semibold text-[var(--ksl-text-primary)]">
               Admin code (at least 8 characters)
             </label>
             <div className="relative">
@@ -254,15 +254,15 @@ function SetAdminCodeScreen({ onDone }) {
                 type="button"
                 onClick={() => setShowCode((v) => !v)}
                 aria-label={showCode ? 'Hide code' : 'Show code'}
-                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] cursor-pointer"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] cursor-pointer"
               >
-                {showCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showCode ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="confirm-admin-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
+            <label htmlFor="confirm-admin-code" className="block text-sm font-semibold text-[var(--ksl-text-primary)]">
               Confirm code
             </label>
             <input
@@ -358,14 +358,14 @@ function EnterAdminCodeScreen({ onUnlocked }) {
   return (
     <section className="max-w-md mx-auto py-4 sm:py-8">
       <Card variant="elevated" padding="p-5 sm:p-7" className="space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-[var(--ksl-saffron-soft)] flex items-center justify-center">
-          <Lock className="w-7 h-7 text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+        <div className="w-14 h-14 rounded-2xl bg-[var(--ksl-accent-soft)] flex items-center justify-center">
+          <Lock className="w-7 h-7 text-[var(--ksl-accent-text)]" aria-hidden="true" />
         </div>
         <div className="space-y-1.5 min-w-0">
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--ksl-text)] break-words">
+          <h1 className="text-xl sm:text-2xl font-semibold text-[var(--ksl-text-primary)] break-words">
             Enter admin code
           </h1>
-          <p className="text-sm text-[var(--ksl-text-muted)] break-words leading-relaxed">
+          <p className="text-sm text-[var(--ksl-text-secondary)] break-words leading-relaxed">
             You are logged in as an admin. Enter your admin code to unlock the
             admin panel for this session (8 hours).
           </p>
@@ -373,7 +373,7 @@ function EnterAdminCodeScreen({ onUnlocked }) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="unlock-admin-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
+            <label htmlFor="unlock-admin-code" className="block text-sm font-semibold text-[var(--ksl-text-primary)]">
               Admin code
             </label>
             <div className="relative">
@@ -394,9 +394,9 @@ function EnterAdminCodeScreen({ onUnlocked }) {
                 type="button"
                 onClick={() => setShowCode((v) => !v)}
                 aria-label={showCode ? 'Hide code' : 'Show code'}
-                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] cursor-pointer"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] cursor-pointer"
               >
-                {showCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showCode ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
             </div>
           </div>
@@ -491,7 +491,7 @@ function AdminPanelInner({ lockSession }) {
           <Badge variant="teal" icon={ShieldCheck}>
             Admin Panel
           </Badge>
-          <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] font-extrabold text-[var(--ksl-text)] tracking-tight break-words">
+          <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] font-semibold text-[var(--ksl-text-primary)] tracking-[-0.01em] break-words">
             Manage KSL Kutumba
           </h1>
         </div>
@@ -506,13 +506,13 @@ function AdminPanelInner({ lockSession }) {
             className: 'self-start sm:self-auto shrink-0',
           })}
         >
-          <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <LogOut className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>{locking ? 'Locking...' : 'Lock admin'}</span>
         </button>
       </div>
 
       {/* Desktop / >= 420px Tab Bar */}
-      <div className="hidden min-[420px]:flex items-center gap-2 flex-wrap p-1.5 rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] w-fit max-w-full">
+      <div className="hidden min-[420px]:flex items-center gap-2 flex-wrap p-1.5 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] w-fit max-w-full">
         {ADMIN_TABS.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
@@ -520,11 +520,11 @@ function AdminPanelInner({ lockSession }) {
             onClick={() => selectTab(key)}
             className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-2 shrink-0 transition-colors cursor-pointer ${
               activeTab === key
-                ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
-                : 'text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface)]/80 hover:text-[var(--ksl-text)]'
+                ? 'bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                : 'text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface)]/80 hover:text-[var(--ksl-text-primary)]'
             }`}
           >
-            <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>{label}</span>
           </button>
         ))}
@@ -538,11 +538,11 @@ function AdminPanelInner({ lockSession }) {
             onClick={() => selectTab('emails')}
             className={`flex-1 min-h-[44px] px-2.5 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'emails'
-                ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
-                : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                ? 'bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)]'
             }`}
           >
-            <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Users className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Emails</span>
           </button>
 
@@ -551,11 +551,11 @@ function AdminPanelInner({ lockSession }) {
             onClick={() => selectTab('visitors')}
             className={`flex-1 min-h-[44px] px-2.5 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'visitors'
-                ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
-                : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                ? 'bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)]'
             }`}
           >
-            <Eye className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Eye className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Visitors</span>
           </button>
 
@@ -566,11 +566,11 @@ function AdminPanelInner({ lockSession }) {
             onClick={() => setMoreOpen((v) => !v)}
             className={`min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
               activeTab === 'settings' || activeTab === 'circles' || moreOpen
-                ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
-                : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                ? 'bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)]'
             }`}
           >
-            <MoreHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <MoreHorizontal className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>More</span>
           </button>
         </div>
@@ -584,13 +584,13 @@ function AdminPanelInner({ lockSession }) {
               type="button"
               role="menuitem"
               onClick={() => selectTab('circles')}
-              className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2.5 cursor-pointer ${
+              className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-3 cursor-pointer ${
                 activeTab === 'circles'
-                  ? 'bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)]'
-                  : 'text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                  ? 'bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]'
+                  : 'text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)]'
               }`}
             >
-              <CircleDot className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <CircleDot className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Circles</span>
             </button>
 
@@ -598,13 +598,13 @@ function AdminPanelInner({ lockSession }) {
               type="button"
               role="menuitem"
               onClick={() => selectTab('settings')}
-              className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-2.5 cursor-pointer ${
+              className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-bold flex items-center gap-3 cursor-pointer ${
                 activeTab === 'settings'
-                  ? 'bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)]'
-                  : 'text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                  ? 'bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]'
+                  : 'text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)]'
               }`}
             >
-              <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Settings className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Settings (Admin code)</span>
             </button>
           </div>
@@ -623,7 +623,7 @@ function AdminPanelInner({ lockSession }) {
       {actionSuccess ? (
         <div
           role="status"
-          className="rounded-2xl bg-[var(--ksl-teal-soft)] border border-[var(--ksl-border)] p-4 text-sm font-semibold text-[var(--ksl-teal-text)] flex items-start gap-2.5 break-words"
+          className="rounded-2xl bg-[var(--ksl-accent-soft)] border border-[var(--ksl-border)] p-4 text-sm font-semibold text-[var(--ksl-accent-text)] flex items-start gap-3 break-words"
         >
           <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <span className="min-w-0">{actionSuccess}</span>
@@ -941,10 +941,10 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
       <Card as="section" className="space-y-3">
         <div className="flex items-start justify-between gap-4 min-w-0">
           <div className="space-y-1 min-w-0">
-            <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] break-words">
+            <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] break-words">
               Let anyone log in as a visitor
             </h2>
-            <p className="text-sm text-[var(--ksl-text-muted)] break-words">
+            <p className="text-sm text-[var(--ksl-text-secondary)] break-words">
               Off by default (invite-only). Only people on the allowed list below
               can sign up when this switch is off.
             </p>
@@ -956,25 +956,25 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
             aria-label="Let anyone log in as a visitor"
             disabled={togglingVisitor || loading}
             onClick={handleToggleOpenVisitor}
-            className={`min-w-[56px] min-h-[44px] px-1.5 rounded-full flex items-center shrink-0 transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-saffron)] ${
-              openVisitorLogin ? 'bg-[var(--ksl-saffron)]' : 'bg-[var(--ksl-border-strong)]'
+            className={`min-w-[56px] min-h-[44px] px-1.5 rounded-full flex items-center shrink-0 transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-accent)] ${
+              openVisitorLogin ? 'bg-[var(--ksl-accent)]' : 'bg-[var(--ksl-border-strong)]'
             }`}
           >
             <span
-              className={`w-7 h-7 rounded-full bg-white shadow-ksl-sm transform transition-transform ${
+              className={`w-7 h-7 rounded-full bg-[var(--ksl-surface)] shadow-ksl-sm transform transition-transform ${
                 openVisitorLogin ? 'translate-x-5' : 'translate-x-0'
               }`}
             />
           </button>
         </div>
         <div
-          className={`rounded-2xl p-3.5 text-xs sm:text-sm flex items-start gap-2.5 border ${
+          className={`rounded-2xl p-3.5 text-xs sm:text-sm flex items-start gap-3 border ${
             openVisitorLogin
               ? 'bg-[var(--ksl-warn-soft)] border-[var(--ksl-border)] text-[var(--ksl-warn-text)]'
-              : 'bg-[var(--ksl-surface-subtle)] border-[var(--ksl-border)] text-[var(--ksl-text-muted)]'
+              : 'bg-[var(--ksl-surface-muted)] border-[var(--ksl-border)] text-[var(--ksl-text-secondary)]'
           }`}
         >
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <p className="min-w-0 break-words">
             {openVisitorLogin
               ? 'Warning: Open visitor login is ON. Anyone with a valid email can log in as a Visitor (they can view Home and Photo Posts, not Chat or Expenses).'
@@ -986,17 +986,17 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
       {/* Add Emails Batch Form */}
       <Card as="section" className="space-y-4">
         <div className="space-y-1 min-w-0">
-          <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+          <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] flex items-center gap-2">
+            <UserPlus className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
             <span>Add emails</span>
           </h2>
-          <p className="text-sm text-[var(--ksl-text-muted)] break-words">
+          <p className="text-sm text-[var(--ksl-text-secondary)] break-words">
             Paste one or more emails separated by commas, spaces, or new lines.
           </p>
         </div>
         <form onSubmit={handleAddEmails} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="batch-emails" className="block text-sm font-semibold text-[var(--ksl-text)]">
+            <label htmlFor="batch-emails" className="block text-sm font-semibold text-[var(--ksl-text-primary)]">
               Email addresses
             </label>
             <textarea
@@ -1011,7 +1011,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
           </div>
           <div className="flex flex-col sm:flex-row sm:items-end gap-3">
             <div className="space-y-1.5 sm:w-48">
-              <label htmlFor="batch-role" className="block text-sm font-semibold text-[var(--ksl-text)]">
+              <label htmlFor="batch-role" className="block text-sm font-semibold text-[var(--ksl-text-primary)]">
                 Role for this batch
               </label>
               <select
@@ -1030,7 +1030,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
               disabled={addingEmails || !emailsText.trim()}
               className={getButtonClasses({ variant: 'primary', size: 'md' })}
             >
-              <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <UserPlus className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>{addingEmails ? 'Adding...' : 'Add emails'}</span>
             </button>
           </div>
@@ -1040,11 +1040,11 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
       {/* Allowed Emails List */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
+          <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num">
             Allowed emails ({counts.total})
           </h2>
           <div className="flex items-center gap-3">
-            <p className="text-xs sm:text-sm text-[var(--ksl-text-muted)] ksl-num">
+            <p className="text-xs sm:text-sm text-[var(--ksl-text-secondary)] ksl-num">
               {counts.active} active &bull; {counts.blocked} blocked
             </p>
             <button
@@ -1054,7 +1054,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
               aria-label="Refresh allowed emails"
               className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
             >
-              <RefreshCw className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span className="hidden sm:inline">Refresh</span>
             </button>
           </div>
@@ -1094,9 +1094,9 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                   >
                     <div className="flex items-start justify-between gap-2 min-w-0">
                       <div className="min-w-0 space-y-0.5">
-                        <p className="font-bold text-sm text-[var(--ksl-text)] break-all">{entry.email}</p>
+                        <p className="font-bold text-sm text-[var(--ksl-text-primary)] break-all">{entry.email}</p>
                         {matchedProfile?.display_name ? (
-                          <p className="text-xs text-[var(--ksl-text-muted)] break-words">{matchedProfile.display_name}</p>
+                          <p className="text-xs text-[var(--ksl-text-secondary)] break-words">{matchedProfile.display_name}</p>
                         ) : null}
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -1108,14 +1108,14 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                         </Badge>
                       </div>
                     </div>
-                    <p className="text-xs text-[var(--ksl-text-muted)] break-words ksl-num">
-                      <span className="font-semibold text-[var(--ksl-text)]">Last seen: </span>
+                    <p className="text-xs text-[var(--ksl-text-secondary)] break-words ksl-num">
+                      <span className="font-semibold text-[var(--ksl-text-primary)]">Last seen: </span>
                       {formatLastSeen(matchedProfile)}
                     </p>
                     <div className="space-y-1.5">
                       <label
                         htmlFor={`mobile-role-${entry.email}`}
-                        className="block text-xs font-semibold text-[var(--ksl-text)]"
+                        className="block text-xs font-semibold text-[var(--ksl-text-primary)]"
                       >
                         Role
                       </label>
@@ -1133,7 +1133,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                     </div>
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       {isSelf ? (
-                        <span className="text-xs text-[var(--ksl-text-muted)]">
+                        <span className="text-xs text-[var(--ksl-text-secondary)]">
                           Your admin account cannot be blocked or demoted.
                         </span>
                       ) : (
@@ -1145,7 +1145,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                               onClick={() => handleUnblock(entry)}
                               className={getButtonClasses({ variant: 'teal', size: 'sm', className: 'flex-1' })}
                             >
-                              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                               <span>Unblock</span>
                             </button>
                           ) : (
@@ -1155,7 +1155,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                               onClick={() => openBlockConfirm(entry)}
                               className={getButtonClasses({ variant: 'dangerSoft', size: 'sm', className: 'flex-1' })}
                             >
-                              <Ban className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <Ban className="w-5 h-5 shrink-0" aria-hidden="true" />
                               <span>Block</span>
                             </button>
                           )}
@@ -1165,7 +1165,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                               onClick={() => openRemoveConfirm(entry)}
                               className={getButtonClasses({ variant: 'subtle', size: 'sm', className: 'text-xs' })}
                             >
-                              <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                               <span>Block instead</span>
                             </button>
                           ) : (
@@ -1175,7 +1175,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                               onClick={() => openRemoveConfirm(entry)}
                               className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
                             >
-                              <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                               <span>Remove</span>
                             </button>
                           )}
@@ -1191,7 +1191,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
             <Card padding="p-0" className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-muted)]">
+                  <tr className="border-b border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-secondary)]">
                     <th className="py-3.5 px-4">Email</th>
                     <th className="py-3.5 px-4">Role</th>
                     <th className="py-3.5 px-4">Status</th>
@@ -1207,16 +1207,16 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                     const isBusy = busyEmail === entry.email;
                     const isBlocked = entry.status === 'blocked';
                     return (
-                      <tr key={entry.email} className="hover:bg-[var(--ksl-surface-subtle)]/50 transition-colors">
+                      <tr key={entry.email} className="hover:bg-[var(--ksl-surface-muted)]/50 transition-colors">
                         <td className="py-3.5 px-4 align-middle min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-[var(--ksl-text)] break-all">{entry.email}</span>
+                            <span className="font-semibold text-[var(--ksl-text-primary)] break-all">{entry.email}</span>
                             {isSelf ? (
                               <Badge variant="info">You</Badge>
                             ) : null}
                           </div>
                           {matchedProfile?.display_name ? (
-                            <p className="text-xs text-[var(--ksl-text-muted)]">{matchedProfile.display_name}</p>
+                            <p className="text-xs text-[var(--ksl-text-secondary)]">{matchedProfile.display_name}</p>
                           ) : null}
                         </td>
                         <td className="py-3.5 px-4 align-middle">
@@ -1237,13 +1237,13 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                             {isBlocked ? 'Blocked' : 'Active'}
                           </Badge>
                         </td>
-                        <td className="py-3.5 px-4 align-middle text-xs text-[var(--ksl-text-muted)] ksl-num">
+                        <td className="py-3.5 px-4 align-middle text-xs text-[var(--ksl-text-secondary)] ksl-num">
                           {formatLastSeen(matchedProfile)}
                         </td>
                         <td className="py-3.5 px-4 align-middle">
                           <div className="flex items-center justify-end gap-2">
                             {isSelf ? (
-                              <span className="text-xs text-[var(--ksl-text-muted)]">Protected (You)</span>
+                              <span className="text-xs text-[var(--ksl-text-secondary)]">Protected (You)</span>
                             ) : (
                               <>
                                 {isBlocked ? (
@@ -1253,7 +1253,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                                     onClick={() => handleUnblock(entry)}
                                     className={getButtonClasses({ variant: 'teal', size: 'sm' })}
                                   >
-                                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                                     <span>Unblock</span>
                                   </button>
                                 ) : (
@@ -1263,7 +1263,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                                     onClick={() => openBlockConfirm(entry)}
                                     className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
                                   >
-                                    <Ban className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    <Ban className="w-5 h-5 shrink-0" aria-hidden="true" />
                                     <span>Block</span>
                                   </button>
                                 )}
@@ -1274,7 +1274,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                                     title="Already logged in — block instead of removing"
                                     className={getButtonClasses({ variant: 'subtle', size: 'sm', className: 'text-xs' })}
                                   >
-                                    <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                                     <span>Block instead</span>
                                   </button>
                                 ) : (
@@ -1284,7 +1284,7 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                                     onClick={() => openRemoveConfirm(entry)}
                                     className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
                                   >
-                                    <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                                     <span>Remove</span>
                                   </button>
                                 )}
@@ -1420,7 +1420,7 @@ function VisitorsTab({ onError, onSuccess }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
+        <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num">
           Visitor Log ({totalCount})
         </h2>
         <div className="flex items-center gap-2 flex-wrap">
@@ -1431,7 +1431,7 @@ function VisitorsTab({ onError, onSuccess }) {
             aria-label="Refresh visitor log"
             className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span className="hidden sm:inline">Refresh</span>
           </button>
           <button
@@ -1440,7 +1440,7 @@ function VisitorsTab({ onError, onSuccess }) {
             disabled={purgeBusy}
             className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
           >
-            <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Delete entries older than 90 days</span>
           </button>
         </div>
@@ -1449,7 +1449,7 @@ function VisitorsTab({ onError, onSuccess }) {
       {/* Search */}
       <div className="relative">
         <Search
-          className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
           aria-hidden="true"
         />
         <input
@@ -1486,13 +1486,13 @@ function VisitorsTab({ onError, onSuccess }) {
                 padding="p-4"
                 className="rounded-2xl space-y-2"
               >
-                <p className="font-bold text-sm text-[var(--ksl-text)] break-all">{row.email}</p>
-                <p className="text-xs text-[var(--ksl-text-muted)] ksl-num">
-                  <span className="font-semibold text-[var(--ksl-text)]">When (IST): </span>
+                <p className="font-bold text-sm text-[var(--ksl-text-primary)] break-all">{row.email}</p>
+                <p className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
+                  <span className="font-semibold text-[var(--ksl-text-primary)]">When (IST): </span>
                   {formatDateIST(row.logged_in_at)}
                 </p>
                 {row.user_agent ? (
-                  <p className="text-xs text-[var(--ksl-text-subtle)] break-words">
+                  <p className="text-xs text-[var(--ksl-text-muted)] break-words">
                     {row.user_agent.slice(0, 150)}
                   </p>
                 ) : null}
@@ -1504,7 +1504,7 @@ function VisitorsTab({ onError, onSuccess }) {
           <Card padding="p-0" className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-muted)]">
+                <tr className="border-b border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-secondary)]">
                   <th className="py-3.5 px-4">Email</th>
                   <th className="py-3.5 px-4">Time (IST)</th>
                   <th className="py-3.5 px-4">Device / Browser</th>
@@ -1512,12 +1512,12 @@ function VisitorsTab({ onError, onSuccess }) {
               </thead>
               <tbody className="divide-y divide-[var(--ksl-border)] text-sm">
                 {rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-[var(--ksl-surface-subtle)]/50 transition-colors">
-                    <td className="py-3.5 px-4 font-semibold text-[var(--ksl-text)] break-all">{row.email}</td>
-                    <td className="py-3.5 px-4 text-[var(--ksl-text-muted)] whitespace-nowrap ksl-num">
+                  <tr key={row.id} className="hover:bg-[var(--ksl-surface-muted)]/50 transition-colors">
+                    <td className="py-3.5 px-4 font-semibold text-[var(--ksl-text-primary)] break-all">{row.email}</td>
+                    <td className="py-3.5 px-4 text-[var(--ksl-text-secondary)] whitespace-nowrap ksl-num">
                       {formatDateIST(row.logged_in_at)}
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-[var(--ksl-text-subtle)] break-words max-w-xs">
+                    <td className="py-3.5 px-4 text-xs text-[var(--ksl-text-muted)] break-words max-w-xs">
                       {(row.user_agent || '—').slice(0, 200)}
                     </td>
                   </tr>
@@ -1535,10 +1535,10 @@ function VisitorsTab({ onError, onSuccess }) {
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
               >
-                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                <ChevronLeft className="w-5 h-5" aria-hidden="true" />
                 <span>Prev</span>
               </button>
-              <span className="text-sm text-[var(--ksl-text-muted)] font-medium ksl-num">
+              <span className="text-sm text-[var(--ksl-text-secondary)] font-medium ksl-num">
                 {page + 1} / {totalPages}
               </span>
               <button
@@ -1548,7 +1548,7 @@ function VisitorsTab({ onError, onSuccess }) {
                 className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
               >
                 <span>Next</span>
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                <ChevronRight className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
           )}
@@ -1632,14 +1632,14 @@ function SettingsTab({ onError, onSuccess }) {
     <div className="space-y-6">
       <Card as="section" className="space-y-5">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[var(--ksl-saffron-soft)] flex items-center justify-center shrink-0">
-            <Key className="w-5 h-5 text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+          <div className="w-11 h-11 rounded-xl bg-[var(--ksl-accent-soft)] flex items-center justify-center shrink-0">
+            <Key className="w-5 h-5 text-[var(--ksl-accent-text)]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] break-words">
+            <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] break-words">
               Change admin code
             </h2>
-            <p className="text-xs sm:text-sm text-[var(--ksl-text-muted)] break-words">
+            <p className="text-xs sm:text-sm text-[var(--ksl-text-secondary)] break-words">
               Update the code you use to unlock the admin panel.
             </p>
           </div>
@@ -1647,7 +1647,7 @@ function SettingsTab({ onError, onSuccess }) {
 
         <form onSubmit={handleChangeCode} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="settings-old-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
+            <label htmlFor="settings-old-code" className="block text-sm font-semibold text-[var(--ksl-text-primary)]">
               Current admin code
             </label>
             <div className="relative">
@@ -1665,15 +1665,15 @@ function SettingsTab({ onError, onSuccess }) {
                 type="button"
                 onClick={() => setShowCodes((v) => !v)}
                 aria-label={showCodes ? 'Hide codes' : 'Show codes'}
-                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--ksl-saffron)]"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--ksl-accent)]"
               >
-                {showCodes ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showCodes ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="settings-new-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
+            <label htmlFor="settings-new-code" className="block text-sm font-semibold text-[var(--ksl-text-primary)]">
               New admin code (at least 8 characters)
             </label>
             <input
@@ -1689,7 +1689,7 @@ function SettingsTab({ onError, onSuccess }) {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="settings-confirm-code" className="block text-sm font-semibold text-[var(--ksl-text)]">
+            <label htmlFor="settings-confirm-code" className="block text-sm font-semibold text-[var(--ksl-text-primary)]">
               Confirm new code
             </label>
             <input
@@ -1910,7 +1910,7 @@ function CirclesTab({ onError, onSuccess }) {
           onClick={loadCircleData}
           className={getButtonClasses({ variant: 'danger', size: 'sm' })}
         >
-          <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <RefreshCw className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>Refresh</span>
         </button>
       </div>
@@ -1923,11 +1923,11 @@ function CirclesTab({ onError, onSuccess }) {
       <Card as="section" className="space-y-4">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="space-y-1 min-w-0">
-            <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] flex items-center gap-2">
-              <Crown className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+            <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] flex items-center gap-2">
+              <Crown className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
               <span>Circle Owners</span>
             </h2>
-            <p className="text-xs sm:text-sm text-[var(--ksl-text-muted)] break-words">
+            <p className="text-xs sm:text-sm text-[var(--ksl-text-secondary)] break-words">
               Owners are automatically added to both circles and both circle chats (either right now or as soon as they first log in).
             </p>
           </div>
@@ -1937,7 +1937,7 @@ function CirclesTab({ onError, onSuccess }) {
             onClick={loadCircleData}
             className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}
           >
-            <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <RefreshCw className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Refresh</span>
           </button>
         </div>
@@ -1955,10 +1955,10 @@ function CirclesTab({ onError, onSuccess }) {
               >
                 <div className="flex items-start justify-between gap-2 min-w-0">
                   <div className="min-w-0">
-                    <p className="text-base font-extrabold text-[var(--ksl-text)] truncate">
+                    <p className="text-base font-semibold text-[var(--ksl-text-primary)] truncate">
                       {circle.label}
                     </p>
-                    <p className="text-xs text-[var(--ksl-text-muted)] truncate">
+                    <p className="text-xs text-[var(--ksl-text-secondary)] truncate">
                       Chat: {circle.name}
                     </p>
                   </div>
@@ -1976,7 +1976,7 @@ function CirclesTab({ onError, onSuccess }) {
                 <div className="space-y-1.5">
                   <label
                     htmlFor={inputId}
-                    className="block text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-subtle)]"
+                    className="block text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-muted)]"
                   >
                     Owner email
                   </label>
@@ -2013,16 +2013,16 @@ function CirclesTab({ onError, onSuccess }) {
                         })}
                       >
                         {isSaving ? (
-                          <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                          <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
                         ) : (
-                          <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <Save className="w-5 h-5 shrink-0" aria-hidden="true" />
                         )}
                         <span>{isSaving ? 'Saving...' : 'Save owner'}</span>
                       </button>
                     ) : null}
                   </div>
                   {isSelfOwner ? (
-                    <p className="text-[11px] text-[var(--ksl-text-muted)]">
+                    <p className="text-[11px] text-[var(--ksl-text-secondary)]">
                       Your own admin circle stays locked to your account.
                     </p>
                   ) : null}
@@ -2036,17 +2036,17 @@ function CirclesTab({ onError, onSuccess }) {
       {/* Section 2: Member Circles */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
+          <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num">
             Member Circles ({members.length})
           </h2>
-          <p className="text-xs text-[var(--ksl-text-muted)]">
+          <p className="text-xs text-[var(--ksl-text-secondary)]">
             A member can be in none, one, or both circles.
           </p>
         </div>
 
         <div className="relative">
           <Search
-            className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -2095,10 +2095,10 @@ function CirclesTab({ onError, onSuccess }) {
                         sizeClass="w-11 h-11 text-sm"
                       />
                       <div className="min-w-0">
-                        <p className="font-extrabold text-sm text-[var(--ksl-text)] truncate">
+                        <p className="font-semibold text-sm text-[var(--ksl-text-primary)] truncate">
                           {name}
                         </p>
-                        <p className="text-xs text-[var(--ksl-text-muted)] truncate">
+                        <p className="text-xs text-[var(--ksl-text-secondary)] truncate">
                           {member.email}
                         </p>
                       </div>
@@ -2134,14 +2134,14 @@ function CirclesTab({ onError, onSuccess }) {
                           onClick={() => handleToggleCircle(member, circle)}
                           className={`flex-1 min-h-[46px] px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition-colors ${
                             locked
-                              ? 'bg-[var(--ksl-teal-soft)] border-[var(--ksl-teal)]/50 text-[var(--ksl-teal-text)] cursor-default'
+                              ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-accent)]/50 text-[var(--ksl-accent-text)] cursor-default'
                               : inCircle
-                                ? 'bg-[var(--ksl-saffron-soft)] border-[var(--ksl-saffron)] text-[var(--ksl-saffron-text)] cursor-pointer hover:opacity-90'
-                                : 'bg-[var(--ksl-bg)] border-[var(--ksl-border-strong)] text-[var(--ksl-text-muted)] cursor-pointer hover:bg-[var(--ksl-surface-subtle)]'
+                                ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-accent)] text-[var(--ksl-accent-text)] cursor-pointer hover:opacity-90'
+                                : 'bg-[var(--ksl-bg)] border-[var(--ksl-border-strong)] text-[var(--ksl-text-secondary)] cursor-pointer hover:bg-[var(--ksl-surface-muted)]'
                           } disabled:opacity-80`}
                         >
                           <span className="min-w-0">
-                            <span className="block text-sm font-extrabold truncate">
+                            <span className="block text-sm font-semibold truncate">
                               {circle.label}
                             </span>
                             <span className="block text-[11px] opacity-85 truncate">
@@ -2158,9 +2158,9 @@ function CirclesTab({ onError, onSuccess }) {
                           <span
                             className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
                               locked
-                                ? 'bg-[var(--ksl-teal)] text-white'
+                                ? 'bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)]'
                                 : inCircle
-                                  ? 'bg-[var(--ksl-saffron)] text-white'
+                                  ? 'bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)]'
                                   : 'border border-[var(--ksl-border-strong)] bg-[var(--ksl-surface)]'
                             }`}
                             aria-hidden="true"

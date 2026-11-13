@@ -34,11 +34,11 @@ export default function ChatMessageBubble({
       <div className="flex justify-center py-1 min-w-0">
         <div
           role="note"
-          className="max-w-[92%] sm:max-w-[80%] px-3.5 py-1.5 rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] text-center text-xs font-semibold text-[var(--ksl-text-muted)] break-words"
+          className="max-w-[92%] sm:max-w-[80%] px-3.5 py-1.5 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] text-center text-xs font-semibold text-[var(--ksl-text-secondary)] break-words"
         >
           <span>{message.body}</span>
           {timeLabel ? (
-            <span className="ml-2 text-[10px] font-medium text-[var(--ksl-text-subtle)] ksl-num">
+            <span className="ml-2 text-[10px] font-medium text-[var(--ksl-text-muted)] ksl-num">
               {timeLabel}
             </span>
           ) : null}
@@ -67,15 +67,15 @@ export default function ChatMessageBubble({
           {!isMine && isGroup && showSenderHeader ? (
             <div className="flex items-center gap-1.5 px-1">
               <Avatar src={senderAvatarUrl} name={senderName} sizeClass="w-5 h-5 text-[10px]" />
-              <span className="text-[11px] font-bold text-[var(--ksl-text-subtle)] truncate">
+              <span className="text-[11px] font-bold text-[var(--ksl-text-muted)] truncate">
                 {senderName}
               </span>
             </div>
           ) : null}
-          <div className="px-3.5 py-2 rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] text-xs italic text-[var(--ksl-text-muted)] break-words">
+          <div className="px-3.5 py-2 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] text-xs italic text-[var(--ksl-text-secondary)] break-words">
             This message was deleted
             {timeLabel ? (
-              <span className="ml-2 not-italic text-[10px] ksl-num text-[var(--ksl-text-subtle)]">
+              <span className="ml-2 not-italic text-[10px] ksl-num text-[var(--ksl-text-muted)]">
                 {timeLabel}
               </span>
             ) : null}
@@ -93,9 +93,9 @@ export default function ChatMessageBubble({
           onClick={() => onRequestDelete(message)}
           aria-label="Delete message"
           title="Delete message"
-          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-subtle)] hover:text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-soft)] transition-colors shrink-0 cursor-pointer"
+          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-soft)] transition-colors shrink-0 cursor-pointer"
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2 className="w-5 h-5" />
         </button>
       ) : null}
 
@@ -107,7 +107,7 @@ export default function ChatMessageBubble({
         {!isMine && isGroup && showSenderHeader ? (
           <div className="flex items-center gap-1.5 px-1 max-w-full min-w-0">
             <Avatar src={senderAvatarUrl} name={senderName} sizeClass="w-5 h-5 text-[10px]" />
-            <span className="text-[11px] font-bold text-[var(--ksl-text-subtle)] truncate">
+            <span className="text-[11px] font-bold text-[var(--ksl-text-muted)] truncate">
               {senderName}
             </span>
           </div>
@@ -121,16 +121,16 @@ export default function ChatMessageBubble({
                   src={stickerUrl}
                   alt={message.sticker_label || 'Sticker'}
                   loading="lazy"
-                  className="w-28 h-28 sm:w-32 sm:h-32 object-contain drop-shadow-sm"
+                  className="w-28 h-28 sm:w-32 sm:h-32 object-contain"
                 />
               ) : (
-                <div className="w-28 h-28 rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] flex items-center justify-center text-xs text-[var(--ksl-text-subtle)]">
+                <div className="w-28 h-28 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] flex items-center justify-center text-xs text-[var(--ksl-text-muted)]">
                   Sticker
                 </div>
               )}
             </div>
             {timeLabel && !message._status ? (
-              <span className="px-2 py-0.5 rounded-full bg-[var(--ksl-surface)] border border-[var(--ksl-border)] text-[10px] font-semibold text-[var(--ksl-text-subtle)] ksl-num">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--ksl-surface)] border border-[var(--ksl-border)] text-[10px] font-semibold text-[var(--ksl-text-muted)] ksl-num">
                 {timeLabel}
               </span>
             ) : null}
@@ -139,23 +139,23 @@ export default function ChatMessageBubble({
           <div
             className={`rounded-2xl px-3.5 py-2.5 shadow-ksl-sm min-w-0 max-w-full ${
               isMine
-                ? 'bg-[var(--ksl-saffron)] text-white rounded-br-md'
-                : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border)] text-[var(--ksl-text)] rounded-bl-md'
+                ? 'bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] rounded-br-md'
+                : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border)] text-[var(--ksl-text-primary)] rounded-bl-md'
             }`}
           >
             {message.kind === 'text' ? (
-              <p className="text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+              <p className="text-sm sm:text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
                 {message.body}
               </p>
             ) : isExpired ? (
               <div
                 className={`rounded-xl border border-dashed p-3 flex items-start gap-2 text-xs ${
                   isMine
-                    ? 'border-white/50 bg-black/15 text-white'
-                    : 'border-[var(--ksl-border-strong)] bg-[var(--ksl-surface-subtle)] text-[var(--ksl-text-muted)]'
+                    ? 'border-[var(--ksl-on-media)]/50 bg-[var(--ksl-media-scrim-soft)] text-[var(--ksl-on-media)]'
+                    : 'border-[var(--ksl-border-strong)] bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-secondary)]'
                 }`}
               >
-                <ImageOff className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <ImageOff className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                 <span className="break-words">
                   {message.kind === 'video' ? 'Video' : 'Photo'} expired (chat media is deleted after 30 days)
                 </span>
@@ -167,7 +167,7 @@ export default function ChatMessageBubble({
                     type="button"
                     onClick={() => onOpenImage(mediaUrl)}
                     aria-label="View full photo"
-                    className="block rounded-xl overflow-hidden bg-[var(--ksl-surface-subtle)] cursor-pointer min-w-[44px] min-h-[44px]"
+                    className="block rounded-xl overflow-hidden bg-[var(--ksl-surface-muted)] cursor-pointer min-w-[44px] min-h-[44px]"
                   >
                     <img
                       src={mediaUrl}
@@ -185,8 +185,8 @@ export default function ChatMessageBubble({
                     />
                   </button>
                 ) : (
-                  <div className="w-52 h-36 rounded-xl bg-black/15 flex items-center justify-center gap-2 text-xs">
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <div className="w-52 h-36 rounded-xl bg-[var(--ksl-media-scrim-soft)] flex items-center justify-center gap-2 text-xs">
+                    <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                     <span>Loading photo...</span>
                   </div>
                 )}
@@ -199,11 +199,11 @@ export default function ChatMessageBubble({
                     preload="metadata"
                     playsInline
                     src={mediaUrl}
-                    className="w-full max-w-[260px] sm:max-w-[300px] max-h-[300px] rounded-xl bg-black"
+                    className="w-full max-w-[260px] sm:max-w-[300px] max-h-[300px] rounded-xl bg-[var(--ksl-video-bg)]"
                   />
                 ) : (
-                  <div className="w-52 h-36 rounded-xl bg-black/15 flex items-center justify-center gap-2 text-xs">
-                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <div className="w-52 h-36 rounded-xl bg-[var(--ksl-media-scrim-soft)] flex items-center justify-center gap-2 text-xs">
+                    <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                     <span>Loading video...</span>
                   </div>
                 )}
@@ -213,7 +213,7 @@ export default function ChatMessageBubble({
             {timeLabel && !message._status ? (
               <div
                 className={`mt-1 flex items-center justify-end gap-1 text-[10px] ksl-num ${
-                  isMine ? 'text-white' : 'text-[var(--ksl-text-subtle)]'
+                  isMine ? 'text-[var(--ksl-on-media)]' : 'text-[var(--ksl-text-muted)]'
                 }`}
               >
                 <span>{timeLabel}</span>
@@ -223,7 +223,7 @@ export default function ChatMessageBubble({
         )}
 
         {message._status === 'sending' ? (
-          <div className="flex items-center gap-1 text-[11px] text-[var(--ksl-text-subtle)] px-1">
+          <div className="flex items-center gap-1 text-[11px] text-[var(--ksl-text-muted)] px-1">
             <Clock className="w-3 h-3" aria-hidden="true" />
             <span>Sending...</span>
           </div>

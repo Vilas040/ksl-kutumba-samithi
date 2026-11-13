@@ -238,11 +238,11 @@ export default function NewPostPage() {
     <div className="max-w-xl mx-auto space-y-5">
       <div className="flex items-center justify-between gap-3">
         <Link to="/posts" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>Back to Posts</span>
         </Link>
 
-        <span className="text-xs font-bold text-[var(--ksl-text-muted)] ksl-num">
+        <span className="text-xs font-bold text-[var(--ksl-text-secondary)] ksl-num">
           {items.length} / {MAX_POST_IMAGES} photos
         </span>
       </div>
@@ -252,10 +252,10 @@ export default function NewPostPage() {
           <Badge variant="saffron" icon={Camera}>
             New Photo Post
           </Badge>
-          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-extrabold text-[var(--ksl-text)] break-words">
+          <h1 className="text-[clamp(1.4rem,4vw,1.9rem)] font-semibold text-[var(--ksl-text-primary)] break-words">
             Share a moment
           </h1>
-          <p className="text-sm text-[var(--ksl-text-muted)] break-words">
+          <p className="text-sm text-[var(--ksl-text-secondary)] break-words">
             Pick 1&ndash;4 photos. We automatically resize and compress them on your
             device so uploads stay fast and lightweight.
           </p>
@@ -277,9 +277,9 @@ export default function NewPostPage() {
               type="button"
               disabled={compressing || submitting || items.length >= MAX_POST_IMAGES}
               onClick={() => fileInputRef.current?.click()}
-              className="w-full min-h-[56px] px-4 py-3.5 rounded-2xl border-2 border-dashed border-[var(--ksl-border-strong)] hover:border-[var(--ksl-saffron)] bg-[var(--ksl-bg)] hover:bg-[var(--ksl-surface-subtle)] disabled:opacity-60 text-[var(--ksl-text)] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
+              className="w-full min-h-[56px] px-4 py-3.5 rounded-2xl border-2 border-dashed border-[var(--ksl-border-strong)] hover:border-[var(--ksl-accent)] bg-[var(--ksl-bg)] hover:bg-[var(--ksl-surface-muted)] disabled:opacity-60 text-[var(--ksl-text-primary)] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-3 transition-colors cursor-pointer"
             >
-              <ImagePlus className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+              <ImagePlus className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
               <span>
                 {items.length >= MAX_POST_IMAGES
                   ? `Maximum ${MAX_POST_IMAGES} photos added`
@@ -298,7 +298,7 @@ export default function NewPostPage() {
                   key={item.id}
                   className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-bg)] overflow-hidden flex flex-col min-w-0"
                 >
-                  <div className="relative bg-[var(--ksl-surface-subtle)] aspect-[4/3] overflow-hidden">
+                  <div className="relative bg-[var(--ksl-surface-muted)] aspect-[4/3] overflow-hidden">
                     <img
                       src={item.previewUrl}
                       alt={`Selected photo ${idx + 1}`}
@@ -310,16 +310,16 @@ export default function NewPostPage() {
                       disabled={submitting}
                       onClick={() => handleRemoveItem(item.id)}
                       aria-label={`Remove photo ${idx + 1}`}
-                      className="absolute top-2 right-2 min-w-[44px] min-h-[44px] rounded-xl bg-black/65 hover:bg-[var(--ksl-danger)] text-white flex items-center justify-center transition-colors cursor-pointer"
+                      className="absolute top-2 right-2 min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-media-scrim)] hover:bg-[var(--ksl-danger)] text-[var(--ksl-on-danger)] flex items-center justify-center transition-colors cursor-pointer"
                     >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      <Trash2 className="w-5 h-5" aria-hidden="true" />
                     </button>
                   </div>
-                  <div className="px-3 py-2 flex items-center justify-between gap-2 text-xs text-[var(--ksl-text-muted)] ksl-num">
+                  <div className="px-3 py-2 flex items-center justify-between gap-2 text-xs text-[var(--ksl-text-secondary)] ksl-num">
                     <span>
                       {item.width}&times;{item.height}
                     </span>
-                    <span className="font-bold text-[var(--ksl-teal-text)]">
+                    <span className="font-bold text-[var(--ksl-accent-text)]">
                       {formatKb(item.sizeBytes)}
                     </span>
                   </div>
@@ -333,11 +333,11 @@ export default function NewPostPage() {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="new-post-caption"
-                className="block text-sm font-semibold text-[var(--ksl-text)]"
+                className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
               >
                 Caption (optional)
               </label>
-              <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+              <span className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
                 {caption.trim().length} / {MAX_CAPTION_LENGTH}
               </span>
             </div>
@@ -356,9 +356,9 @@ export default function NewPostPage() {
           {progressText ? (
             <div
               role="status"
-              className="rounded-xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] px-3.5 py-2.5 text-sm font-medium text-[var(--ksl-text)] flex items-center gap-2.5"
+              className="rounded-xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] px-3.5 py-2.5 text-sm font-medium text-[var(--ksl-text-primary)] flex items-center gap-3"
             >
-              <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+              <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
               <span>{progressText}</span>
             </div>
           ) : null}
@@ -388,12 +388,12 @@ export default function NewPostPage() {
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
                 <span>Publishing...</span>
               </>
             ) : (
               <>
-                <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Send className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Publish post</span>
               </>
             )}

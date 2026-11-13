@@ -215,7 +215,7 @@ export default function PostsPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="ksl-stagger max-w-2xl mx-auto space-y-5">
       <PageHeader
         kicker="KSL Moments"
         kickerIcon={Camera}
@@ -236,7 +236,7 @@ export default function PostsPage() {
               className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
             >
               <RefreshCw
-                className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
+                className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
               <span className="hidden sm:inline">Refresh</span>
@@ -247,7 +247,7 @@ export default function PostsPage() {
                 to="/posts/new"
                 className={getButtonClasses({ variant: 'primary', size: 'sm' })}
               >
-                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>New post</span>
               </Link>
             ) : null}
@@ -270,7 +270,7 @@ export default function PostsPage() {
       {error ? (
         <div
           role="alert"
-          className="rounded-3xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-6 text-center space-y-3"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-6 text-center space-y-3"
         >
           <div className="space-y-1">
             <p className="text-sm font-semibold text-[var(--ksl-danger-text)] break-words">
@@ -287,7 +287,7 @@ export default function PostsPage() {
             onClick={() => fetchFeed(null)}
             className={getButtonClasses({ variant: 'danger', size: 'sm' })}
           >
-            <RefreshCw className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <RefreshCw className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Try again</span>
           </button>
         </div>
@@ -308,7 +308,7 @@ export default function PostsPage() {
                 to="/posts/new"
                 className={getButtonClasses({ variant: 'primary' })}
               >
-                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Share first photo</span>
               </Link>
             ) : null
@@ -338,7 +338,7 @@ export default function PostsPage() {
               >
                 {loadingMore ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+                    <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
                     <span>Loading more...</span>
                   </>
                 ) : (

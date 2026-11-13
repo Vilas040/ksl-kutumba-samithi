@@ -6,13 +6,13 @@ export default function Badge({
 }) {
   const variants = {
     saffron:
-      'bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)]',
+      'bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]',
     saffronSolid:
-      'bg-[var(--ksl-saffron)] text-white',
+      'bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]',
     teal:
-      'bg-[var(--ksl-teal-soft)] text-[var(--ksl-teal-text)]',
+      'bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]',
     tealSolid:
-      'bg-[var(--ksl-teal)] text-white',
+      'bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]',
     warn:
       'bg-[var(--ksl-warn-soft)] text-[var(--ksl-warn-text)]',
     danger:
@@ -20,12 +20,12 @@ export default function Badge({
     info:
       'bg-[var(--ksl-info-soft)] text-[var(--ksl-info-text)]',
     neutral:
-      'bg-[var(--ksl-surface-subtle)] text-[var(--ksl-text-muted)]',
+      'bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-secondary)]',
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold leading-none ${
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium leading-none ${
         variants[variant] || variants.neutral
       } ${className}`}
     >

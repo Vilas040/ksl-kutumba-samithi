@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="g9" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#be123c"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="22" fill="url(#g9)"/>
+  <rect x="48" y="64" width="144" height="106" rx="18" fill="#ffffff" opacity="0.95"/>
+  <circle cx="120" cy="117" r="30" fill="#be123c"/>
+  <circle cx="120" cy="117" r="15" fill="#fecdd3"/>
+  <circle cx="164" cy="84" r="7" fill="#fb7185"/>
+  <rect x="22" y="186" width="144" height="30" rx="15" fill="#4c0519" opacity="0.88"/>
+  <text x="94" y="206" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="800" fill="#fff1f2" letter-spacing="0.8">CANDID REEL</text>
+</svg>
+

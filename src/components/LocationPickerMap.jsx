@@ -13,7 +13,7 @@ const DEFAULT_LNG = 77.5641;
 function createPinIcon() {
   return L.divIcon({
     className: 'ksl-leaflet-pin',
-    html: `<div style="width:30px;height:38px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 5px rgba(0,0,0,0.35));"><svg width="28" height="36" viewBox="0 0 28 36" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 1C6.82 1 1 6.82 1 14c0 9.75 13 21 13 21s13-11.25 13-21C27 6.82 21.18 1 14 1z" fill="#c24914" stroke="#ffffff" stroke-width="2"/><circle cx="14" cy="14" r="5" fill="#ffffff"/></svg></div>`,
+    html: `<div style="width:30px;height:38px;display:flex;align-items:center;justify-content:center;"><svg width="28" height="36" viewBox="0 0 28 36" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 1C6.82 1 1 6.82 1 14c0 9.75 13 21 13 21s13-11.25 13-21C27 6.82 21.18 1 14 1z" fill="var(--ksl-accent)" stroke="var(--ksl-surface)" stroke-width="2"/><circle cx="14" cy="14" r="5" fill="var(--ksl-surface)"/></svg></div>`,
     iconSize: [30, 38],
     iconAnchor: [15, 36],
   });
@@ -182,13 +182,13 @@ export default function LocationPickerMap({
   }
 
   return (
-    <div className="space-y-2.5 min-w-0">
+    <div className="space-y-3 min-w-0">
       {!readOnly ? (
         <div className="space-y-2">
           <div className="flex items-stretch gap-2 min-w-0">
             <div className="relative flex-1 min-w-0">
               <Search
-                className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -213,7 +213,7 @@ export default function LocationPickerMap({
               className={`${getButtonClasses({ variant: 'secondary', size: 'sm' })} shrink-0`}
             >
               {searching ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
               ) : (
                 <span>Search</span>
               )}
@@ -227,23 +227,23 @@ export default function LocationPickerMap({
           ) : null}
 
           {results.length > 0 ? (
-            <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] divide-y divide-[var(--ksl-border)] overflow-hidden">
+            <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] divide-y divide-[var(--ksl-border)] overflow-hidden">
               {results.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => handlePickResult(item)}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 text-left hover:bg-[var(--ksl-surface-hover)] transition-colors cursor-pointer flex items-start gap-2.5 min-w-0"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-left hover:bg-[var(--ksl-surface-hover)] transition-colors cursor-pointer flex items-start gap-3 min-w-0"
                 >
                   <MapPin
-                    className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0 mt-0.5"
+                    className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[var(--ksl-text)] break-words">
+                    <p className="text-sm font-bold text-[var(--ksl-text-primary)] break-words">
                       {item.name}
                     </p>
-                    <p className="text-xs text-[var(--ksl-text-muted)] break-words">
+                    <p className="text-xs text-[var(--ksl-text-secondary)] break-words">
                       {item.displayName}
                     </p>
                   </div>
@@ -254,7 +254,7 @@ export default function LocationPickerMap({
         </div>
       ) : null}
 
-      <div className="relative rounded-2xl border border-[var(--ksl-border)] overflow-hidden bg-[var(--ksl-surface-subtle)]">
+      <div className="relative rounded-2xl border border-[var(--ksl-border)] overflow-hidden bg-[var(--ksl-surface-muted)]">
         <div
           ref={containerRef}
           className={`w-full ${heightClass} z-0`}
@@ -262,7 +262,7 @@ export default function LocationPickerMap({
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ksl-text-muted)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ksl-text-secondary)]">
         <span>
           &copy; OpenStreetMap contributors &bull; Nominatim search (button press only)
         </span>
@@ -276,7 +276,7 @@ export default function LocationPickerMap({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="organise-location-name"
-              className="text-xs font-bold text-[var(--ksl-text)]"
+              className="text-xs font-bold text-[var(--ksl-text-primary)]"
             >
               Place name {hasCoords ? '(pinned)' : '(optional)'}
             </label>
@@ -307,7 +307,7 @@ export default function LocationPickerMap({
             className={CONTROL_INPUT_CLASSES}
           />
           {hasCoords ? (
-            <p className="text-[11px] text-[var(--ksl-text-subtle)] ksl-num">
+            <p className="text-[11px] text-[var(--ksl-text-muted)] ksl-num">
               Coordinates: {Number(lat).toFixed(5)}, {Number(lng).toFixed(5)}
             </p>
           ) : null}

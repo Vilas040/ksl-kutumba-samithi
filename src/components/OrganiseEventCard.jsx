@@ -128,10 +128,10 @@ export default function OrganiseEventCard({
           </div>
           <Link
             to={`/organise/${event.id}`}
-            className="min-h-[44px] px-2.5 rounded-xl inline-flex items-center gap-1 text-xs font-extrabold text-[var(--ksl-saffron-text)] hover:bg-[var(--ksl-saffron-soft)] transition-colors shrink-0"
+            className="min-h-[44px] px-2.5 rounded-xl inline-flex items-center gap-1 text-xs font-semibold text-[var(--ksl-accent-text)] hover:bg-[var(--ksl-accent-soft)] transition-colors shrink-0"
           >
             <span>Details</span>
-            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            <ChevronRight className="w-5 h-5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -139,11 +139,11 @@ export default function OrganiseEventCard({
         <div className="space-y-1.5 min-w-0">
           <Link
             to={`/organise/${event.id}`}
-            className="min-h-[44px] inline-flex items-center py-1 text-lg font-extrabold text-[var(--ksl-text)] hover:text-[var(--ksl-saffron-text)] leading-snug break-words transition-colors"
+            className="min-h-[44px] inline-flex items-center py-1 text-lg font-semibold text-[var(--ksl-text-primary)] hover:text-[var(--ksl-accent-text)] leading-snug break-words transition-colors"
           >
             {event.name}
           </Link>
-          <div className="flex items-center gap-2 min-w-0 text-xs text-[var(--ksl-text-muted)]">
+          <div className="flex items-center gap-2 min-w-0 text-xs text-[var(--ksl-text-secondary)]">
             <Avatar
               src={event.creator_avatar_url}
               name={event.creator_name}
@@ -151,7 +151,7 @@ export default function OrganiseEventCard({
             />
             <span className="truncate">
               Organised by{' '}
-              <strong className="text-[var(--ksl-text)]">
+              <strong className="text-[var(--ksl-text-primary)]">
                 {isCreator ? 'You' : event.creator_name || 'KSL Friend'}
               </strong>
             </span>
@@ -159,10 +159,10 @@ export default function OrganiseEventCard({
         </div>
 
         {/* Date / Time in IST & Live Countdown */}
-        <div className="space-y-2 rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-3">
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--ksl-text)] min-w-0">
+        <div className="space-y-2 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-3">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--ksl-text-primary)] min-w-0">
             <Calendar
-              className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0"
+              className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0"
               aria-hidden="true"
             />
             <span className="break-words">{formatIstDateTime(event.starts_at)}</span>
@@ -170,12 +170,12 @@ export default function OrganiseEventCard({
 
           {eventState !== 'cancelled' ? (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--ksl-border)]">
-              <span className="inline-flex items-center gap-1.5 text-xs text-[var(--ksl-text-muted)]">
+              <span className="inline-flex items-center gap-1.5 text-xs text-[var(--ksl-text-secondary)]">
                 <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{countdown.isZeroOrPast ? 'Started' : 'Starts in'}</span>
               </span>
               <span
-                className="ksl-num text-sm font-extrabold text-[var(--ksl-teal-text)]"
+                className="ksl-num text-sm font-semibold text-[var(--ksl-accent-text)]"
                 aria-label={`Countdown ${countdown.text}`}
               >
                 {countdown.text}
@@ -187,9 +187,9 @@ export default function OrganiseEventCard({
         {/* Optional Location */}
         {event.location_name || mapsUrl ? (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm min-w-0">
-            <span className="inline-flex items-center gap-1.5 text-[var(--ksl-text)] font-semibold min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[var(--ksl-text-primary)] font-semibold min-w-0">
               <MapPin
-                className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0"
+                className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0"
                 aria-hidden="true"
               />
               <span className="break-words">{event.location_name || 'Pinned location'}</span>
@@ -200,7 +200,7 @@ export default function OrganiseEventCard({
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] px-2.5 rounded-xl inline-flex items-center gap-1 text-xs font-extrabold text-[var(--ksl-teal-text)] hover:bg-[var(--ksl-teal-soft)] transition-colors shrink-0"
+                className="min-h-[44px] px-2.5 rounded-xl inline-flex items-center gap-1 text-xs font-semibold text-[var(--ksl-accent-text)] hover:bg-[var(--ksl-accent-soft)] transition-colors shrink-0"
               >
                 <span>Open in Google Maps</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -210,13 +210,13 @@ export default function OrganiseEventCard({
         ) : null}
 
         {/* Attendance Summary */}
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ksl-text-muted)] ksl-num">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ksl-text-secondary)] ksl-num">
           <span className="inline-flex items-center gap-1">
             <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{Number(event.total_invited || 0) + 1} total</span>
           </span>
           <span>&bull;</span>
-          <span className="text-[var(--ksl-teal-text)] font-bold">
+          <span className="text-[var(--ksl-accent-text)] font-bold">
             {Number(event.going_count || 0) + 1} There
           </span>
           <span>&bull;</span>
@@ -246,9 +246,9 @@ export default function OrganiseEventCard({
               })}
             >
               {rsvpBusy ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
               ) : (
-                <Check className="w-4 h-4" aria-hidden="true" />
+                <Check className="w-5 h-5" aria-hidden="true" />
               )}
               <span>I&apos;m there</span>
             </button>
@@ -262,7 +262,7 @@ export default function OrganiseEventCard({
                 size: 'sm',
               })}
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="w-5 h-5" aria-hidden="true" />
               <span>I&apos;m not there</span>
             </button>
           </>
@@ -280,7 +280,7 @@ export default function OrganiseEventCard({
                   size: 'sm',
                 })}
               >
-                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Lock className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>I&apos;m there</span>
               </button>
 
@@ -293,12 +293,12 @@ export default function OrganiseEventCard({
                   size: 'sm',
                 })}
               >
-                <X className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <X className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>I&apos;m not there</span>
               </button>
             </div>
-            <p className="text-xs font-semibold text-[var(--ksl-text-muted)] inline-flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 shrink-0 text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+            <p className="text-xs font-semibold text-[var(--ksl-text-secondary)] inline-flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 shrink-0 text-[var(--ksl-accent-text)]" aria-hidden="true" />
               <span>Opens 30 mins prior to the event time</span>
             </p>
           </div>
@@ -312,9 +312,9 @@ export default function OrganiseEventCard({
             className={getButtonClasses({ variant: 'primary', size: 'sm' })}
           >
             {splitBusy ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
             ) : (
-              <IndianRupee className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <IndianRupee className="w-5 h-5 shrink-0" aria-hidden="true" />
             )}
             <span className="truncate max-w-[14rem]">
               Split {event.name} expenses
@@ -328,7 +328,7 @@ export default function OrganiseEventCard({
             onClick={() => navigate(`/expenses/${event.expense_event_id}`)}
             className={getButtonClasses({ variant: 'teal', size: 'sm' })}
           >
-            <Receipt className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <Receipt className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Open expenses</span>
           </button>
         ) : null}

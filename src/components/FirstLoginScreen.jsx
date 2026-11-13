@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LogOut, Sparkles } from 'lucide-react';
 import BrandMark from './BrandMark';
+import ThemeToggleButton from './ThemeToggleButton';
 import { Badge, Card, CONTROL_INPUT_CLASSES, getButtonClasses } from './ui';
 import { useAuth } from '../hooks/useAuth';
 
@@ -25,15 +26,18 @@ export default function FirstLoginScreen() {
   }
 
   return (
-    <div className="min-h-dvh bg-[var(--ksl-bg)] text-[var(--ksl-text)] safe-top safe-bottom safe-x px-4 py-6 sm:py-12">
+    <div className="min-h-dvh bg-[var(--ksl-bg)] text-[var(--ksl-text-primary)] safe-top safe-bottom safe-x px-4 py-6 sm:py-12">
+      <div className="flex justify-end max-w-md mx-auto mb-3">
+        <ThemeToggleButton showLabel />
+      </div>
       <Card variant="elevated" padding="p-5 sm:p-8" className="w-full max-w-md mx-auto space-y-5">
         <div className="flex items-center gap-3 min-w-0">
           <BrandMark sizeClass="w-10 h-10" />
           <div className="min-w-0">
-            <p className="font-extrabold text-base text-[var(--ksl-text)] truncate">
+            <p className="font-semibold text-base text-[var(--ksl-text-primary)] truncate">
               KSL Kutumba Samithi
             </p>
-            <p className="text-xs text-[var(--ksl-text-muted)] truncate">
+            <p className="text-xs text-[var(--ksl-text-secondary)] truncate">
               {user?.email || 'Welcome!'}
             </p>
           </div>
@@ -43,10 +47,10 @@ export default function FirstLoginScreen() {
           <Badge variant="warn" icon={Sparkles}>
             First-time setup
           </Badge>
-          <h1 className="text-[clamp(1.35rem,4vw,1.75rem)] font-extrabold text-[var(--ksl-text)] leading-tight break-words">
+          <h1 className="text-[clamp(1.35rem,4vw,1.75rem)] font-semibold text-[var(--ksl-text-primary)] leading-tight break-words">
             What should we call you?
           </h1>
-          <p className="text-sm text-[var(--ksl-text-muted)] leading-relaxed break-words">
+          <p className="text-sm text-[var(--ksl-text-secondary)] leading-relaxed break-words">
             Pick the name or nickname your Kumaraswamy Layout friends know you
             by.
           </p>
@@ -56,7 +60,7 @@ export default function FirstLoginScreen() {
           <div className="space-y-1.5">
             <label
               htmlFor="display-name-input"
-              className="block text-sm font-semibold text-[var(--ksl-text)]"
+              className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
             >
               Your name
             </label>
@@ -85,7 +89,7 @@ export default function FirstLoginScreen() {
             </p>
           ) : null}
 
-          <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="submit"
               disabled={saving || !name.trim()}
@@ -100,7 +104,7 @@ export default function FirstLoginScreen() {
               disabled={saving}
               className={getButtonClasses({ variant: 'secondary' })}
             >
-              <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <LogOut className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Log out</span>
             </button>
           </div>

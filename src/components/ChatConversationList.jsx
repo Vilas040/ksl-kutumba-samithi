@@ -140,7 +140,7 @@ function NewDirectChatModal({
 
         <div className="relative">
           <Search
-            className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -154,16 +154,16 @@ function NewDirectChatModal({
         </div>
 
         {loading ? (
-          <div className="py-8 flex items-center justify-center gap-2.5 text-sm text-[var(--ksl-text-muted)]">
-            <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+          <div className="py-8 flex items-center justify-center gap-3 text-sm text-[var(--ksl-text-secondary)]">
+            <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
             <span>Loading friends...</span>
           </div>
         ) : members.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] p-6 text-center text-sm text-[var(--ksl-text-muted)]">
+          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] p-6 text-center text-sm text-[var(--ksl-text-secondary)]">
             No other active KSL members yet.
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] p-6 text-center text-sm text-[var(--ksl-text-muted)]">
+          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] p-6 text-center text-sm text-[var(--ksl-text-secondary)]">
             No friends matched &ldquo;{search}&rdquo;.
           </div>
         ) : (
@@ -177,22 +177,22 @@ function NewDirectChatModal({
                   type="button"
                   disabled={Boolean(startingId)}
                   onClick={() => handleStartChat(friend.id)}
-                  className="w-full min-h-[56px] px-3.5 py-2 rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] hover:bg-[var(--ksl-saffron-soft)]/50 hover:border-[var(--ksl-saffron)] disabled:opacity-60 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                  className="w-full min-h-[56px] px-3.5 py-2 rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] hover:bg-[var(--ksl-accent-soft)]/50 hover:border-[var(--ksl-accent)] disabled:opacity-60 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <Avatar src={friend.avatar_url} name={name} sizeClass="w-10 h-10 text-sm" />
                     <div className="min-w-0">
-                      <p className="font-bold text-sm text-[var(--ksl-text)] truncate">{name}</p>
-                      <p className="text-[11px] text-[var(--ksl-text-subtle)]">
+                      <p className="font-bold text-sm text-[var(--ksl-text-primary)] truncate">{name}</p>
+                      <p className="text-[11px] text-[var(--ksl-text-muted)]">
                         {formatRoleLabel(friend.role)}
                       </p>
                     </div>
                   </div>
 
                   {busy ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+                    <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
                   ) : (
-                    <span className="text-xs font-bold text-[var(--ksl-saffron-text)] shrink-0">
+                    <span className="text-xs font-bold text-[var(--ksl-accent-text)] shrink-0">
                       Message
                     </span>
                   )}
@@ -218,13 +218,13 @@ export default function ChatConversationList({
   const [newChatOpen, setNewChatOpen] = useState(false);
 
   return (
-    <div className="flex flex-col h-full min-w-0 bg-[var(--ksl-surface)] rounded-3xl border border-[var(--ksl-border)] shadow-ksl-sm overflow-hidden">
+    <div className="flex flex-col h-full min-w-0 bg-[var(--ksl-surface)] rounded-2xl border border-[var(--ksl-border)] shadow-ksl-sm overflow-hidden">
       <div className="shrink-0 px-4 py-3.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-2 min-w-0">
         <div className="min-w-0">
-          <h1 className="text-lg font-extrabold text-[var(--ksl-text)] truncate">
+          <h1 className="text-lg font-semibold text-[var(--ksl-text-primary)] truncate">
             Chats
           </h1>
-          <p className="text-xs text-[var(--ksl-text-subtle)] truncate">
+          <p className="text-xs text-[var(--ksl-text-muted)] truncate">
             Group &amp; private 1:1 messages
           </p>
         </div>
@@ -234,21 +234,21 @@ export default function ChatConversationList({
           onClick={() => setNewChatOpen(true)}
           className={getButtonClasses({ variant: 'primary', size: 'sm', className: 'shrink-0' })}
         >
-          <MessageSquarePlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <MessageSquarePlus className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>New chat</span>
         </button>
       </div>
 
       <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
         {loading && conversations.length === 0 ? (
-          <div className="py-12 flex items-center justify-center gap-2.5 text-sm text-[var(--ksl-text-muted)]">
-            <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+          <div className="py-12 flex items-center justify-center gap-3 text-sm text-[var(--ksl-text-secondary)]">
+            <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
             <span>Loading chats...</span>
           </div>
         ) : error ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 space-y-2.5 text-sm text-[var(--ksl-danger-text)]"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 space-y-3 text-sm text-[var(--ksl-danger-text)]"
           >
             <p className="font-semibold break-words">{error.message}</p>
             {error.code ? (
@@ -304,14 +304,14 @@ export default function ChatConversationList({
                 onClick={() => onSelectConversation(conv.id)}
                 className={`w-full min-h-[68px] p-3 rounded-2xl border flex items-center gap-3 text-left transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-[var(--ksl-saffron-soft)] border-[var(--ksl-saffron)]'
-                    : 'bg-transparent border-transparent hover:bg-[var(--ksl-surface-subtle)] hover:border-[var(--ksl-border)]'
+                    ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-accent)]'
+                    : 'bg-transparent border-transparent hover:bg-[var(--ksl-surface-muted)] hover:border-[var(--ksl-border)]'
                 }`}
               >
                 {isGroup ? (
                   <div
-                    className={`w-11 h-11 rounded-full text-white flex items-center justify-center shrink-0 shadow-ksl-sm ${
-                      isCircleGroup ? 'bg-[var(--ksl-teal)]' : 'bg-[var(--ksl-saffron)]'
+                    className={`w-11 h-11 rounded-full text-[var(--ksl-on-media)] flex items-center justify-center shrink-0 shadow-ksl-sm ${
+                      isCircleGroup ? 'bg-[var(--ksl-accent)]' : 'bg-[var(--ksl-accent)]'
                     }`}
                   >
                     <Users className="w-5 h-5" aria-hidden="true" />
@@ -327,15 +327,15 @@ export default function ChatConversationList({
                 <div className="flex-1 min-w-0 space-y-0.5">
                   <div className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <p className="font-extrabold text-sm text-[var(--ksl-text)] truncate">
+                      <p className="font-semibold text-sm text-[var(--ksl-text-primary)] truncate">
                         {title}
                       </p>
                       {isGroup ? (
                         <span
                           className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
                             isCircleGroup
-                              ? 'bg-[var(--ksl-teal-soft)] text-[var(--ksl-teal-text)]'
-                              : 'bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)]'
+                              ? 'bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]'
+                              : 'bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]'
                           }`}
                         >
                           {isCircleGroup ? 'Circle' : 'Everyone'}
@@ -346,8 +346,8 @@ export default function ChatConversationList({
                       <span
                         className={`text-[11px] shrink-0 ksl-num ${
                           unread > 0
-                            ? 'font-extrabold text-[var(--ksl-saffron-text)]'
-                            : 'text-[var(--ksl-text-subtle)]'
+                            ? 'font-semibold text-[var(--ksl-accent-text)]'
+                            : 'text-[var(--ksl-text-muted)]'
                         }`}
                       >
                         {formatChatListTime(conv.last_message_at)}
@@ -359,10 +359,10 @@ export default function ChatConversationList({
                     <p
                       className={`text-xs truncate ${
                         conv.last_message_deleted
-                          ? 'italic text-[var(--ksl-text-subtle)]'
+                          ? 'italic text-[var(--ksl-text-muted)]'
                           : unread > 0
-                            ? 'font-semibold text-[var(--ksl-text)]'
-                            : 'text-[var(--ksl-text-muted)]'
+                            ? 'font-semibold text-[var(--ksl-text-primary)]'
+                            : 'text-[var(--ksl-text-secondary)]'
                       }`}
                     >
                       {previewText}
@@ -371,7 +371,7 @@ export default function ChatConversationList({
                     {unread > 0 ? (
                       <span
                         aria-label={`${unread} unread messages`}
-                        className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[var(--ksl-saffron)] text-white text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 ksl-num"
+                        className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] text-[11px] font-semibold inline-flex items-center justify-center shrink-0 ksl-num"
                       >
                         {unread > 99 ? '99+' : unread}
                       </span>

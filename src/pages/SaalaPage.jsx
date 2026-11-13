@@ -266,7 +266,7 @@ export default function SaalaPage() {
   }
 
   return (
-    <div className="space-y-6 pb-8 min-w-0">
+    <div className="ksl-stagger space-y-6 pb-8 min-w-0">
       <PageHeader
         kicker="Peer loans"
         kickerIcon={HandCoins}
@@ -282,7 +282,7 @@ export default function SaalaPage() {
               className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
             >
               <RefreshCw
-                className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
+                className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
               <span>Refresh</span>
@@ -292,7 +292,7 @@ export default function SaalaPage() {
               onClick={() => setAskOpen(true)}
               className={getButtonClasses({ variant: 'primary' })}
             >
-              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Ask for Saala</span>
             </button>
           </div>
@@ -304,7 +304,7 @@ export default function SaalaPage() {
           role="alert"
           className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 flex items-start justify-between gap-3 text-sm text-[var(--ksl-danger-text)]"
         >
-          <div className="flex items-start gap-2.5 min-w-0">
+          <div className="flex items-start gap-3 min-w-0">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <p className="font-bold break-words">{error.message}</p>
@@ -326,7 +326,7 @@ export default function SaalaPage() {
       {actionError ? (
         <div
           role="alert"
-          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-3 text-sm text-[var(--ksl-danger-text)]"
         >
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <p className="font-semibold break-words">{actionError.message}</p>
@@ -340,13 +340,13 @@ export default function SaalaPage() {
             <div className="space-y-0.5">
               <h2
                 id="saala-waiting-heading"
-                className="text-lg font-extrabold text-[var(--ksl-text)] flex items-center gap-2"
+                className="text-lg font-semibold text-[var(--ksl-text-primary)] flex items-center gap-2"
               >
-                <Clock className="w-5 h-5 text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+                <Clock className="w-5 h-5 text-[var(--ksl-accent-text)]" aria-hidden="true" />
                 <span>Waiting for you</span>
                 <Badge variant="saffron">{waitingList.length}</Badge>
               </h2>
-              <p className="text-xs text-[var(--ksl-text-muted)]">
+              <p className="text-xs text-[var(--ksl-text-secondary)]">
                 Confirm only after money actually arrives in your bank/UPI or cash
               </p>
             </div>
@@ -363,7 +363,7 @@ export default function SaalaPage() {
                   key={`${item.payment_kind}-${item.id}`}
                   variant="elevated"
                   padding="p-4 sm:p-5"
-                  className="space-y-3 border-[var(--ksl-saffron)]/35"
+                  className="space-y-3 border-[var(--ksl-accent)]/35"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
@@ -373,23 +373,23 @@ export default function SaalaPage() {
                         sizeClass="w-10 h-10 text-xs"
                       />
                       <div className="min-w-0">
-                        <p className="text-sm font-extrabold text-[var(--ksl-text)] truncate">
+                        <p className="text-sm font-semibold text-[var(--ksl-text-primary)] truncate">
                           {isRepay
                             ? `${item.counterparty_name} repaid you`
                             : `${item.counterparty_name} wants to lend`}
                         </p>
-                        <p className="text-xs text-[var(--ksl-text-muted)] truncate">
+                        <p className="text-xs text-[var(--ksl-text-secondary)] truncate">
                           {item.request_reason}
                         </p>
                       </div>
                     </div>
 
-                    <p className="text-lg font-extrabold text-[var(--ksl-teal-text)] ksl-num shrink-0">
+                    <p className="text-lg font-semibold text-[var(--ksl-accent-text)] ksl-num shrink-0">
                       {formatPaise(item.amount_paise)}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ksl-text-muted)]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ksl-text-secondary)]">
                     <Badge variant="neutral">
                       {String(item.method || 'upi').toUpperCase()}
                     </Badge>
@@ -416,7 +416,7 @@ export default function SaalaPage() {
                         className: 'flex-1',
                       })}
                     >
-                      <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <Check className="w-5 h-5 shrink-0" aria-hidden="true" />
                       <span>{busy ? 'Confirming...' : 'Received'}</span>
                     </button>
                     <button
@@ -439,7 +439,7 @@ export default function SaalaPage() {
                         className: 'flex-1',
                       })}
                     >
-                      <X className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <X className="w-5 h-5 shrink-0" aria-hidden="true" />
                       <span>Not received</span>
                     </button>
                   </div>
@@ -489,7 +489,7 @@ export default function SaalaPage() {
                 onClick={() => setAskOpen(true)}
                 className={getButtonClasses({ variant: 'primary' })}
               >
-                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Ask for Saala</span>
               </button>
             ) : null
@@ -524,19 +524,19 @@ export default function SaalaPage() {
               >
                 <div className="space-y-3 min-w-0">
                   <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1 basis-[150px]">
+                    <div className="flex items-center gap-3 min-w-0 flex-1 basis-[150px]">
                       <Avatar
                         src={req.borrower_avatar_url}
                         name={req.borrower_name}
                         sizeClass="w-10 h-10 text-xs shrink-0"
                       />
                       <div className="min-w-0">
-                        <p className="text-sm font-extrabold text-[var(--ksl-text)] truncate">
+                        <p className="text-sm font-semibold text-[var(--ksl-text-primary)] truncate">
                           {req.borrower_name}
                           {isBorrower ? ' (You)' : ''}
                         </p>
                         {createdRel ? (
-                          <p className="text-[11px] text-[var(--ksl-text-subtle)] ksl-num">
+                          <p className="text-[11px] text-[var(--ksl-text-muted)] ksl-num">
                             {createdRel}
                           </p>
                         ) : null}
@@ -550,10 +550,10 @@ export default function SaalaPage() {
                   </div>
 
                   <div className="space-y-1 min-w-0">
-                    <p className="text-xl font-extrabold text-[var(--ksl-text)] ksl-num">
+                    <p className="text-xl font-semibold text-[var(--ksl-text-primary)] ksl-num">
                       {formatPaise(asked)}
                     </p>
-                    <p className="text-sm text-[var(--ksl-text)] leading-snug [overflow-wrap:anywhere]">
+                    <p className="text-sm text-[var(--ksl-text-primary)] leading-snug [overflow-wrap:anywhere]">
                       {req.reason}
                     </p>
                   </div>
@@ -569,10 +569,10 @@ export default function SaalaPage() {
                     req.status === 'repaying' ||
                     req.status === 'closed') ? (
                     <div className="flex items-center justify-between text-xs pt-0.5">
-                      <span className="text-[var(--ksl-text-muted)] font-medium">
+                      <span className="text-[var(--ksl-text-secondary)] font-medium">
                         Repaid overall
                       </span>
-                      <span className="font-extrabold text-[var(--ksl-teal-text)] ksl-num">
+                      <span className="font-semibold text-[var(--ksl-accent-text)] ksl-num">
                         {formatPaise(req.repaid_paise)} / {formatPaise(confirmed)}
                       </span>
                     </div>
@@ -580,8 +580,8 @@ export default function SaalaPage() {
 
                   {/* Personal lender summary (only caller's own figures; never others') */}
                   {(myConfirmedLent > 0n || myPendingLent > 0n) ? (
-                    <div className="rounded-xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--ksl-text)] ksl-num">
+                    <div className="rounded-xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--ksl-text-primary)] ksl-num">
                         You lent {formatPaise(myConfirmedLent)}
                         {myPendingLent > 0n
                           ? ` (+${formatPaise(myPendingLent)} pending)`
@@ -589,10 +589,10 @@ export default function SaalaPage() {
                       </span>
                       {myConfirmedLent > 0n ? (
                         <span
-                          className={`font-extrabold ksl-num ${
+                          className={`font-semibold ksl-num ${
                             myOutstanding > 0n
-                              ? 'text-[var(--ksl-saffron-text)]'
-                              : 'text-[var(--ksl-teal-text)]'
+                              ? 'text-[var(--ksl-accent-text)]'
+                              : 'text-[var(--ksl-accent-text)]'
                           }`}
                         >
                           {myOutstanding > 0n
@@ -633,7 +633,7 @@ export default function SaalaPage() {
                         className: 'flex-1 min-w-[7rem]',
                       })}
                     >
-                      <HandCoins className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <HandCoins className="w-5 h-5 shrink-0" aria-hidden="true" />
                       <span>Lend</span>
                     </button>
                   ) : null}
@@ -653,7 +653,7 @@ export default function SaalaPage() {
                         ? 'Repay lenders & details'
                         : 'Details & activity'}
                     </span>
-                    <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <ChevronRight className="w-5 h-5 shrink-0" aria-hidden="true" />
                   </button>
                 </div>
               </Card>
@@ -663,8 +663,8 @@ export default function SaalaPage() {
       )}
 
       {/* Privacy & separation footer note */}
-      <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-4 flex items-start gap-3 text-xs text-[var(--ksl-text-muted)]">
-        <Info className="w-4 h-4 shrink-0 mt-0.5 text-[var(--ksl-text-subtle)]" aria-hidden="true" />
+      <div className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-4 flex items-start gap-3 text-xs text-[var(--ksl-text-secondary)]">
+        <Info className="w-5 h-5 shrink-0 mt-0.5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
         <p>
           Saala balances stay completely separate from Expenses and Settle up. Lender names and individual amounts are visible only to the borrower and each lender.
         </p>

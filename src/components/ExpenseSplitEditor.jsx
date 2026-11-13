@@ -471,8 +471,8 @@ export default function ExpenseSplitEditor({
   return (
     <div className="space-y-3 pt-3 border-t border-[var(--ksl-border)]">
       <div className="space-y-0.5">
-        <h3 className="text-sm font-bold text-[var(--ksl-text)]">{heading}</h3>
-        <p className="text-xs text-[var(--ksl-text-muted)]">{subtitle}</p>
+        <h3 className="text-sm font-bold text-[var(--ksl-text-primary)]">{heading}</h3>
+        <p className="text-xs text-[var(--ksl-text-secondary)]">{subtitle}</p>
       </div>
 
       <div
@@ -491,8 +491,8 @@ export default function ExpenseSplitEditor({
               onClick={() => setSplitType(mode.id)}
               className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white shadow-ksl-sm'
-                  : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                  ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                  : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)]'
               }`}
             >
               {mode.label}
@@ -503,20 +503,20 @@ export default function ExpenseSplitEditor({
 
       {/* MODE 1: EQUAL */}
       {splitType === 'equal' ? (
-        <div className="space-y-2.5 pt-1">
+        <div className="space-y-3 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-[var(--ksl-text)] ksl-num">
+              <p className="text-xs font-bold text-[var(--ksl-text-primary)] ksl-num">
                 Divide equally among ({splitUserIds.length}/{participants.length})
               </p>
               {equalPreview ? (
-                <p className="text-xs font-bold text-[var(--ksl-teal-text)] ksl-num">
+                <p className="text-xs font-bold text-[var(--ksl-accent-text)] ksl-num">
                   {equalPreview.minShare === equalPreview.maxShare
                     ? `${formatPaise(equalPreview.minShare)} each`
                     : `${formatPaise(equalPreview.minShare)} – ${formatPaise(equalPreview.maxShare)} each (exact paise split)`}
                 </p>
               ) : (
-                <p className="text-xs text-[var(--ksl-text-subtle)]">
+                <p className="text-xs text-[var(--ksl-text-muted)]">
                   Select who shares this bill
                 </p>
               )}
@@ -553,29 +553,29 @@ export default function ExpenseSplitEditor({
                   onClick={() => handleToggleSplitUser(person.user_id)}
                   className={`min-h-[52px] px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
                     checked
-                      ? 'bg-[var(--ksl-saffron-soft)]/55 border-[var(--ksl-saffron)]'
+                      ? 'bg-[var(--ksl-accent-soft)]/55 border-[var(--ksl-accent)]'
                       : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] opacity-85'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex items-center gap-3 min-w-0">
                     <span
                       className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                         checked
-                          ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white'
+                          ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)]'
                           : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-transparent'
                       }`}
                       aria-hidden="true"
                     >
-                      <Check className="w-4 h-4" />
+                      <Check className="w-5 h-5" />
                     </span>
-                    <span className="font-semibold text-sm text-[var(--ksl-text)] truncate">
+                    <span className="font-semibold text-sm text-[var(--ksl-text-primary)] truncate">
                       {person.display_name}
                       {isMe ? ' (You)' : ''}
                     </span>
                   </span>
 
                   {checked && sharePaise !== undefined ? (
-                    <span className="text-xs font-extrabold text-[var(--ksl-saffron-text)] shrink-0 ksl-num">
+                    <span className="text-xs font-semibold text-[var(--ksl-accent-text)] shrink-0 ksl-num">
                       {formatPaise(sharePaise)}
                     </span>
                   ) : null}
@@ -588,10 +588,10 @@ export default function ExpenseSplitEditor({
 
       {/* MODE 2: EXACT AMOUNTS (CUSTOM) */}
       {splitType === 'custom' ? (
-        <div className="space-y-2.5 pt-1">
+        <div className="space-y-3 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-[var(--ksl-text)]">
+              <span className="text-xs font-bold text-[var(--ksl-text-primary)]">
                 Enter exact ₹ per person
               </span>
               {totalPaise !== null ? (
@@ -653,15 +653,15 @@ export default function ExpenseSplitEditor({
               return (
                 <div
                   key={person.user_id}
-                  className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0"
+                  className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0">
                     <Avatar
                       src={person.avatar_url}
                       name={person.display_name}
                       sizeClass="w-9 h-9 text-xs"
                     />
-                    <span className="font-bold text-sm text-[var(--ksl-text)] truncate">
+                    <span className="font-bold text-sm text-[var(--ksl-text-primary)] truncate">
                       {person.display_name}
                       {isMe ? ' (You)' : ''}
                     </span>
@@ -670,7 +670,7 @@ export default function ExpenseSplitEditor({
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <div className="relative w-32">
                       <span
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-muted)]"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-secondary)]"
                         aria-hidden="true"
                       >
                         ₹
@@ -699,7 +699,7 @@ export default function ExpenseSplitEditor({
                         className={getButtonClasses({
                           variant: 'secondary',
                           size: 'sm',
-                          className: 'text-[var(--ksl-saffron-text)] whitespace-nowrap',
+                          className: 'text-[var(--ksl-accent-text)] whitespace-nowrap',
                         })}
                       >
                         Fill rest
@@ -715,10 +715,10 @@ export default function ExpenseSplitEditor({
 
       {/* MODE 3: PERCENTAGE */}
       {splitType === 'percentage' ? (
-        <div className="space-y-2.5 pt-1">
+        <div className="space-y-3 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-[var(--ksl-text)]">
+              <span className="text-xs font-bold text-[var(--ksl-text-primary)]">
                 Enter % per person (up to 2 decimals)
               </span>
               <Badge
@@ -771,21 +771,21 @@ export default function ExpenseSplitEditor({
               return (
                 <div
                   key={person.user_id}
-                  className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0"
+                  className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0">
                     <Avatar
                       src={person.avatar_url}
                       name={person.display_name}
                       sizeClass="w-9 h-9 text-xs"
                     />
                     <div className="min-w-0">
-                      <p className="font-bold text-sm text-[var(--ksl-text)] truncate">
+                      <p className="font-bold text-sm text-[var(--ksl-text-primary)] truncate">
                         {person.display_name}
                         {isMe ? ' (You)' : ''}
                       </p>
                       {computedPaise !== undefined ? (
-                        <p className="text-xs font-bold text-[var(--ksl-teal-text)] ksl-num">
+                        <p className="text-xs font-bold text-[var(--ksl-accent-text)] ksl-num">
                           Share: {formatPaise(computedPaise)}
                         </p>
                       ) : null}
@@ -810,7 +810,7 @@ export default function ExpenseSplitEditor({
                         className={`${CONTROL_INPUT_CLASSES} pr-8 font-bold ksl-num`}
                       />
                       <Percent
-                        className="w-4 h-4 text-[var(--ksl-text-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-4 h-4 text-[var(--ksl-text-secondary)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                     </div>
@@ -827,7 +827,7 @@ export default function ExpenseSplitEditor({
         <div className="space-y-3 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-[var(--ksl-text)] ksl-num">
+              <span className="text-xs font-bold text-[var(--ksl-text-primary)] ksl-num">
                 Items ({itemRows.length})
               </span>
               {totalPaise !== null ? (
@@ -906,7 +906,7 @@ export default function ExpenseSplitEditor({
 
                     <div className="relative">
                       <span
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-muted)]"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-secondary)]"
                         aria-hidden="true"
                       >
                         ₹
@@ -933,14 +933,14 @@ export default function ExpenseSplitEditor({
                       aria-label={`Remove item ${idx + 1}`}
                       className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--ksl-danger-border)] bg-[var(--ksl-danger-soft)] hover:opacity-90 text-[var(--ksl-danger-text)] flex items-center justify-center shrink-0 cursor-pointer"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-5 h-5" />
                     </button>
                   ) : null}
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)] inline-flex items-center gap-1 ksl-num">
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)] inline-flex items-center gap-1 ksl-num">
                       <Users className="w-3 h-3" aria-hidden="true" />
                       <span>Shared by ({row.assignedUserIds.length})</span>
                     </span>
@@ -951,7 +951,7 @@ export default function ExpenseSplitEditor({
                           assignedUserIds: participants.map((p) => p.user_id),
                         })
                       }
-                      className="min-h-[44px] px-2.5 text-xs font-bold text-[var(--ksl-saffron-text)] hover:underline cursor-pointer"
+                      className="min-h-[44px] px-2.5 text-xs font-bold text-[var(--ksl-accent-text)] hover:underline cursor-pointer"
                     >
                       Select all
                     </button>
@@ -967,13 +967,13 @@ export default function ExpenseSplitEditor({
                           onClick={() => handleToggleItemAssignee(row.key, person.user_id)}
                           className={`min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                             selected
-                              ? 'bg-[var(--ksl-saffron-soft)]/70 border-[var(--ksl-saffron)] text-[var(--ksl-text)]'
-                              : 'bg-[var(--ksl-surface-subtle)] border-[var(--ksl-border)] text-[var(--ksl-text-muted)]'
+                              ? 'bg-[var(--ksl-accent-soft)]/70 border-[var(--ksl-accent)] text-[var(--ksl-text-primary)]'
+                              : 'bg-[var(--ksl-surface-muted)] border-[var(--ksl-border)] text-[var(--ksl-text-secondary)]'
                           }`}
                         >
                           <Check
                             className={`w-3.5 h-3.5 shrink-0 ${
-                              selected ? 'text-[var(--ksl-saffron-text)]' : 'opacity-25'
+                              selected ? 'text-[var(--ksl-accent-text)]' : 'opacity-25'
                             }`}
                             aria-hidden="true"
                           />
@@ -991,12 +991,12 @@ export default function ExpenseSplitEditor({
           </div>
 
           {itemAnalysis.previewShares ? (
-            <div className="rounded-2xl bg-[var(--ksl-teal-soft)] border border-[var(--ksl-border)] p-3.5 space-y-1.5">
-              <p className="text-xs font-extrabold text-[var(--ksl-teal-text)] inline-flex items-center gap-1.5">
+            <div className="rounded-2xl bg-[var(--ksl-accent-soft)] border border-[var(--ksl-border)] p-3.5 space-y-1.5">
+              <p className="text-xs font-semibold text-[var(--ksl-accent-text)] inline-flex items-center gap-1.5">
                 <Receipt className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Per-person total from items</span>
               </p>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[var(--ksl-text)] ksl-num">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[var(--ksl-text-primary)] ksl-num">
                 {itemAnalysis.previewShares.map((s) => {
                   const person = participants.find((p) => p.user_id === s.user_id);
                   return (

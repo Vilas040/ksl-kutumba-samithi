@@ -182,7 +182,7 @@ function AddPeopleSheet({
       closeDisabled={saving}
       maxWidthClass="sm:max-w-md"
       footer={
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -199,7 +199,7 @@ function AddPeopleSheet({
           >
             {saving ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                 <span>Adding...</span>
               </>
             ) : (
@@ -224,7 +224,7 @@ function AddPeopleSheet({
 
         <div className="relative">
           <Search
-            className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -238,16 +238,16 @@ function AddPeopleSheet({
         </div>
 
         {loading ? (
-          <div className="py-8 flex items-center justify-center gap-2.5 text-sm text-[var(--ksl-text-muted)]">
-            <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+          <div className="py-8 flex items-center justify-center gap-3 text-sm text-[var(--ksl-text-secondary)]">
+            <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
             <span>Loading friends...</span>
           </div>
         ) : members.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] p-6 text-center text-sm text-[var(--ksl-text-muted)]">
+          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] p-6 text-center text-sm text-[var(--ksl-text-secondary)]">
             Every approved KSL member is already in this trip.
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] p-6 text-center text-sm text-[var(--ksl-text-muted)]">
+          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] p-6 text-center text-sm text-[var(--ksl-text-secondary)]">
             No friends matched &ldquo;{search}&rdquo;.
           </div>
         ) : (
@@ -262,26 +262,26 @@ function AddPeopleSheet({
                   onClick={() => togglePick(m.id)}
                   className={`w-full min-h-[52px] px-3.5 py-2 rounded-2xl border flex items-center gap-3 text-left transition-colors cursor-pointer ${
                     checked
-                      ? 'bg-[var(--ksl-saffron-soft)]/60 border-[var(--ksl-saffron)]'
-                      : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-subtle)]'
+                      ? 'bg-[var(--ksl-accent-soft)]/60 border-[var(--ksl-accent)]'
+                      : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] hover:bg-[var(--ksl-surface-muted)]'
                   }`}
                 >
                   <span
                     className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                       checked
-                        ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white'
+                        ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)]'
                         : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-transparent'
                     }`}
                     aria-hidden="true"
                   >
-                    <Check className="w-4 h-4" />
+                    <Check className="w-5 h-5" />
                   </span>
                   <Avatar src={m.avatar_url} name={displayName} sizeClass="w-9 h-9 text-xs" />
                   <div className="min-w-0">
-                    <p className="font-bold text-sm text-[var(--ksl-text)] truncate">
+                    <p className="font-bold text-sm text-[var(--ksl-text-primary)] truncate">
                       {displayName}
                     </p>
-                    <p className="text-[11px] text-[var(--ksl-text-subtle)]">
+                    <p className="text-[11px] text-[var(--ksl-text-muted)]">
                       {formatRoleLabel(m.role)}
                     </p>
                   </div>
@@ -805,15 +805,15 @@ export default function EventDetailPage() {
     return (
       <section className="max-w-xl mx-auto space-y-4">
         <Link to="/expenses" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>Back to Expenses</span>
         </Link>
 
         <div
           role="alert"
-          className="rounded-3xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-6 space-y-3 text-sm text-[var(--ksl-danger-text)]"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-6 space-y-3 text-sm text-[var(--ksl-danger-text)]"
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5 min-w-0">
               <p className="font-bold text-base break-words">
@@ -844,7 +844,7 @@ export default function EventDetailPage() {
           to={isDailyMiniEvent ? '/daily' : '/expenses'}
           className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
         >
-          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>{isDailyMiniEvent ? 'Back to Daily' : 'All Expenses'}</span>
         </Link>
 
@@ -859,7 +859,7 @@ export default function EventDetailPage() {
                 }}
                 className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
               >
-                <Edit3 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Edit3 className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Rename</span>
               </button>
             ) : null}
@@ -874,12 +874,12 @@ export default function EventDetailPage() {
             >
               {isOpen ? (
                 <>
-                  <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <Lock className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <span>Close trip</span>
                 </>
               ) : (
                 <>
-                  <LockOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <LockOpen className="w-5 h-5 shrink-0" aria-hidden="true" />
                   <span>Reopen trip</span>
                 </>
               )}
@@ -894,7 +894,7 @@ export default function EventDetailPage() {
           <form onSubmit={handleSaveRename} className="space-y-3">
             <label
               htmlFor="rename-event-input"
-              className="block text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]"
+              className="block text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]"
             >
               Rename trip / event
             </label>
@@ -953,27 +953,27 @@ export default function EventDetailPage() {
                   </Badge>
                 ) : null}
 
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ksl-text-muted)]">
-                  <Calendar className="w-3.5 h-3.5 text-[var(--ksl-text-subtle)]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ksl-text-secondary)]">
+                  <Calendar className="w-3.5 h-3.5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
                   <span>{formatEventDate(event.event_date)}</span>
                 </span>
 
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ksl-text-muted)] ksl-num">
-                  <Users className="w-3.5 h-3.5 text-[var(--ksl-text-subtle)]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ksl-text-secondary)] ksl-num">
+                  <Users className="w-3.5 h-3.5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
                   <span>{participants.length} people</span>
                 </span>
               </div>
 
-              <h1 className="text-[clamp(1.4rem,4vw,2rem)] font-extrabold text-[var(--ksl-text)] leading-tight tracking-tight break-words">
+              <h1 className="text-[clamp(1.4rem,4vw,2rem)] font-semibold text-[var(--ksl-text-primary)] leading-tight tracking-[-0.01em] break-words">
                 {event.name}
               </h1>
             </div>
 
             <div className="text-left sm:text-right shrink-0">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
                 Total spent
               </p>
-              <p className="text-xl sm:text-2xl font-extrabold text-[var(--ksl-text)] ksl-num">
+              <p className="text-xl sm:text-2xl font-semibold text-[var(--ksl-text-primary)] ksl-num">
                 {formatPaise(totalEventSpendPaise)}
               </p>
             </div>
@@ -983,11 +983,11 @@ export default function EventDetailPage() {
         {!isOpen ? (
           <div
             role="status"
-            className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm text-[var(--ksl-text-muted)]"
+            className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] px-4 py-3 flex items-start gap-3 text-xs sm:text-sm text-[var(--ksl-text-secondary)]"
           >
-            <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[var(--ksl-text-subtle)]" aria-hidden="true" />
+            <Lock className="w-5 h-5 shrink-0 mt-0.5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
             <p className="break-words">
-              <strong className="font-bold text-[var(--ksl-text)]">Closed:</strong> This trip is read-only.
+              <strong className="font-bold text-[var(--ksl-text-primary)]">Closed:</strong> This trip is read-only.
               {isCreator
                 ? ' Reopen it above if you need to add or edit expenses, settle up, or change people.'
                 : ' Only the creator can reopen it.'}
@@ -1002,7 +1002,7 @@ export default function EventDetailPage() {
           role="alert"
           className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-4 flex items-start justify-between gap-3 text-sm text-[var(--ksl-danger-text)]"
         >
-          <div className="flex items-start gap-2.5 min-w-0">
+          <div className="flex items-start gap-3 min-w-0">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <p className="font-semibold break-words">{actionError.message}</p>
@@ -1017,7 +1017,7 @@ export default function EventDetailPage() {
             aria-label="Dismiss error"
             className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center hover:bg-[var(--ksl-danger-border)]/40 shrink-0 cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
       ) : null}
@@ -1045,7 +1045,7 @@ export default function EventDetailPage() {
       {activeTab === 'expenses' ? (
         <div role="tabpanel" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
+            <h2 className="text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num">
               Expenses ({expenses.length})
             </h2>
 
@@ -1058,7 +1058,7 @@ export default function EventDetailPage() {
                 }}
                 className={getButtonClasses({ variant: 'primary' })}
               >
-                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Add expense</span>
               </button>
             ) : null}
@@ -1083,7 +1083,7 @@ export default function EventDetailPage() {
                     }}
                     className={getButtonClasses({ variant: 'primary' })}
                   >
-                    <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
                     <span>Add first expense</span>
                   </button>
                 ) : null
@@ -1134,7 +1134,7 @@ export default function EventDetailPage() {
                     <div className="flex items-start justify-between gap-3 min-w-0">
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] leading-snug break-words">
+                          <h3 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] leading-snug break-words">
                             {ex.title}
                           </h3>
                           {splitMode !== 'equal' ? (
@@ -1148,13 +1148,13 @@ export default function EventDetailPage() {
                           ) : null}
                         </div>
 
-                        <p className="text-xs text-[var(--ksl-text-muted)] break-words ksl-num">
+                        <p className="text-xs text-[var(--ksl-text-secondary)] break-words ksl-num">
                           {formatEventDate(ex.expense_date)} &bull; {payerSummary}
                         </p>
                       </div>
 
                       <div className="text-right shrink-0">
-                        <p className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
+                        <p className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num">
                           {formatPaise(ex.amount_paise)}
                         </p>
                       </div>
@@ -1162,11 +1162,11 @@ export default function EventDetailPage() {
 
                     {/* Item breakdown for by_item expenses */}
                     {splitMode === 'by_item' && items.length > 0 ? (
-                      <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] px-3.5 py-2.5 space-y-1">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+                      <div className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] px-3.5 py-2.5 space-y-1">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
                           Items
                         </p>
-                        <ul className="space-y-1 text-xs text-[var(--ksl-text)]">
+                        <ul className="space-y-1 text-xs text-[var(--ksl-text-primary)]">
                           {items.map((it) => {
                             const who = (it.assigned_user_ids || [])
                               .map((uid) => nameLabel(uid))
@@ -1178,7 +1178,7 @@ export default function EventDetailPage() {
                               >
                                 <span className="break-words">
                                   <strong>{it.name}</strong>{' '}
-                                  <span className="text-[var(--ksl-text-muted)]">({who})</span>
+                                  <span className="text-[var(--ksl-text-secondary)]">({who})</span>
                                 </span>
                                 <span className="font-bold shrink-0 ksl-num">
                                   {formatPaise(it.amount_paise)}
@@ -1201,11 +1201,11 @@ export default function EventDetailPage() {
                               className={`rounded-2xl border p-3 text-xs space-y-1.5 ${
                                 isOpenDispute
                                   ? 'bg-[var(--ksl-warn-soft)] border-[var(--ksl-border-strong)] text-[var(--ksl-warn-text)]'
-                                  : 'bg-[var(--ksl-teal-soft)] border-[var(--ksl-border)] text-[var(--ksl-teal-text)]'
+                                  : 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-border)] text-[var(--ksl-accent-text)]'
                               }`}
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-extrabold inline-flex items-center gap-1.5">
+                                <span className="font-semibold inline-flex items-center gap-1.5">
                                   {isOpenDispute ? (
                                     <>
                                       <Flag className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1234,14 +1234,14 @@ export default function EventDetailPage() {
                                     className={getButtonClasses({
                                       variant: 'secondary',
                                       size: 'sm',
-                                      className: 'text-[var(--ksl-teal-text)]',
+                                      className: 'text-[var(--ksl-accent-text)]',
                                     })}
                                   >
                                     Resolve dispute
                                   </button>
                                 ) : null}
                               </div>
-                              <p className="break-words text-[var(--ksl-text)]">
+                              <p className="break-words text-[var(--ksl-text-primary)]">
                                 &ldquo;{d.reason}&rdquo;
                               </p>
                               {!isOpenDispute && d.resolution_note ? (
@@ -1266,7 +1266,7 @@ export default function EventDetailPage() {
                             Not in this split (₹0)
                           </Badge>
                         )}
-                        <span className="text-[var(--ksl-text-subtle)] font-medium ksl-num">
+                        <span className="text-[var(--ksl-text-muted)] font-medium ksl-num">
                           {formatSplitTypeLabel(splitMode)} &bull; {splits.length}{' '}
                           {splits.length === 1 ? 'person' : 'people'}
                         </span>
@@ -1286,9 +1286,9 @@ export default function EventDetailPage() {
                               dispute: null,
                             })
                           }
-                          className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-warn-soft)] text-[var(--ksl-text-muted)] hover:text-[var(--ksl-warn-text)] inline-flex items-center justify-center cursor-pointer transition-colors"
+                          className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-warn-soft)] text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-warn-text)] inline-flex items-center justify-center cursor-pointer transition-colors"
                         >
-                          <Flag className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <Flag className="w-5 h-5 shrink-0" aria-hidden="true" />
                         </button>
 
                         {isMine && isOpen ? (
@@ -1329,15 +1329,15 @@ export default function EventDetailPage() {
         <div role="tabpanel" className="space-y-5">
           <Card variant="subtle" padding="p-4 sm:p-5" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5 min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+              <p className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
                 Total spent on trip
               </p>
-              <p className="text-2xl font-extrabold text-[var(--ksl-text)] ksl-num">
+              <p className="text-2xl font-semibold text-[var(--ksl-text-primary)] ksl-num">
                 {formatPaise(totalEventSpendPaise)}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <p className="text-xs text-[var(--ksl-text-muted)] max-w-xs break-words">
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-xs text-[var(--ksl-text-secondary)] max-w-xs break-words">
                 Balances reflect confirmed payments only. Pending payments wait until receiver confirms.
               </p>
               <button
@@ -1345,7 +1345,7 @@ export default function EventDetailPage() {
                 onClick={() => setActiveTab('settle')}
                 className={getButtonClasses({ variant: 'primary', size: 'sm', className: 'shrink-0' })}
               >
-                <ArrowLeftRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <ArrowLeftRight className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Go to Settle up</span>
               </button>
             </div>
@@ -1361,13 +1361,13 @@ export default function EventDetailPage() {
           ) : null}
 
           {/* Personalized "Your summary" */}
-          <div className="space-y-2.5">
-            <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)]">
+          <div className="space-y-3">
+            <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)]">
               Your summary
             </h2>
 
             {myTransfers.length === 0 ? (
-              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 flex items-center gap-3 text-sm font-bold text-[var(--ksl-teal-text)] shadow-ksl-sm">
+              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 flex items-center gap-3 text-sm font-bold text-[var(--ksl-accent-text)] shadow-ksl-sm">
                 <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>You are all settled up for this trip.</span>
               </div>
@@ -1381,18 +1381,18 @@ export default function EventDetailPage() {
                       className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-2 min-w-0 ${
                         youOwe
                           ? 'bg-[var(--ksl-danger-soft)] border-[var(--ksl-danger-border)]'
-                          : 'bg-[var(--ksl-teal-soft)] border-[var(--ksl-border)]'
+                          : 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-border)]'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0">
                         {youOwe ? (
                           <ArrowUpRight className="w-5 h-5 text-[var(--ksl-danger-text)] shrink-0" aria-hidden="true" />
                         ) : (
-                          <ArrowDownLeft className="w-5 h-5 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+                          <ArrowDownLeft className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
                         )}
                         <p
-                          className={`text-sm sm:text-base font-extrabold break-words ${
-                            youOwe ? 'text-[var(--ksl-danger-text)]' : 'text-[var(--ksl-teal-text)]'
+                          className={`text-sm sm:text-base font-semibold break-words ${
+                            youOwe ? 'text-[var(--ksl-danger-text)]' : 'text-[var(--ksl-accent-text)]'
                           }`}
                         >
                           {youOwe
@@ -1401,10 +1401,10 @@ export default function EventDetailPage() {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2.5 shrink-0">
+                      <div className="flex items-center gap-3 shrink-0">
                         <span
-                          className={`text-base sm:text-lg font-extrabold ksl-num ${
-                            youOwe ? 'text-[var(--ksl-danger-text)]' : 'text-[var(--ksl-teal-text)]'
+                          className={`text-base sm:text-lg font-semibold ksl-num ${
+                            youOwe ? 'text-[var(--ksl-danger-text)]' : 'text-[var(--ksl-accent-text)]'
                           }`}
                         >
                           {formatPaise(tr.amount_paise)}
@@ -1433,13 +1433,13 @@ export default function EventDetailPage() {
           </div>
 
           {/* Group directional "Who owes whom" */}
-          <div className="space-y-2.5">
-            <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)]">
+          <div className="space-y-3">
+            <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)]">
               Who owes whom
             </h2>
 
             {whoOwesWhomState.transfers.length === 0 ? (
-              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 text-sm text-[var(--ksl-text-muted)]">
+              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 text-sm text-[var(--ksl-text-secondary)]">
                 Everyone is settled up.
               </div>
             ) : (
@@ -1457,17 +1457,17 @@ export default function EventDetailPage() {
                       key={`all-${tr.from_user_id}->${tr.to_user_id}`}
                       className={`rounded-2xl border p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 min-w-0 ${
                         involvesMe
-                          ? 'bg-[var(--ksl-saffron-soft)]/50 border-[var(--ksl-saffron)]'
+                          ? 'bg-[var(--ksl-accent-soft)]/50 border-[var(--ksl-accent)]'
                           : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)]'
                       }`}
                     >
-                      <div className="flex flex-wrap items-center gap-1.5 min-w-0 text-sm sm:text-base text-[var(--ksl-text)]">
-                        <span className="font-extrabold break-words">{fromLabel}</span>
-                        <span className="text-[var(--ksl-text-subtle)] text-xs sm:text-sm inline-flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0 text-sm sm:text-base text-[var(--ksl-text-primary)]">
+                        <span className="font-semibold break-words">{fromLabel}</span>
+                        <span className="text-[var(--ksl-text-muted)] text-xs sm:text-sm inline-flex items-center gap-1">
                           <span>owes</span>
                           <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         </span>
-                        <span className="font-extrabold break-words">{toLabel}</span>
+                        <span className="font-semibold break-words">{toLabel}</span>
                       </div>
 
                       <Badge variant="saffron" icon={ArrowUpRight} className="ksl-num shrink-0">
@@ -1481,8 +1481,8 @@ export default function EventDetailPage() {
           </div>
 
           {/* Individual totals */}
-          <div className="space-y-2.5">
-            <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)]">
+          <div className="space-y-3">
+            <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)]">
               Everyone&apos;s balance
             </h2>
 
@@ -1504,11 +1504,11 @@ export default function EventDetailPage() {
                       sizeClass="w-11 h-11 text-sm"
                     />
                     <div className="min-w-0">
-                      <p className="font-extrabold text-sm sm:text-base text-[var(--ksl-text)] truncate">
+                      <p className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate">
                         {row.display_name}
                         {isMe ? ' (You)' : ''}
                       </p>
-                      <p className="text-xs text-[var(--ksl-text-subtle)] break-words ksl-num">
+                      <p className="text-xs text-[var(--ksl-text-muted)] break-words ksl-num">
                         Paid {formatPaise(row.paid_paise || 0)} &bull; Share{' '}
                         {formatPaise(row.owed_paise || 0)}
                         {settledPaid > 0n ? ` · Settled ${formatPaise(settledPaid)}` : ''}
@@ -1544,8 +1544,8 @@ export default function EventDetailPage() {
         <div role="tabpanel" className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-[var(--ksl-text)]">Settle up</h2>
-              <p className="text-xs text-[var(--ksl-text-subtle)]">
+              <h2 className="text-lg font-semibold text-[var(--ksl-text-primary)]">Settle up</h2>
+              <p className="text-xs text-[var(--ksl-text-muted)]">
                 Suggested payments use net balances after confirmed settlements.
               </p>
             </div>
@@ -1562,35 +1562,35 @@ export default function EventDetailPage() {
                 }
                 className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
               >
-                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Record a payment</span>
               </button>
             ) : null}
           </div>
 
           {/* Section 1: You should pay */}
-          <div className="space-y-2.5">
-            <h3 className="text-base font-extrabold text-[var(--ksl-text)]">
+          <div className="space-y-3">
+            <h3 className="text-base font-semibold text-[var(--ksl-text-primary)]">
               You should pay
             </h3>
 
             {myOutgoingTransfers.length === 0 ? (
-              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 flex items-center gap-3 text-sm font-semibold text-[var(--ksl-teal-text)]">
+              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 flex items-center gap-3 text-sm font-semibold text-[var(--ksl-accent-text)]">
                 <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>You don&apos;t owe anyone right now.</span>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {myOutgoingTransfers.map((tr) => (
                   <div
                     key={`pay-${tr.to_user_id}`}
                     className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-danger-border)] p-4 flex flex-wrap items-center justify-between gap-3 min-w-0 shadow-ksl-sm"
                   >
                     <div className="space-y-0.5 min-w-0">
-                      <p className="text-sm sm:text-base font-extrabold text-[var(--ksl-text)] break-words">
+                      <p className="text-sm sm:text-base font-semibold text-[var(--ksl-text-primary)] break-words">
                         Pay {tr.to_name}
                       </p>
-                      <p className="text-base sm:text-lg font-extrabold text-[var(--ksl-danger-text)] ksl-num">
+                      <p className="text-base sm:text-lg font-semibold text-[var(--ksl-danger-text)] ksl-num">
                         {formatPaise(tr.amount_paise)}
                       </p>
                     </div>
@@ -1607,7 +1607,7 @@ export default function EventDetailPage() {
                         }
                         className={getButtonClasses({ variant: 'primary', className: 'shrink-0 ksl-num' })}
                       >
-                        <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <ArrowUpRight className="w-5 h-5 shrink-0" aria-hidden="true" />
                         <span>Pay {formatPaise(tr.amount_paise)}</span>
                       </button>
                     ) : (
@@ -1622,13 +1622,13 @@ export default function EventDetailPage() {
           </div>
 
           {/* Section 2: You will receive */}
-          <div className="space-y-2.5">
-            <h3 className="text-base font-extrabold text-[var(--ksl-text)]">
+          <div className="space-y-3">
+            <h3 className="text-base font-semibold text-[var(--ksl-text-primary)]">
               You will receive
             </h3>
 
             {myIncomingTransfers.length === 0 ? (
-              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 text-sm text-[var(--ksl-text-muted)]">
+              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 text-sm text-[var(--ksl-text-secondary)]">
                 Nobody owes you money right now.
               </div>
             ) : (
@@ -1636,12 +1636,12 @@ export default function EventDetailPage() {
                 {myIncomingTransfers.map((tr) => (
                   <div
                     key={`recv-${tr.from_user_id}`}
-                    className="rounded-2xl bg-[var(--ksl-teal-soft)] border border-[var(--ksl-border)] p-4 flex flex-wrap items-center justify-between gap-2 min-w-0"
+                    className="rounded-2xl bg-[var(--ksl-accent-soft)] border border-[var(--ksl-border)] p-4 flex flex-wrap items-center justify-between gap-2 min-w-0"
                   >
-                    <p className="text-sm sm:text-base font-extrabold text-[var(--ksl-text)] break-words">
+                    <p className="text-sm sm:text-base font-semibold text-[var(--ksl-text-primary)] break-words">
                       {tr.from_name} pays you
                     </p>
-                    <span className="text-base sm:text-lg font-extrabold text-[var(--ksl-teal-text)] shrink-0 ksl-num">
+                    <span className="text-base sm:text-lg font-semibold text-[var(--ksl-accent-text)] shrink-0 ksl-num">
                       {formatPaise(tr.amount_paise)}
                     </span>
                   </div>
@@ -1651,17 +1651,17 @@ export default function EventDetailPage() {
           </div>
 
           {/* Section 3: Pending payments awaiting confirmation */}
-          <div className="space-y-2.5">
-            <h3 className="text-base font-extrabold text-[var(--ksl-text)] ksl-num">
+          <div className="space-y-3">
+            <h3 className="text-base font-semibold text-[var(--ksl-text-primary)] ksl-num">
               Awaiting confirmation ({pendingSettlements.length})
             </h3>
 
             {pendingSettlements.length === 0 ? (
-              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 text-sm text-[var(--ksl-text-muted)]">
+              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 text-sm text-[var(--ksl-text-secondary)]">
                 No pending payments waiting for confirmation.
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {pendingSettlements.map((s) => {
                   const iAmReceiver = s.to_user === user?.id;
                   const iAmPayer = s.from_user === user?.id;
@@ -1679,24 +1679,24 @@ export default function EventDetailPage() {
                             <Badge variant="warn" icon={Clock}>
                               Pending confirmation
                             </Badge>
-                            <span className="text-xs font-bold uppercase text-[var(--ksl-text-subtle)]">
+                            <span className="text-xs font-bold uppercase text-[var(--ksl-text-muted)]">
                               {String(s.method || 'upi').toUpperCase()}
                             </span>
-                            <span className="text-xs text-[var(--ksl-text-subtle)]">
+                            <span className="text-xs text-[var(--ksl-text-muted)]">
                               {timeInfo.relative}
                             </span>
                           </div>
-                          <p className="text-sm sm:text-base font-extrabold text-[var(--ksl-text)] break-words">
+                          <p className="text-sm sm:text-base font-semibold text-[var(--ksl-text-primary)] break-words">
                             {nameLabel(s.from_user)} &rarr; {nameLabel(s.to_user)}
                           </p>
                           {s.reference ? (
-                            <p className="text-xs text-[var(--ksl-text-muted)] break-all">
+                            <p className="text-xs text-[var(--ksl-text-secondary)] break-all">
                               Ref: {s.reference}
                             </p>
                           ) : null}
                         </div>
 
-                        <p className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] shrink-0 ksl-num">
+                        <p className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] shrink-0 ksl-num">
                           {formatPaise(s.amount_paise)}
                         </p>
                       </div>
@@ -1712,9 +1712,9 @@ export default function EventDetailPage() {
                                 className={getButtonClasses({ variant: 'teal', size: 'sm' })}
                               >
                                 {busy ? (
-                                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                                 ) : (
-                                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                  <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
                                 )}
                                 <span>Confirm received</span>
                               </button>
@@ -1733,7 +1733,7 @@ export default function EventDetailPage() {
                                 }
                                 className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
                               >
-                                <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <XCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
                                 <span>Not received</span>
                               </button>
                             </>
@@ -1759,17 +1759,17 @@ export default function EventDetailPage() {
           </div>
 
           {/* Section 4: Payment history (confirmed / rejected / cancelled) */}
-          <div className="space-y-2.5">
-            <h3 className="text-base font-extrabold text-[var(--ksl-text)] ksl-num">
+          <div className="space-y-3">
+            <h3 className="text-base font-semibold text-[var(--ksl-text-primary)] ksl-num">
               Payment history ({pastSettlements.length})
             </h3>
 
             {pastSettlements.length === 0 ? (
-              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 text-sm text-[var(--ksl-text-muted)]">
+              <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 text-sm text-[var(--ksl-text-secondary)]">
                 Confirmed, rejected, and cancelled payments appear here.
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {pastSettlements.map((s) => {
                   const linkedDisputes = disputesBySettlement[s.id] || [];
                   const timeInfo = formatActivityTime(s.resolved_at || s.created_at);
@@ -1777,7 +1777,7 @@ export default function EventDetailPage() {
                   return (
                     <div
                       key={s.id}
-                      className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 space-y-2.5 shadow-ksl-sm"
+                      className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 space-y-3 shadow-ksl-sm"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
                         <div className="space-y-1 min-w-0">
@@ -1795,25 +1795,25 @@ export default function EventDetailPage() {
                                 Cancelled
                               </Badge>
                             )}
-                            <span className="text-xs font-bold uppercase text-[var(--ksl-text-subtle)]">
+                            <span className="text-xs font-bold uppercase text-[var(--ksl-text-muted)]">
                               {String(s.method || 'upi').toUpperCase()}
                             </span>
-                            <span className="text-xs text-[var(--ksl-text-subtle)]">
+                            <span className="text-xs text-[var(--ksl-text-muted)]">
                               {timeInfo.absolute || timeInfo.relative}
                             </span>
                           </div>
 
-                          <p className="text-sm font-extrabold text-[var(--ksl-text)] break-words">
+                          <p className="text-sm font-semibold text-[var(--ksl-text-primary)] break-words">
                             {nameLabel(s.from_user)} &rarr; {nameLabel(s.to_user)}
                           </p>
                           {s.reference ? (
-                            <p className="text-xs text-[var(--ksl-text-subtle)] break-all">
+                            <p className="text-xs text-[var(--ksl-text-muted)] break-all">
                               Ref: {s.reference}
                             </p>
                           ) : null}
                         </div>
 
-                        <p className="text-base font-extrabold text-[var(--ksl-text)] shrink-0 ksl-num">
+                        <p className="text-base font-semibold text-[var(--ksl-text-primary)] shrink-0 ksl-num">
                           {formatPaise(s.amount_paise)}
                         </p>
                       </div>
@@ -1826,7 +1826,7 @@ export default function EventDetailPage() {
                             className={`rounded-xl border p-3 text-xs space-y-1 ${
                               isOpenDispute
                                 ? 'bg-[var(--ksl-warn-soft)] border-[var(--ksl-border-strong)] text-[var(--ksl-warn-text)]'
-                                : 'bg-[var(--ksl-teal-soft)] border-[var(--ksl-border)] text-[var(--ksl-teal-text)]'
+                                : 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-border)] text-[var(--ksl-accent-text)]'
                             }`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1850,7 +1850,7 @@ export default function EventDetailPage() {
                                   className={getButtonClasses({
                                     variant: 'secondary',
                                     size: 'sm',
-                                    className: 'text-[var(--ksl-teal-text)]',
+                                    className: 'text-[var(--ksl-accent-text)]',
                                   })}
                                 >
                                   Resolve
@@ -1873,10 +1873,10 @@ export default function EventDetailPage() {
       {activeTab === 'activity' ? (
         <div role="tabpanel" className="space-y-4">
           <div>
-            <h2 className="text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
+            <h2 className="text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num">
               Activity ({activities.length})
             </h2>
-            <p className="text-xs text-[var(--ksl-text-subtle)]">
+            <p className="text-xs text-[var(--ksl-text-muted)]">
               Newest updates first. Permanent trip history &mdash; tap any time to view exact IST timestamp.
             </p>
           </div>
@@ -1888,7 +1888,7 @@ export default function EventDetailPage() {
               description="Every added expense, settlement, dispute, or participant change shows up here."
             />
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {activities.map((act) => {
                 const timeInfo = formatActivityTime(act.created_at);
                 const showExact = Boolean(expandedTimestamps[act.id]);
@@ -1906,7 +1906,7 @@ export default function EventDetailPage() {
                   >
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                       {isDailyAct ? <Badge variant="teal">Daily</Badge> : null}
-                      <p className="text-sm font-semibold text-[var(--ksl-text)] break-words min-w-0">
+                      <p className="text-sm font-semibold text-[var(--ksl-text-primary)] break-words min-w-0">
                         {summary}
                       </p>
                     </div>
@@ -1920,7 +1920,7 @@ export default function EventDetailPage() {
                         }))
                       }
                       aria-expanded={showExact}
-                      className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface-subtle)] hover:bg-[var(--ksl-surface-hover)] text-xs font-semibold text-[var(--ksl-text-muted)] self-start sm:self-center shrink-0 cursor-pointer ksl-num transition-colors"
+                      className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface-muted)] hover:bg-[var(--ksl-surface-hover)] text-xs font-semibold text-[var(--ksl-text-secondary)] self-start sm:self-center shrink-0 cursor-pointer ksl-num transition-colors"
                     >
                       {showExact ? timeInfo.absolute : timeInfo.relative}
                     </button>
@@ -1937,10 +1937,10 @@ export default function EventDetailPage() {
         <div role="tabpanel" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
+              <h2 className="text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num">
                 People ({participants.length})
               </h2>
-              <p className="text-xs text-[var(--ksl-text-subtle)]">
+              <p className="text-xs text-[var(--ksl-text-muted)]">
                 {isCreator
                   ? 'As trip creator, you can add people or remove anyone not yet part of an expense or settlement.'
                   : 'Only the trip creator can add or remove people.'}
@@ -1953,13 +1953,13 @@ export default function EventDetailPage() {
                 onClick={() => setAddPeopleOpen(true)}
                 className={getButtonClasses({ variant: 'primary' })}
               >
-                <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <UserPlus className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Add people</span>
               </button>
             ) : null}
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {participants.map((person) => {
               const isMe = person.user_id === user?.id;
               const canTryRemove =
@@ -1979,7 +1979,7 @@ export default function EventDetailPage() {
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="font-extrabold text-sm sm:text-base text-[var(--ksl-text)] truncate">
+                        <p className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate">
                           {person.display_name}
                           {isMe ? ' (You)' : ''}
                         </p>
@@ -1987,7 +1987,7 @@ export default function EventDetailPage() {
                           <Badge variant="info">Creator</Badge>
                         ) : null}
                       </div>
-                      <p className="text-xs text-[var(--ksl-text-subtle)]">
+                      <p className="text-xs text-[var(--ksl-text-muted)]">
                         {formatRoleLabel(person.role)}
                         {blockedByExpense ? ' · Has expenses or payments' : ''}
                       </p>
@@ -2018,7 +2018,7 @@ export default function EventDetailPage() {
                             })
                       }
                     >
-                      <UserMinus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <UserMinus className="w-5 h-5 shrink-0" aria-hidden="true" />
                       <span>{blockedByExpense ? 'In expense' : 'Remove'}</span>
                     </button>
                   ) : null}

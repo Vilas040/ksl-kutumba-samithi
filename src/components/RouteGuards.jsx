@@ -7,11 +7,11 @@ import MembersOnlyPage from '../pages/MembersOnlyPage';
 function GuardLoading() {
   return (
     <div
-      className="min-h-[40dvh] flex flex-col items-center justify-center gap-3 text-[#5C4B3E]"
+      className="min-h-[40dvh] flex flex-col items-center justify-center gap-3 text-[var(--ksl-text-secondary)]"
       role="status"
       aria-live="polite"
     >
-      <Loader2 className="w-7 h-7 animate-spin text-[#E86A33]" aria-hidden="true" />
+      <Loader2 className="w-7 h-7 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
       <p className="text-sm font-medium">Checking your session...</p>
     </div>
   );

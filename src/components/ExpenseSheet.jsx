@@ -353,7 +353,7 @@ export default function ExpenseSheet({
       closeDisabled={submitting}
       maxWidthClass="sm:max-w-xl"
       footer={
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -371,7 +371,7 @@ export default function ExpenseSheet({
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                 <span>Saving...</span>
               </>
             ) : (
@@ -390,7 +390,7 @@ export default function ExpenseSheet({
         {formError ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-3 text-sm text-[var(--ksl-danger-text)]"
           >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
@@ -407,11 +407,11 @@ export default function ExpenseSheet({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="expense-title"
-              className="text-sm font-bold text-[var(--ksl-text)]"
+              className="text-sm font-bold text-[var(--ksl-text-primary)]"
             >
               Expense / bill name
             </label>
-            <span className="text-xs text-[var(--ksl-text-subtle)] ksl-num">
+            <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
               {title.length}/{MAX_EXPENSE_TITLE_LENGTH}
             </span>
           </div>
@@ -433,7 +433,7 @@ export default function ExpenseSheet({
           <div className="space-y-1.5">
             <label
               htmlFor="expense-amount"
-              className="block text-sm font-bold text-[var(--ksl-text)]"
+              className="block text-sm font-bold text-[var(--ksl-text-primary)]"
             >
               Total money (₹)
             </label>
@@ -453,11 +453,11 @@ export default function ExpenseSheet({
                 {parsedTotal.error}
               </p>
             ) : parsedTotal.paise !== null ? (
-              <p className="text-xs font-bold text-[var(--ksl-teal-text)] ksl-num">
+              <p className="text-xs font-bold text-[var(--ksl-accent-text)] ksl-num">
                 Total: {formatPaise(parsedTotal.paise)}
               </p>
             ) : (
-              <p className="text-xs text-[var(--ksl-text-subtle)] ksl-num">
+              <p className="text-xs text-[var(--ksl-text-muted)] ksl-num">
                 Up to 2 decimals, max ₹10,00,000
               </p>
             )}
@@ -466,7 +466,7 @@ export default function ExpenseSheet({
           <div className="space-y-1.5">
             <label
               htmlFor="expense-date"
-              className="block text-sm font-bold text-[var(--ksl-text)]"
+              className="block text-sm font-bold text-[var(--ksl-text-primary)]"
             >
               Date
             </label>

@@ -174,7 +174,7 @@ export default function DailyPage() {
   }
 
   return (
-    <section className="space-y-5 pb-24 md:pb-12">
+    <section className="ksl-stagger space-y-5 pb-24 md:pb-12">
       {/* Header & IST Date Switcher */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -200,7 +200,7 @@ export default function DailyPage() {
               className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
             >
               <RefreshCw
-                className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
+                className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
               <span>Refresh</span>
@@ -210,10 +210,10 @@ export default function DailyPage() {
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div className="space-y-1 min-w-0">
-            <h1 className="text-[clamp(1.5rem,4vw,2rem)] font-extrabold text-[var(--ksl-text)] tracking-tight leading-tight">
+            <h1 className="text-[clamp(1.5rem,4vw,2rem)] font-semibold text-[var(--ksl-text-primary)] tracking-[-0.01em] leading-tight">
               {formatDailyDayLabel(selectedDay, todayIst)}
             </h1>
-            <p className="text-xs sm:text-sm text-[var(--ksl-text-muted)]">
+            <p className="text-xs sm:text-sm text-[var(--ksl-text-secondary)]">
               Quick everyday bills shared only with the people involved.
             </p>
           </div>
@@ -224,14 +224,14 @@ export default function DailyPage() {
               type="button"
               onClick={() => setSelectedDay((d) => shiftIsoDate(d, -1))}
               aria-label="Previous day"
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-subtle)] text-[var(--ksl-text)] inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
 
             <div className="relative flex-1 sm:flex-initial">
               <Calendar
-                className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -241,7 +241,7 @@ export default function DailyPage() {
                 onChange={(e) => {
                   if (e.target.value) setSelectedDay(e.target.value);
                 }}
-                className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl border border-[var(--ksl-border-strong)] bg-[var(--ksl-surface)] text-base font-bold text-[var(--ksl-text)] ksl-num focus:outline-none focus:ring-2 focus:ring-[var(--ksl-saffron)]"
+                className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl border border-[var(--ksl-border-strong)] bg-[var(--ksl-surface)] text-base font-bold text-[var(--ksl-text-primary)] ksl-num focus:outline-none focus:ring-2 focus:ring-[var(--ksl-accent)]"
               />
             </div>
 
@@ -249,7 +249,7 @@ export default function DailyPage() {
               type="button"
               onClick={() => setSelectedDay((d) => shiftIsoDate(d, 1))}
               aria-label="Next day"
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-subtle)] text-[var(--ksl-text)] inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -261,15 +261,15 @@ export default function DailyPage() {
       {topOwePair ? (
         <Link
           to="/settle"
-          className="block rounded-2xl bg-[var(--ksl-saffron-soft)] border border-[var(--ksl-saffron)] px-4 py-3 shadow-ksl-sm hover:shadow-ksl-md transition-all"
+          className="block rounded-2xl bg-[var(--ksl-accent-soft)] border border-[var(--ksl-accent)] px-4 py-3 shadow-ksl-sm hover:shadow-ksl-md transition-colors"
         >
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-3 min-w-0">
               <Wallet
-                className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0"
+                className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0"
                 aria-hidden="true"
               />
-              <p className="text-xs sm:text-sm font-extrabold text-[var(--ksl-text)] break-words ksl-num">
+              <p className="text-xs sm:text-sm font-semibold text-[var(--ksl-text-primary)] break-words ksl-num">
                 You owe {topOwePair.display_name} {formatPaise(topOwePair.net_paise)} from{' '}
                 {topOwePair.entry_count}{' '}
                 {topOwePair.entry_count === 1 ? 'entry' : 'entries'}
@@ -279,13 +279,13 @@ export default function DailyPage() {
                     )} total)`
                   : ''}
                 .{' '}
-                <span className="text-[var(--ksl-saffron-text)] underline underline-offset-2">
+                <span className="text-[var(--ksl-accent-text)] underline underline-offset-2">
                   Settle up
                 </span>
               </p>
             </div>
             <ArrowRight
-              className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0"
+              className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0"
               aria-hidden="true"
             />
           </div>
@@ -295,26 +295,26 @@ export default function DailyPage() {
       {/* Day Summary Card */}
       <Card variant="elevated" className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-[var(--ksl-saffron-soft)]/55 border border-[var(--ksl-border)] p-3.5 min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+          <div className="rounded-2xl bg-[var(--ksl-accent-soft)]/55 border border-[var(--ksl-border)] p-3.5 min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
               Your spend
             </p>
-            <p className="text-xl sm:text-2xl font-extrabold text-[var(--ksl-text)] mt-0.5 ksl-num truncate">
+            <p className="text-xl sm:text-2xl font-semibold text-[var(--ksl-text-primary)] mt-0.5 ksl-num truncate">
               {formatPaise(summary.my_total_share_paise || 0)}
             </p>
-            <p className="text-[11px] text-[var(--ksl-text-muted)] mt-0.5">
+            <p className="text-[11px] text-[var(--ksl-text-secondary)] mt-0.5">
               Your total share
             </p>
           </div>
 
-          <div className="rounded-2xl bg-[var(--ksl-teal-soft)]/70 border border-[var(--ksl-border)] p-3.5 min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+          <div className="rounded-2xl bg-[var(--ksl-accent-soft)]/70 border border-[var(--ksl-border)] p-3.5 min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
               You paid
             </p>
-            <p className="text-xl sm:text-2xl font-extrabold text-[var(--ksl-teal-text)] mt-0.5 ksl-num truncate">
+            <p className="text-xl sm:text-2xl font-semibold text-[var(--ksl-accent-text)] mt-0.5 ksl-num truncate">
               {formatPaise(summary.my_total_paid_paise || 0)}
             </p>
-            <p className="text-[11px] text-[var(--ksl-text-muted)] mt-0.5">
+            <p className="text-[11px] text-[var(--ksl-text-secondary)] mt-0.5">
               Paid out of pocket
             </p>
           </div>
@@ -322,8 +322,8 @@ export default function DailyPage() {
 
         {/* Category Share Breakdown (accessible chips + simple labelled bars; no chart library) */}
         {categoryTotals.length > 0 ? (
-          <div className="pt-3 border-t border-[var(--ksl-border)] space-y-2.5">
-            <p className="text-xs font-extrabold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+          <div className="pt-3 border-t border-[var(--ksl-border)] space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ksl-text-muted)]">
               Your share by category
             </p>
             <div className="space-y-2">
@@ -339,21 +339,21 @@ export default function DailyPage() {
                 return (
                   <div key={cat.category} className="space-y-1">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="inline-flex items-center gap-2 font-bold text-[var(--ksl-text)] min-w-0">
+                      <span className="inline-flex items-center gap-2 font-bold text-[var(--ksl-text-primary)] min-w-0">
                         <CatIcon
-                          className="w-3.5 h-3.5 text-[var(--ksl-saffron-text)] shrink-0"
+                          className="w-3.5 h-3.5 text-[var(--ksl-accent-text)] shrink-0"
                           aria-hidden="true"
                         />
                         <span className="truncate">{cat.label}</span>
-                        <span className="text-[11px] font-semibold text-[var(--ksl-text-subtle)] ksl-num">
+                        <span className="text-[11px] font-semibold text-[var(--ksl-text-muted)] ksl-num">
                           ({cat.entry_count})
                         </span>
                       </span>
 
-                      <span className="font-extrabold text-[var(--ksl-text)] ksl-num shrink-0">
+                      <span className="font-semibold text-[var(--ksl-text-primary)] ksl-num shrink-0">
                         {formatPaise(cat.share_paise)}
                         {pct > 0 ? (
-                          <span className="text-[11px] font-semibold text-[var(--ksl-text-subtle)] ml-1.5">
+                          <span className="text-[11px] font-semibold text-[var(--ksl-text-muted)] ml-1.5">
                             {pct}%
                           </span>
                         ) : null}
@@ -361,11 +361,11 @@ export default function DailyPage() {
                     </div>
 
                     <div
-                      className="h-2 rounded-full bg-[var(--ksl-surface-subtle)] overflow-hidden"
+                      className="h-2 rounded-full bg-[var(--ksl-surface-muted)] overflow-hidden"
                       aria-hidden="true"
                     >
                       <div
-                        className="h-full rounded-full bg-[var(--ksl-saffron)] transition-all"
+                        className="h-full rounded-full bg-[var(--ksl-accent)] transition-colors"
                         style={{ width: `${Math.max(4, Math.min(100, pct))}%` }}
                       />
                     </div>
@@ -383,9 +383,9 @@ export default function DailyPage() {
       ) : error ? (
         <div
           role="alert"
-          className="rounded-3xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <p className="font-semibold break-words">{error.message}</p>
@@ -417,7 +417,7 @@ export default function DailyPage() {
               onClick={openNewSheet}
               className={getButtonClasses({ variant: 'primary' })}
             >
-              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Add daily expense</span>
             </button>
           }
@@ -425,15 +425,15 @@ export default function DailyPage() {
       ) : (
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
+            <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num">
               Timeline ({entries.length})
             </h2>
-            <span className="text-xs text-[var(--ksl-text-subtle)]">
+            <span className="text-xs text-[var(--ksl-text-muted)]">
               Newest first &bull; Tap any row for settle &amp; details
             </span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {entries.map((entry) => {
               const tpl = getDailyTemplate(entry.category);
               const CatIcon = tpl.icon;
@@ -445,9 +445,9 @@ export default function DailyPage() {
                   key={entry.expense_id}
                   type="button"
                   onClick={() => setDetailEntry(entry)}
-                  className="w-full min-h-[76px] text-left rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-saffron)] p-4 shadow-ksl-sm hover:shadow-ksl-md transition-all cursor-pointer flex items-start gap-3.5"
+                  className="w-full min-h-[76px] text-left rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-accent)] p-4 shadow-ksl-sm hover:shadow-ksl-md transition-colors cursor-pointer flex items-start gap-3.5"
                 >
-                  <span className="w-11 h-11 rounded-2xl bg-[var(--ksl-saffron-soft)] text-[var(--ksl-saffron-text)] flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-11 h-11 rounded-2xl bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)] flex items-center justify-center shrink-0 mt-0.5">
                     <CatIcon className="w-5 h-5" aria-hidden="true" />
                   </span>
 
@@ -455,7 +455,7 @@ export default function DailyPage() {
                     <div className="flex items-start justify-between gap-2 min-w-0">
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-xs font-bold text-[var(--ksl-text-subtle)] ksl-num">
+                          <span className="text-xs font-bold text-[var(--ksl-text-muted)] ksl-num">
                             {formatIstTimeLabel(entry.spent_at)}
                           </span>
                           {openDisputes > 0 ? (
@@ -470,17 +470,17 @@ export default function DailyPage() {
                           ) : null}
                         </div>
 
-                        <h3 className="text-base font-extrabold text-[var(--ksl-text)] leading-snug break-words">
+                        <h3 className="text-base font-semibold text-[var(--ksl-text-primary)] leading-snug break-words">
                           {entry.title}
                         </h3>
                       </div>
 
-                      <span className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] shrink-0 ksl-num">
+                      <span className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] shrink-0 ksl-num">
                         {formatPaise(entry.amount_paise)}
                       </span>
                     </div>
 
-                    <p className="text-xs text-[var(--ksl-text-muted)] break-words">
+                    <p className="text-xs text-[var(--ksl-text-secondary)] break-words">
                       With {formatPeopleListSummary(entry.participants, user?.id)}
                     </p>
 
@@ -488,7 +488,7 @@ export default function DailyPage() {
                       <Badge variant="saffron" className="ksl-num">
                         Your share: {formatPaise(entry.my_share_paise || 0)}
                       </Badge>
-                      <span className="text-[var(--ksl-text-subtle)] font-semibold break-words ksl-num">
+                      <span className="text-[var(--ksl-text-muted)] font-semibold break-words ksl-num">
                         {formatPayersSummary(entry.payers, user?.id)}
                       </span>
                     </div>
@@ -505,7 +505,7 @@ export default function DailyPage() {
         type="button"
         onClick={openNewSheet}
         aria-label="Add daily expense"
-        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 md:bottom-8 md:right-8 z-30 w-14 h-14 min-w-[56px] min-h-[56px] rounded-2xl bg-[var(--ksl-saffron)] hover:bg-[var(--ksl-saffron-hover)] text-white shadow-ksl-lg flex items-center justify-center cursor-pointer transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-saffron)]"
+        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 md:bottom-8 md:right-8 z-30 w-14 h-14 min-w-[56px] min-h-[56px] rounded-2xl bg-[var(--ksl-accent)] hover:bg-[var(--ksl-accent-hover)] text-[var(--ksl-on-accent)] shadow-ksl-lg flex items-center justify-center cursor-pointer transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-accent)]"
       >
         <Plus className="w-6 h-6" aria-hidden="true" />
       </button>

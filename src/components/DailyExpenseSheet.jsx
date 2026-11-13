@@ -597,7 +597,7 @@ export default function DailyExpenseSheet({
       closeDisabled={submitting}
       maxWidthClass="sm:max-w-xl"
       footer={
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -615,7 +615,7 @@ export default function DailyExpenseSheet({
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                 <span>Saving...</span>
               </>
             ) : (
@@ -634,7 +634,7 @@ export default function DailyExpenseSheet({
         {formError ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-3 text-sm text-[var(--ksl-danger-text)]"
           >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
@@ -649,8 +649,8 @@ export default function DailyExpenseSheet({
         {/* 1. Template Grid (3 per row, >= 44px tall) + Title */}
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-[var(--ksl-text)]">What did you spend on?</span>
-            <span className="text-xs text-[var(--ksl-text-subtle)]">Quick pick</span>
+            <span className="text-sm font-bold text-[var(--ksl-text-primary)]">What did you spend on?</span>
+            <span className="text-xs text-[var(--ksl-text-muted)]">Quick pick</span>
           </div>
 
           <div
@@ -670,8 +670,8 @@ export default function DailyExpenseSheet({
                   onClick={() => handleSelectTemplate(tpl)}
                   className={`min-h-[56px] px-2 py-2.5 rounded-2xl border flex flex-col items-center justify-center gap-1 text-center transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white shadow-ksl-sm'
-                      : 'bg-[var(--ksl-surface-subtle)] border-[var(--ksl-border)] text-[var(--ksl-text)] hover:border-[var(--ksl-border-strong)]'
+                      ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                      : 'bg-[var(--ksl-surface-muted)] border-[var(--ksl-border)] text-[var(--ksl-text-primary)] hover:border-[var(--ksl-border-strong)]'
                   }`}
                 >
                   <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -687,11 +687,11 @@ export default function DailyExpenseSheet({
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="daily-expense-title"
-                className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]"
+                className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]"
               >
                 Title
               </label>
-              <span className="text-xs text-[var(--ksl-text-subtle)] ksl-num">
+              <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
                 {title.length}/{MAX_EXPENSE_TITLE_LENGTH}
               </span>
             </div>
@@ -718,7 +718,7 @@ export default function DailyExpenseSheet({
         <div className="space-y-1.5">
           <label
             htmlFor="daily-expense-amount"
-            className="block text-sm font-bold text-[var(--ksl-text)]"
+            className="block text-sm font-bold text-[var(--ksl-text-primary)]"
           >
             Amount (₹)
           </label>
@@ -731,32 +731,32 @@ export default function DailyExpenseSheet({
             onFocus={scrollInputIntoView}
             placeholder="e.g., 60 or 125.50"
             required
-            className={`${CONTROL_INPUT_CLASSES} font-extrabold text-lg ksl-num`}
+            className={`${CONTROL_INPUT_CLASSES} font-semibold text-lg ksl-num`}
           />
           {parsedTotal.error && amountText.trim() ? (
             <p className="text-xs font-semibold text-[var(--ksl-danger-text)]">
               {parsedTotal.error}
             </p>
           ) : parsedTotal.paise !== null ? (
-            <p className="text-xs font-bold text-[var(--ksl-teal-text)] ksl-num">
+            <p className="text-xs font-bold text-[var(--ksl-accent-text)] ksl-num">
               Total: {formatPaise(parsedTotal.paise)}
             </p>
           ) : (
-            <p className="text-xs text-[var(--ksl-text-subtle)] ksl-num">
+            <p className="text-xs text-[var(--ksl-text-muted)] ksl-num">
               Up to 2 decimals, max ₹10,00,000
             </p>
           )}
         </div>
 
         {/* 3. "With" people chips (searchable, recent first, max 15, self always included) */}
-        <div className="space-y-2.5 pt-3 border-t border-[var(--ksl-border)]">
+        <div className="space-y-3 pt-3 border-t border-[var(--ksl-border)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-[var(--ksl-text-primary)] inline-flex items-center gap-1.5">
+                <Users className="w-5 h-5 text-[var(--ksl-accent-text)]" aria-hidden="true" />
                 <span>With</span>
               </h3>
-              <p className="text-xs text-[var(--ksl-text-muted)]">
+              <p className="text-xs text-[var(--ksl-text-secondary)]">
                 Only people picked here can see this entry.
               </p>
             </div>
@@ -768,7 +768,7 @@ export default function DailyExpenseSheet({
 
           <div className="relative">
             <Search
-              className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -783,8 +783,8 @@ export default function DailyExpenseSheet({
           </div>
 
           {membersLoading && sortedMembers.length === 0 ? (
-            <div className="py-4 flex items-center gap-2 text-xs text-[var(--ksl-text-muted)]">
-              <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+            <div className="py-4 flex items-center gap-2 text-xs text-[var(--ksl-text-secondary)]">
+              <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
               <span>Loading friends...</span>
             </div>
           ) : (
@@ -805,8 +805,8 @@ export default function DailyExpenseSheet({
                       isMe ? 'cursor-default' : 'cursor-pointer'
                     } ${
                       selected
-                        ? 'bg-[var(--ksl-saffron-soft)] border-[var(--ksl-saffron)] text-[var(--ksl-text)]'
-                        : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)]'
+                        ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-accent)] text-[var(--ksl-text-primary)]'
+                        : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)]'
                     }`}
                   >
                     <Avatar
@@ -820,7 +820,7 @@ export default function DailyExpenseSheet({
                     </span>
                     <Check
                       className={`w-3.5 h-3.5 shrink-0 ${
-                        selected ? 'text-[var(--ksl-saffron-text)]' : 'opacity-20'
+                        selected ? 'text-[var(--ksl-accent-text)]' : 'opacity-20'
                       }`}
                       aria-hidden="true"
                     />
@@ -829,7 +829,7 @@ export default function DailyExpenseSheet({
               })}
 
               {!membersLoading && filteredMemberChips.length === 0 ? (
-                <p className="text-xs text-[var(--ksl-text-muted)] py-1">
+                <p className="text-xs text-[var(--ksl-text-secondary)] py-1">
                   No friends matched &ldquo;{memberSearch}&rdquo;.
                 </p>
               ) : null}
@@ -878,7 +878,7 @@ export default function DailyExpenseSheet({
             <div className="space-y-1.5">
               <label
                 htmlFor="daily-expense-date"
-                className="block text-sm font-bold text-[var(--ksl-text)]"
+                className="block text-sm font-bold text-[var(--ksl-text-primary)]"
               >
                 Date (IST)
               </label>
@@ -891,7 +891,7 @@ export default function DailyExpenseSheet({
                 required
                 className={`${CONTROL_INPUT_CLASSES} ksl-num`}
               />
-              <p className="text-[11px] text-[var(--ksl-text-subtle)]">
+              <p className="text-[11px] text-[var(--ksl-text-muted)]">
                 {formatEventDate(entryDay)}
               </p>
             </div>
@@ -899,9 +899,9 @@ export default function DailyExpenseSheet({
             <div className="space-y-1.5">
               <label
                 htmlFor="daily-expense-time"
-                className="block text-sm font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5"
+                className="block text-sm font-bold text-[var(--ksl-text-primary)] inline-flex items-center gap-1.5"
               >
-                <Clock className="w-4 h-4 text-[var(--ksl-text-subtle)]" aria-hidden="true" />
+                <Clock className="w-5 h-5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
                 <span>Time (IST)</span>
               </label>
               <input
@@ -920,11 +920,11 @@ export default function DailyExpenseSheet({
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="daily-expense-note"
-                className="text-sm font-bold text-[var(--ksl-text)]"
+                className="text-sm font-bold text-[var(--ksl-text-primary)]"
               >
                 Note (optional)
               </label>
-              <span className="text-xs text-[var(--ksl-text-subtle)] ksl-num">
+              <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
                 {note.length}/{MAX_DAILY_NOTE_LENGTH}
               </span>
             </div>

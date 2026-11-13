@@ -94,7 +94,7 @@ export default function EventsPage() {
   }, [loadEvents]);
 
   return (
-    <section className="space-y-6">
+    <section className="ksl-stagger space-y-6">
       <PageHeader
         kicker="KSL Trip & Hangout Expenses"
         kickerIcon={IndianRupee}
@@ -110,7 +110,7 @@ export default function EventsPage() {
               className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
             >
               <RefreshCw
-                className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
+                className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
               <span>Refresh</span>
@@ -120,7 +120,7 @@ export default function EventsPage() {
               to="/expenses/new"
               className={getButtonClasses({ variant: 'primary', size: 'sm' })}
             >
-              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Add expense</span>
             </Link>
           </>
@@ -133,9 +133,9 @@ export default function EventsPage() {
       ) : error ? (
         <div
           role="alert"
-          className="rounded-3xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
+          className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-5 space-y-3 text-sm text-[var(--ksl-danger-text)]"
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-0.5 min-w-0">
               <p className="font-semibold break-words">{error.message}</p>
@@ -159,7 +159,7 @@ export default function EventsPage() {
           description='Tap "Add expense" to enter your trip or hangout name, choose the friends involved, and add bills.'
           action={
             <Link to="/expenses/new" className={getButtonClasses({ variant: 'primary' })}>
-              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Add expense</span>
             </Link>
           }
@@ -173,11 +173,11 @@ export default function EventsPage() {
               <Link
                 key={ev.id}
                 to={`/expenses/${ev.id}`}
-                className="group min-w-0 rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-saffron)] p-5 shadow-ksl-sm hover:shadow-ksl-md transition-all flex flex-col justify-between gap-4"
+                className="ksl-pressable group min-w-0 rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-accent)] p-5 shadow-ksl-sm hover:shadow-ksl-md transition-colors flex flex-col justify-between gap-4"
               >
-                <div className="space-y-2.5 min-w-0">
+                <div className="space-y-3 min-w-0">
                   <div className="flex items-start justify-between gap-2 min-w-0">
-                    <h2 className="text-lg font-extrabold text-[var(--ksl-text)] group-hover:text-[var(--ksl-saffron-text)] leading-snug break-words min-w-0 transition-colors">
+                    <h2 className="text-lg font-semibold text-[var(--ksl-text-primary)] group-hover:text-[var(--ksl-accent-text)] leading-snug break-words min-w-0 transition-colors">
                       {ev.name}
                     </h2>
 
@@ -190,19 +190,19 @@ export default function EventsPage() {
                         <Badge variant="saffron">Open</Badge>
                       )}
                       <ChevronRight
-                        className="w-5 h-5 text-[var(--ksl-text-subtle)] group-hover:text-[var(--ksl-saffron-text)] transition-colors"
+                        className="w-5 h-5 text-[var(--ksl-text-muted)] group-hover:text-[var(--ksl-accent-text)] transition-colors"
                         aria-hidden="true"
                       />
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-[var(--ksl-text-muted)]">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-[var(--ksl-text-secondary)]">
                     <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="w-4 h-4 text-[var(--ksl-text-subtle)] shrink-0" aria-hidden="true" />
+                      <Calendar className="w-5 h-5 text-[var(--ksl-text-muted)] shrink-0" aria-hidden="true" />
                       <span>{formatEventDate(ev.event_date)}</span>
                     </span>
                     <span className="inline-flex items-center gap-1.5 ksl-num">
-                      <Users className="w-4 h-4 text-[var(--ksl-text-subtle)] shrink-0" aria-hidden="true" />
+                      <Users className="w-5 h-5 text-[var(--ksl-text-muted)] shrink-0" aria-hidden="true" />
                       <span>
                         {ev.participant_count}{' '}
                         {Number(ev.participant_count) === 1 ? 'person' : 'people'}
@@ -213,10 +213,10 @@ export default function EventsPage() {
 
                 <div className="pt-3 border-t border-[var(--ksl-border)] flex flex-wrap items-center justify-between gap-2 min-w-0">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
                       Total spent
                     </p>
-                    <p className="text-base font-extrabold text-[var(--ksl-text)] ksl-num">
+                    <p className="text-base font-semibold text-[var(--ksl-text-primary)] ksl-num">
                       {formatPaise(ev.total_spent_paise ?? ev.total_paise ?? 0)}
                     </p>
                   </div>

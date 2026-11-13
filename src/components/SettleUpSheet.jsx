@@ -411,7 +411,7 @@ export default function SettleUpSheet({
       closeLabel="Close settle up sheet"
       closeDisabled={submitting}
       footer={
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -429,7 +429,7 @@ export default function SettleUpSheet({
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                 <span>Recording...</span>
               </>
             ) : (
@@ -443,7 +443,7 @@ export default function SettleUpSheet({
         {formError ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-3 text-sm text-[var(--ksl-danger-text)]"
           >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
@@ -460,7 +460,7 @@ export default function SettleUpSheet({
           <div className="space-y-1.5">
             <label
               htmlFor="settle-receiver"
-              className="block text-sm font-bold text-[var(--ksl-text)]"
+              className="block text-sm font-bold text-[var(--ksl-text-primary)]"
             >
               Paying to
             </label>
@@ -484,7 +484,7 @@ export default function SettleUpSheet({
           <div className="space-y-1.5">
             <label
               htmlFor="settle-amount"
-              className="block text-sm font-bold text-[var(--ksl-text)]"
+              className="block text-sm font-bold text-[var(--ksl-text-primary)]"
             >
               Amount (₹)
             </label>
@@ -505,12 +505,12 @@ export default function SettleUpSheet({
               }`}
             />
             {isBatchMode ? (
-              <p className="text-[11px] font-medium text-[var(--ksl-text-muted)]">
+              <p className="text-[11px] font-medium text-[var(--ksl-text-secondary)]">
                 Full daily running total across {batchItems.length}{' '}
                 {batchItems.length === 1 ? 'entry' : 'entries'}
               </p>
             ) : isSaalaMode && saalaConfig.kind === 'repayment' ? (
-              <p className="text-[11px] font-medium text-[var(--ksl-text-muted)] ksl-num">
+              <p className="text-[11px] font-medium text-[var(--ksl-text-secondary)] ksl-num">
                 Up to {formatPaise(maxAmountLimit)} outstanding
               </p>
             ) : null}
@@ -523,20 +523,20 @@ export default function SettleUpSheet({
         </div>
 
         {/* UPI Pay Section (link on phones, QR on desktop >= 768px) */}
-        <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-4 space-y-3">
+        <div className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-4 space-y-3">
           {contactLoading ? (
-            <div className="py-3 flex items-center gap-2 text-sm text-[var(--ksl-text-muted)]">
-              <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+            <div className="py-3 flex items-center gap-2 text-sm text-[var(--ksl-text-secondary)]">
+              <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
               <span>Checking {receiverName}&apos;s UPI details...</span>
             </div>
           ) : receiverUpiId && upiLink ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-subtle)]">
+                  <p className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
                     UPI ID
                   </p>
-                  <p className="text-sm font-extrabold text-[var(--ksl-text)] break-all">
+                  <p className="text-sm font-semibold text-[var(--ksl-text-primary)] break-all">
                     {receiverUpiId}
                   </p>
                 </div>
@@ -548,7 +548,7 @@ export default function SettleUpSheet({
                 >
                   {copiedUpi ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[var(--ksl-teal-text)]" aria-hidden="true" />
+                      <Check className="w-3.5 h-3.5 text-[var(--ksl-accent-text)]" aria-hidden="true" />
                       <span>Copied</span>
                     </>
                   ) : (
@@ -573,7 +573,7 @@ export default function SettleUpSheet({
                       : ''}{' '}
                     with UPI
                   </span>
-                  <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <ExternalLink className="w-5 h-5 shrink-0" aria-hidden="true" />
                 </a>
               </div>
 
@@ -584,28 +584,28 @@ export default function SettleUpSheet({
                   size={200}
                   label={`UPI QR code to pay ${receiverName} ${parsedAmount.paise !== null ? formatPaise(parsedAmount.paise) : ''}`}
                 />
-                <p className="text-xs font-bold text-[var(--ksl-text)] inline-flex items-center gap-1.5">
-                  <QrCode className="w-3.5 h-3.5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
+                <p className="text-xs font-bold text-[var(--ksl-text-primary)] inline-flex items-center gap-1.5">
+                  <QrCode className="w-3.5 h-3.5 text-[var(--ksl-text-secondary)]" aria-hidden="true" />
                   <span>Scan with any UPI app on your phone</span>
                 </p>
               </div>
 
-              <div className="rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-3 flex items-start gap-2 text-xs text-[var(--ksl-text-muted)]">
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-[var(--ksl-warn-text)]" aria-hidden="true" />
+              <div className="rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-3 flex items-start gap-2 text-xs text-[var(--ksl-text-secondary)]">
+                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-[var(--ksl-warn-text)]" aria-hidden="true" />
                 <p>
                   This app cannot verify UPI transfers automatically. After completing payment in your UPI app, tap{' '}
-                  <strong className="text-[var(--ksl-text)]">I&apos;ve paid</strong> below &mdash; {receiverName} will confirm receipt.
+                  <strong className="text-[var(--ksl-text-primary)]">I&apos;ve paid</strong> below &mdash; {receiverName} will confirm receipt.
                 </p>
               </div>
             </div>
           ) : (
-            <div className="flex items-start gap-2.5 text-sm text-[var(--ksl-text-muted)]">
-              <Info className="w-5 h-5 shrink-0 mt-0.5 text-[var(--ksl-text-subtle)]" aria-hidden="true" />
+            <div className="flex items-start gap-3 text-sm text-[var(--ksl-text-secondary)]">
+              <Info className="w-5 h-5 shrink-0 mt-0.5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
               <div className="space-y-1">
-                <p className="font-bold text-[var(--ksl-text)]">
+                <p className="font-bold text-[var(--ksl-text-primary)]">
                   Ask {receiverName} for their UPI ID, or pay by cash.
                 </p>
-                <p className="text-xs text-[var(--ksl-text-muted)]">
+                <p className="text-xs text-[var(--ksl-text-secondary)]">
                   {receiverName} hasn&apos;t shared a UPI ID on their profile yet. Once you pay, record it below so balances update when they confirm.
                 </p>
               </div>
@@ -615,7 +615,7 @@ export default function SettleUpSheet({
 
         {/* Payment method */}
         <div className="space-y-2">
-          <span className="block text-sm font-bold text-[var(--ksl-text)]">
+          <span className="block text-sm font-bold text-[var(--ksl-text-primary)]">
             How did you pay?
           </span>
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Payment method">
@@ -630,8 +630,8 @@ export default function SettleUpSheet({
                   onClick={() => setMethod(m.id)}
                   className={`min-h-[44px] px-3 py-2 rounded-xl border text-sm font-bold cursor-pointer transition-colors ${
                     active
-                      ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white shadow-ksl-sm'
-                      : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                      ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                      : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)]'
                   }`}
                 >
                   {m.label}
@@ -646,11 +646,11 @@ export default function SettleUpSheet({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="settle-reference"
-              className="text-sm font-bold text-[var(--ksl-text)]"
+              className="text-sm font-bold text-[var(--ksl-text-primary)]"
             >
               UPI ref / note (optional)
             </label>
-            <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+            <span className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
               {reference.length}/{MAX_SETTLEMENT_REF_LENGTH}
             </span>
           </div>

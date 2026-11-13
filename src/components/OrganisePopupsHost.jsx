@@ -229,12 +229,12 @@ export default function OrganisePopupsHost() {
 
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px] safe-top safe-bottom safe-x"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--ksl-overlay)] safe-top safe-bottom safe-x"
         role="dialog"
         aria-modal="true"
         aria-labelledby="organise-reminder-popup-title"
       >
-        <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4">
+        <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <Badge variant={badgeVariant} icon={Bell}>
@@ -246,7 +246,7 @@ export default function OrganisePopupsHost() {
               type="button"
               onClick={dismissReminder}
               aria-label="Close reminder popup"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
@@ -255,40 +255,40 @@ export default function OrganisePopupsHost() {
           <div className="space-y-1.5 min-w-0">
             <h2
               id="organise-reminder-popup-title"
-              className="text-xl font-extrabold text-[var(--ksl-text)] break-words"
+              className="text-xl font-semibold text-[var(--ksl-text-primary)] break-words"
             >
               {headline}
             </h2>
-            <p className="text-base font-bold text-[var(--ksl-saffron-text)] break-words">
+            <p className="text-base font-bold text-[var(--ksl-accent-text)] break-words">
               {event.name}
             </p>
           </div>
 
-          <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-3.5 space-y-2 text-xs sm:text-sm">
-            <div className="flex items-center gap-2 text-[var(--ksl-text)] font-semibold">
-              <Calendar className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+          <div className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-3.5 space-y-2 text-xs sm:text-sm">
+            <div className="flex items-center gap-2 text-[var(--ksl-text-primary)] font-semibold">
+              <Calendar className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
               <span className="break-words">{formatIstDateTime(event.starts_at)}</span>
             </div>
             {kind === 'ten_min' ? (
               <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--ksl-border)]">
-                <span className="inline-flex items-center gap-1.5 text-[var(--ksl-text-muted)]">
+                <span className="inline-flex items-center gap-1.5 text-[var(--ksl-text-secondary)]">
                   <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Countdown</span>
                 </span>
-                <span className="ksl-num font-extrabold text-[var(--ksl-teal-text)]">
+                <span className="ksl-num font-semibold text-[var(--ksl-accent-text)]">
                   {countdown.text}
                 </span>
               </div>
             ) : null}
             {event.location_name ? (
-              <div className="flex items-center gap-2 pt-1 border-t border-[var(--ksl-border)] text-[var(--ksl-text)]">
-                <MapPin className="w-4 h-4 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+              <div className="flex items-center gap-2 pt-1 border-t border-[var(--ksl-border)] text-[var(--ksl-text-primary)]">
+                <MapPin className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
                 <span className="break-words">{event.location_name}</span>
               </div>
             ) : null}
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-1">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-1">
             <Link
               to={`/organise/${event.id}`}
               onClick={dismissReminder}
@@ -324,12 +324,12 @@ export default function OrganisePopupsHost() {
     const ev = activeAttendanceEvent;
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px] safe-top safe-bottom safe-x"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--ksl-overlay)] safe-top safe-bottom safe-x"
         role="dialog"
         aria-modal="true"
         aria-labelledby="organise-attendance-popup-title"
       >
-        <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-3xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4">
+        <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] shadow-ksl-sheet p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <Badge variant="saffronSolid">{getPurposeLabel(ev.purpose)}</Badge>
             <button
@@ -337,7 +337,7 @@ export default function OrganisePopupsHost() {
               disabled={rsvpBusy}
               onClick={() => deferAttendance(ev.id)}
               aria-label="Ask later"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
@@ -346,14 +346,14 @@ export default function OrganisePopupsHost() {
           <div className="space-y-1.5 min-w-0">
             <h2
               id="organise-attendance-popup-title"
-              className="text-xl font-extrabold text-[var(--ksl-text)] break-words"
+              className="text-xl font-semibold text-[var(--ksl-text-primary)] break-words"
             >
               Are you coming?
             </h2>
-            <p className="text-base font-bold text-[var(--ksl-saffron-text)] break-words">
+            <p className="text-base font-bold text-[var(--ksl-accent-text)] break-words">
               {ev.name}
             </p>
-            <p className="text-xs sm:text-sm text-[var(--ksl-text-muted)] break-words">
+            <p className="text-xs sm:text-sm text-[var(--ksl-text-secondary)] break-words">
               {formatIstDateTime(ev.starts_at)}
               {ev.location_name ? ` • ${ev.location_name}` : ''}
             </p>
@@ -365,7 +365,7 @@ export default function OrganisePopupsHost() {
             </p>
           ) : null}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <button
               type="button"
               disabled={rsvpBusy}
@@ -373,9 +373,9 @@ export default function OrganisePopupsHost() {
               className={getButtonClasses({ variant: 'teal' })}
             >
               {rsvpBusy ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
               ) : (
-                <Check className="w-4 h-4" aria-hidden="true" />
+                <Check className="w-5 h-5" aria-hidden="true" />
               )}
               <span>I&apos;m there</span>
             </button>
@@ -386,7 +386,7 @@ export default function OrganisePopupsHost() {
               onClick={() => handleRespondAttendance(ev.id, 'not_going')}
               className={getButtonClasses({ variant: 'danger' })}
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="w-5 h-5" aria-hidden="true" />
               <span>I&apos;m not there</span>
             </button>
           </div>
@@ -395,7 +395,7 @@ export default function OrganisePopupsHost() {
             type="button"
             disabled={rsvpBusy}
             onClick={() => deferAttendance(ev.id)}
-            className="w-full min-h-[44px] rounded-xl text-xs font-bold text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] cursor-pointer"
+            className="w-full min-h-[44px] rounded-xl text-xs font-bold text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] cursor-pointer"
           >
             Decide later
           </button>

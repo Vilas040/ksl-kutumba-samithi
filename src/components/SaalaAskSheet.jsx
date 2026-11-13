@@ -207,7 +207,7 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
       titleId="saala-ask-title"
       title={
         <span className="inline-flex items-center gap-2">
-          <HandCoins className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
+          <HandCoins className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
           <span>Ask for Saala</span>
         </span>
       }
@@ -220,7 +220,7 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
       closeLabel="Close Ask for Saala sheet"
       closeDisabled={submitting}
       footer={
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -237,7 +237,7 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                 <span>Posting...</span>
               </>
             ) : (
@@ -251,7 +251,7 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
         {formError ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-3 text-sm text-[var(--ksl-danger-text)]"
           >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
@@ -268,7 +268,7 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
           <div className="space-y-1.5">
             <label
               htmlFor="saala-ask-amount"
-              className="block text-sm font-bold text-[var(--ksl-text)]"
+              className="block text-sm font-bold text-[var(--ksl-text-primary)]"
             >
               Amount needed (₹)
             </label>
@@ -281,14 +281,14 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
               onFocus={scrollInputIntoView}
               placeholder="e.g., 1500"
               required
-              className={`${CONTROL_INPUT_CLASSES} font-extrabold ksl-num`}
+              className={`${CONTROL_INPUT_CLASSES} font-semibold ksl-num`}
             />
             {parsedAmount.error && amountText.trim() ? (
               <p className="text-xs font-semibold text-[var(--ksl-danger-text)]">
                 {parsedAmount.error}
               </p>
             ) : (
-              <p className="text-[11px] text-[var(--ksl-text-muted)]">
+              <p className="text-[11px] text-[var(--ksl-text-secondary)]">
                 Interest-free &bull; Separate from expenses
               </p>
             )}
@@ -297,7 +297,7 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
           <div className="space-y-1.5">
             <label
               htmlFor="saala-ask-due"
-              className="block text-sm font-bold text-[var(--ksl-text)]"
+              className="block text-sm font-bold text-[var(--ksl-text-primary)]"
             >
               Return by (optional)
             </label>
@@ -318,11 +318,11 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="saala-ask-reason"
-              className="text-sm font-bold text-[var(--ksl-text)]"
+              className="text-sm font-bold text-[var(--ksl-text-primary)]"
             >
               Short reason
             </label>
-            <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+            <span className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
               {reason.length}/{SAALA_REASON_MAX_LENGTH}
             </span>
           </div>
@@ -340,8 +340,8 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
         </div>
 
         {/* Visibility picker */}
-        <div className="space-y-2.5">
-          <span className="block text-sm font-bold text-[var(--ksl-text)]">
+        <div className="space-y-3">
+          <span className="block text-sm font-bold text-[var(--ksl-text-primary)]">
             Who can see this request?
           </span>
 
@@ -355,15 +355,15 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
               role="radio"
               aria-checked={visibility === 'all'}
               onClick={() => setVisibility('all')}
-              className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border text-left flex items-center gap-2.5 cursor-pointer transition-colors ${
+              className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border text-left flex items-center gap-3 cursor-pointer transition-colors ${
                 visibility === 'all'
-                  ? 'bg-[var(--ksl-saffron-soft)] border-[var(--ksl-saffron)] text-[var(--ksl-saffron-text)]'
-                  : 'bg-[var(--ksl-bg)] border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                  ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-accent)] text-[var(--ksl-accent-text)]'
+                  : 'bg-[var(--ksl-bg)] border-[var(--ksl-border-strong)] text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)]'
               }`}
             >
-              <Globe className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Globe className="w-5 h-5 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-sm font-extrabold">All members</p>
+                <p className="text-sm font-semibold">All members</p>
                 <p className="text-[11px] opacity-80 truncate">
                   Every chat &amp; Saala for all
                 </p>
@@ -375,15 +375,15 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
               role="radio"
               aria-checked={visibility === 'specific'}
               onClick={() => setVisibility('specific')}
-              className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border text-left flex items-center gap-2.5 cursor-pointer transition-colors ${
+              className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border text-left flex items-center gap-3 cursor-pointer transition-colors ${
                 visibility === 'specific'
-                  ? 'bg-[var(--ksl-saffron-soft)] border-[var(--ksl-saffron)] text-[var(--ksl-saffron-text)]'
-                  : 'bg-[var(--ksl-bg)] border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-subtle)]'
+                  ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-accent)] text-[var(--ksl-accent-text)]'
+                  : 'bg-[var(--ksl-bg)] border-[var(--ksl-border-strong)] text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)]'
               }`}
             >
-              <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Lock className="w-5 h-5 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-sm font-extrabold">Specific friends</p>
+                <p className="text-sm font-semibold">Specific friends</p>
                 <p className="text-[11px] opacity-80 truncate">
                   Selected friend(s) 1:1 chat only
                 </p>
@@ -392,10 +392,10 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
           </div>
 
           {visibility === 'specific' ? (
-            <div className="rounded-2xl bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] p-3 space-y-2.5">
+            <div className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-3 space-y-3">
               <div className="relative">
                 <Search
-                  className="w-4 h-4 text-[var(--ksl-text-subtle)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -409,12 +409,12 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
               </div>
 
               {membersLoading ? (
-                <div className="py-4 flex items-center justify-center gap-2 text-xs text-[var(--ksl-text-muted)]">
-                  <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+                <div className="py-4 flex items-center justify-center gap-2 text-xs text-[var(--ksl-text-secondary)]">
+                  <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
                   <span>Loading KSL friends...</span>
                 </div>
               ) : filteredMembers.length === 0 ? (
-                <p className="text-xs text-[var(--ksl-text-muted)] py-2 text-center">
+                <p className="text-xs text-[var(--ksl-text-secondary)] py-2 text-center">
                   No matching friends found.
                 </p>
               ) : (
@@ -429,8 +429,8 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
                         onClick={() => toggleRecipient(member.id)}
                         className={`min-h-[44px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-colors ${
                           selected
-                            ? 'bg-[var(--ksl-saffron)] border-[var(--ksl-saffron)] text-white shadow-ksl-sm'
-                            : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-hover)]'
+                            ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                            : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-hover)]'
                         }`}
                       >
                         <Avatar
@@ -450,7 +450,7 @@ export default function SaalaAskSheet({ open, currentUserId, onClose, onCreated 
                 </div>
               )}
 
-              <p className="text-[11px] font-semibold text-[var(--ksl-text-muted)] ksl-num">
+              <p className="text-[11px] font-semibold text-[var(--ksl-text-secondary)] ksl-num">
                 {selectedIds.length} friend{selectedIds.length === 1 ? '' : 's'} selected
                 {selectedIds.length > 0
                   ? ` — ${resolveSaalaChatRouting('specific', selectedIds).summary}`

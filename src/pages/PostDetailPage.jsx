@@ -307,15 +307,15 @@ export default function PostDetailPage() {
     return (
       <div className="max-w-xl mx-auto py-6">
         <Card padding="p-6 sm:p-8" className="text-center space-y-4">
-          <h1 className="text-xl font-extrabold text-[var(--ksl-text)]">
+          <h1 className="text-xl font-semibold text-[var(--ksl-text-primary)]">
             Post not found
           </h1>
-          <p className="text-sm text-[var(--ksl-text-muted)]">
+          <p className="text-sm text-[var(--ksl-text-secondary)]">
             This photo post may have been deleted or the link is no longer valid.
           </p>
           <div className="flex justify-center">
             <Link to="/posts" className={getButtonClasses({ variant: 'primary' })}>
-              <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>Back to Posts</span>
             </Link>
           </div>
@@ -328,7 +328,7 @@ export default function PostDetailPage() {
     <div className="max-w-2xl mx-auto space-y-5">
       <div>
         <Link to="/posts" className={getButtonClasses({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>Back to Posts</span>
         </Link>
       </div>
@@ -360,8 +360,8 @@ export default function PostDetailPage() {
           {/* Comments */}
           <Card as="section" padding="p-4 sm:p-6" className="space-y-4">
             <div className="flex items-center gap-2">
-              <MessageCircle className="w-5 h-5 text-[var(--ksl-saffron-text)] shrink-0" aria-hidden="true" />
-              <h2 className="text-base sm:text-lg font-extrabold text-[var(--ksl-text)] ksl-num">
+              <MessageCircle className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
+              <h2 className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num">
                 Comments ({comments.length})
               </h2>
             </div>
@@ -379,7 +379,7 @@ export default function PostDetailPage() {
                 ) : null}
               </div>
             ) : comments.length === 0 ? (
-              <p className="text-sm text-[var(--ksl-text-muted)] py-2">
+              <p className="text-sm text-[var(--ksl-text-secondary)] py-2">
                 No comments yet. Be the first to say something!
               </p>
             ) : (
@@ -397,23 +397,23 @@ export default function PostDetailPage() {
                       key={comment.id}
                       className="rounded-2xl bg-[var(--ksl-bg)] border border-[var(--ksl-border)] p-3.5 flex items-start justify-between gap-3 min-w-0"
                     >
-                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      <div className="flex items-start gap-3 min-w-0 flex-1">
                         <Avatar
                           src={authorAvatar}
                           name={authorName}
                           sizeClass="w-9 h-9 text-sm"
-                          roundedClass="rounded-xl"
+                          roundedClass="rounded-full"
                         />
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span className="font-bold text-sm text-[var(--ksl-text)] break-words">
+                            <span className="font-bold text-sm text-[var(--ksl-text-primary)] break-words">
                               {authorName}
                             </span>
-                            <span className="text-xs text-[var(--ksl-text-muted)]">
+                            <span className="text-xs text-[var(--ksl-text-secondary)]">
                               {formatPostTime(comment.created_at)}
                             </span>
                           </div>
-                          <p className="text-sm text-[var(--ksl-text)] leading-relaxed whitespace-pre-wrap break-words">
+                          <p className="text-sm text-[var(--ksl-text-primary)] leading-relaxed whitespace-pre-wrap break-words">
                             {comment.body}
                           </p>
                         </div>
@@ -426,7 +426,7 @@ export default function PostDetailPage() {
                           aria-label="Delete comment"
                           className={getButtonClasses({ variant: 'dangerSoft', size: 'icon', className: 'shrink-0' })}
                         >
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          <Trash2 className="w-5 h-5" aria-hidden="true" />
                         </button>
                       ) : null}
                     </li>
@@ -441,11 +441,11 @@ export default function PostDetailPage() {
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="comment-input"
-                    className="block text-sm font-semibold text-[var(--ksl-text)]"
+                    className="block text-sm font-semibold text-[var(--ksl-text-primary)]"
                   >
                     Add a comment
                   </label>
-                  <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+                  <span className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
                     {commentText.length} / {MAX_COMMENT_LENGTH}
                   </span>
                 </div>
@@ -488,12 +488,12 @@ export default function PostDetailPage() {
               >
                 {sendingComment ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                    <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
                     <span>Posting...</span>
                   </>
                 ) : (
                   <>
-                    <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <Send className="w-5 h-5 shrink-0" aria-hidden="true" />
                     <span>Post comment</span>
                   </>
                 )}

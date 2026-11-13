@@ -84,10 +84,10 @@ export function SaalaProgressBar({ askedPaise, confirmedPaise }) {
   return (
     <div className="space-y-1.5 min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-        <span className="font-extrabold text-[var(--ksl-text)] ksl-num">
+        <span className="font-semibold text-[var(--ksl-text-primary)] ksl-num">
           {formatPaise(totals.confirmedPaise)} raised
         </span>
-        <span className="font-semibold text-[var(--ksl-text-muted)] ksl-num">
+        <span className="font-semibold text-[var(--ksl-text-secondary)] ksl-num">
           of {formatPaise(totals.askedPaise)} ({totals.progressPercent}%)
         </span>
       </div>
@@ -98,13 +98,13 @@ export function SaalaProgressBar({ askedPaise, confirmedPaise }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={totals.progressPercent}
-        className="w-full h-2.5 rounded-full bg-[var(--ksl-surface-subtle)] border border-[var(--ksl-border)] overflow-hidden"
+        className="w-full h-2.5 rounded-full bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] overflow-hidden"
       >
         <div
-          className={`h-full rounded-full transition-all duration-300 ${
+          className={`h-full rounded-full transition-[width] duration-200 ${
             totals.progressPercent >= 100
-              ? 'bg-[var(--ksl-teal)]'
-              : 'bg-[var(--ksl-saffron)]'
+              ? 'bg-[var(--ksl-accent)]'
+              : 'bg-[var(--ksl-accent)]'
           }`}
           style={{ width: `${totals.progressPercent}%` }}
         />
@@ -121,7 +121,7 @@ export default function SaalaChatCard({
 }) {
   if (!card) {
     return (
-      <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] px-3.5 py-3 text-xs text-[var(--ksl-text-muted)]">
+      <div className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] px-3.5 py-3 text-xs text-[var(--ksl-text-secondary)]">
         Loading Saala request...
       </div>
     );
@@ -144,21 +144,21 @@ export default function SaalaChatCard({
   return (
     <article
       aria-label={`Saala request by ${card.borrower_name || 'KSL Friend'}`}
-      className="w-full max-w-[21rem] sm:max-w-[23rem] rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] shadow-ksl-sm p-3.5 sm:p-4 space-y-3 min-w-0 text-[var(--ksl-text)]"
+      className="w-full max-w-[21rem] sm:max-w-[23rem] rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] shadow-ksl-sm p-3.5 sm:p-4 space-y-3 min-w-0 text-[var(--ksl-text-primary)]"
     >
       {/* Borrower header + status */}
       <div className="flex items-start justify-between gap-2 min-w-0">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           <Avatar
             src={card.borrower_avatar_url}
             name={card.borrower_name || 'KSL Friend'}
             sizeClass="w-9 h-9 text-xs"
           />
           <div className="min-w-0">
-            <p className="text-xs font-extrabold text-[var(--ksl-text)] truncate">
+            <p className="text-xs font-semibold text-[var(--ksl-text-primary)] truncate">
               {card.borrower_name || 'KSL Friend'}
             </p>
-            <p className="text-[11px] font-semibold text-[var(--ksl-saffron-text)] inline-flex items-center gap-1">
+            <p className="text-[11px] font-semibold text-[var(--ksl-accent-text)] inline-flex items-center gap-1">
               <HandCoins className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Asked for Saala</span>
             </p>
@@ -170,10 +170,10 @@ export default function SaalaChatCard({
 
       {/* Asked amount & reason */}
       <div className="space-y-1.5 min-w-0">
-        <p className="text-xl font-extrabold text-[var(--ksl-text)] ksl-num leading-tight">
+        <p className="text-xl font-semibold text-[var(--ksl-text-primary)] ksl-num leading-tight">
           {formatPaise(asked)}
         </p>
-        <p className="text-sm text-[var(--ksl-text)] leading-snug [overflow-wrap:anywhere]">
+        <p className="text-sm text-[var(--ksl-text-primary)] leading-snug [overflow-wrap:anywhere]">
           {card.reason}
         </p>
       </div>
@@ -213,7 +213,7 @@ export default function SaalaChatCard({
               className: 'flex-1 min-w-[7rem]',
             })}
           >
-            <HandCoins className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <HandCoins className="w-5 h-5 shrink-0" aria-hidden="true" />
             <span>Lend</span>
           </button>
         ) : null}
@@ -231,7 +231,7 @@ export default function SaalaChatCard({
       </div>
 
       {timeLabel ? (
-        <p className="text-[10px] font-semibold text-[var(--ksl-text-subtle)] text-right ksl-num">
+        <p className="text-[10px] font-semibold text-[var(--ksl-text-muted)] text-right ksl-num">
           {timeLabel}
         </p>
       ) : null}

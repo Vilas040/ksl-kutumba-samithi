@@ -28,12 +28,16 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-black/55 backdrop-blur-[2px] sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--ksl-overlay)] sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full sm:max-w-md min-h-dvh sm:min-h-0 bg-[var(--ksl-surface)] sm:rounded-3xl border-0 sm:border border-[var(--ksl-border)] shadow-ksl-sheet flex flex-col justify-between p-5 sm:p-6 safe-top safe-bottom safe-x">
+      <div className="w-full sm:max-w-md bg-[var(--ksl-surface)] rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--ksl-border)] flex flex-col justify-between px-5 pt-2.5 pb-5 sm:p-6 safe-bottom safe-x">
+        <div className="pb-3 flex justify-center sm:hidden" aria-hidden="true">
+          <span className="w-9 h-1 rounded-full bg-[var(--ksl-border-strong)]" />
+        </div>
+
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div
@@ -52,7 +56,7 @@ export default function ConfirmDialog({
               onClick={onCancel}
               disabled={busy}
               aria-label="Close dialog"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-subtle)] hover:text-[var(--ksl-text)] transition-colors cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] hover:text-[var(--ksl-text-primary)] transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -61,17 +65,17 @@ export default function ConfirmDialog({
           <div className="space-y-2 min-w-0">
             <h2
               id="confirm-dialog-title"
-              className="text-xl font-extrabold text-[var(--ksl-text)] break-words"
+              className="text-xl font-semibold text-[var(--ksl-text-primary)] break-words"
             >
               {title}
             </h2>
-            <p className="text-sm sm:text-base text-[var(--ksl-text-muted)] leading-relaxed break-words">
+            <p className="text-sm sm:text-base text-[var(--ksl-text-secondary)] leading-relaxed break-words">
               {message}
             </p>
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="pt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <button
             type="button"
             onClick={onCancel}

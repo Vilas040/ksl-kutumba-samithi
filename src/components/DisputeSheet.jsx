@@ -216,7 +216,7 @@ export default function DisputeSheet({
       title={
         <span className="inline-flex items-center gap-2">
           {mode === 'resolve' ? (
-            <ShieldCheck className="w-5 h-5 text-[var(--ksl-teal-text)] shrink-0" aria-hidden="true" />
+            <ShieldCheck className="w-5 h-5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
           ) : (
             <Flag className="w-5 h-5 text-[var(--ksl-warn-text)] shrink-0" aria-hidden="true" />
           )}
@@ -228,7 +228,7 @@ export default function DisputeSheet({
       closeLabel="Close dispute dialog"
       closeDisabled={submitting}
       footer={
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -253,7 +253,7 @@ export default function DisputeSheet({
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                 <span>Saving...</span>
               </>
             ) : (
@@ -267,7 +267,7 @@ export default function DisputeSheet({
         {error ? (
           <div
             role="alert"
-            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-2.5 text-sm text-[var(--ksl-danger-text)]"
+            className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-3 text-sm text-[var(--ksl-danger-text)]"
           >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
@@ -283,11 +283,11 @@ export default function DisputeSheet({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="dispute-note-input"
-              className="text-sm font-bold text-[var(--ksl-text)]"
+              className="text-sm font-bold text-[var(--ksl-text-primary)]"
             >
               {fieldLabel}
             </label>
-            <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+            <span className="text-xs text-[var(--ksl-text-secondary)] ksl-num">
               {text.length}/{MAX_DISPUTE_REASON_LENGTH}
             </span>
           </div>

@@ -168,7 +168,7 @@ export default function StickerPickerPanel({
 
   return (
     <div
-      className="border-t border-[var(--ksl-border)] bg-[var(--ksl-surface-subtle)] px-3 sm:px-4 py-3 space-y-2.5 shrink-0"
+      className="border-t border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] px-3 sm:px-4 py-3 space-y-3 shrink-0"
       aria-label="Sticker picker"
     >
       <div className="flex items-center justify-between gap-2 min-w-0">
@@ -186,8 +186,8 @@ export default function StickerPickerPanel({
                 }}
                 className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   active
-                    ? 'bg-[var(--ksl-saffron)] text-white shadow-ksl-sm'
-                    : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text)] hover:bg-[var(--ksl-surface-hover)]'
+                    ? 'bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                    : 'bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-hover)]'
                 }`}
               >
                 {tab.label}
@@ -200,9 +200,9 @@ export default function StickerPickerPanel({
           type="button"
           onClick={onClose}
           aria-label="Close sticker picker"
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text-muted)] hover:bg-[var(--ksl-surface-hover)] hover:text-[var(--ksl-text)] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-hover)] hover:text-[var(--ksl-text-primary)] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
         >
-          <X className="w-4 h-4" />
+          <X className="w-5 h-5" />
         </button>
       </div>
 
@@ -211,7 +211,7 @@ export default function StickerPickerPanel({
           role="alert"
           className="rounded-xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] px-3 py-2 flex items-start gap-2 text-xs text-[var(--ksl-danger-text)]"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0">
             <p className="font-semibold break-words">{error.message}</p>
             {error.code ? (
@@ -239,12 +239,12 @@ export default function StickerPickerPanel({
             >
               {uploading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                   <span>Uploading...</span>
                 </>
               ) : (
                 <>
-                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <Plus className="w-5 h-5" aria-hidden="true" />
                   <span>Upload sticker</span>
                 </>
               )}
@@ -265,23 +265,23 @@ export default function StickerPickerPanel({
             ) : null}
           </div>
 
-          <p className="text-[11px] text-[var(--ksl-text-subtle)] ksl-num">
+          <p className="text-[11px] text-[var(--ksl-text-muted)] ksl-num">
             Auto-resized to 256&times;256 WebP (&le; 100 KB)
           </p>
         </div>
       ) : null}
 
       {loading && visibleStickers.length === 0 ? (
-        <div className="py-6 flex items-center justify-center gap-2 text-xs text-[var(--ksl-text-muted)]">
-          <Loader2 className="w-4 h-4 animate-spin text-[var(--ksl-saffron-text)]" aria-hidden="true" />
+        <div className="py-6 flex items-center justify-center gap-2 text-xs text-[var(--ksl-text-secondary)]">
+          <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-accent-text)]" aria-hidden="true" />
           <span>Loading stickers...</span>
         </div>
       ) : visibleStickers.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[var(--ksl-border-strong)] bg-[var(--ksl-surface)] p-5 text-center space-y-1">
-          <p className="text-sm font-bold text-[var(--ksl-text)]">
+          <p className="text-sm font-bold text-[var(--ksl-text-primary)]">
             {currentTab?.isMine ? 'No custom stickers yet' : 'No stickers in this pack'}
           </p>
-          <p className="text-xs text-[var(--ksl-text-muted)]">
+          <p className="text-xs text-[var(--ksl-text-secondary)]">
             {currentTab?.isMine
               ? 'Tap "Upload sticker" above to add your own transparent PNG or photo (up to 30).'
               : 'Pick another tab to browse KSL stickers.'}
@@ -318,7 +318,7 @@ export default function StickerPickerPanel({
                 className={`relative min-h-[68px] p-1.5 rounded-2xl border flex items-center justify-center transition-colors cursor-pointer ${
                   manageMode && currentTab?.isMine
                     ? 'bg-[var(--ksl-danger-soft)] border-[var(--ksl-danger-border)]'
-                    : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] hover:bg-[var(--ksl-saffron-soft)]/50 hover:border-[var(--ksl-saffron)]'
+                    : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)] hover:bg-[var(--ksl-accent-soft)]/50 hover:border-[var(--ksl-accent)]'
                 }`}
               >
                 {url ? (
@@ -329,12 +329,12 @@ export default function StickerPickerPanel({
                     className="w-14 h-14 object-contain pointer-events-none"
                   />
                 ) : (
-                  <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-text-subtle)]" aria-hidden="true" />
+                  <Loader2 className="w-5 h-5 animate-spin text-[var(--ksl-text-muted)]" aria-hidden="true" />
                 )}
 
                 {manageMode && currentTab?.isMine ? (
                   <span
-                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[var(--ksl-danger)] text-white flex items-center justify-center"
+                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[var(--ksl-danger)] text-[var(--ksl-on-danger)] flex items-center justify-center"
                     aria-hidden="true"
                   >
                     {isDeleting ? (

@@ -1,5 +1,5 @@
 export const CONTROL_INPUT_CLASSES =
-  'w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[var(--ksl-bg)] border border-[var(--ksl-border-strong)] text-base text-[var(--ksl-text)] placeholder:text-[var(--ksl-text-subtle)] focus:border-[var(--ksl-saffron)] focus:outline-2 focus:outline-[var(--ksl-saffron-glow)] transition-colors';
+  'w-full min-h-[52px] px-4 py-3 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] text-base text-[var(--ksl-text-primary)] placeholder:text-[var(--ksl-text-muted)] focus:border-[var(--ksl-accent)] focus:outline-2 focus:outline-offset-0 focus:outline-[var(--ksl-accent)]/25 transition-colors duration-150';
 
 export function InputField({
   id,
@@ -11,24 +11,24 @@ export function InputField({
   ...props
 }) {
   return (
-    <div className={`space-y-1.5 min-w-0 ${wrapperClassName}`}>
+    <div className={`space-y-2 min-w-0 ${wrapperClassName}`}>
       {label ? (
         <label
           htmlFor={id}
-          className="block text-sm font-semibold text-[var(--ksl-text)]"
+          className="block text-xs font-medium text-[var(--ksl-text-secondary)]"
         >
           {label}
         </label>
       ) : null}
       <input
         id={id}
-        className={`${CONTROL_INPUT_CLASSES} ${
+        className={`${CONTROL_INPUT_CLASSES} h-[52px] ${
           error ? 'border-[var(--ksl-danger)]' : ''
         } ${className}`}
         {...props}
       />
       {hint && !error ? (
-        <p className="text-xs text-[var(--ksl-text-muted)] break-words">{hint}</p>
+        <p className="text-xs text-[var(--ksl-text-secondary)] break-words">{hint}</p>
       ) : null}
       {error ? (
         <p className="text-xs font-semibold text-[var(--ksl-danger-text)] break-words">
@@ -49,11 +49,11 @@ export function TextareaField({
   ...props
 }) {
   return (
-    <div className={`space-y-1.5 min-w-0 ${wrapperClassName}`}>
+    <div className={`space-y-2 min-w-0 ${wrapperClassName}`}>
       {label ? (
         <label
           htmlFor={id}
-          className="block text-sm font-semibold text-[var(--ksl-text)]"
+          className="block text-xs font-medium text-[var(--ksl-text-secondary)]"
         >
           {label}
         </label>
@@ -66,7 +66,7 @@ export function TextareaField({
         {...props}
       />
       {hint && !error ? (
-        <p className="text-xs text-[var(--ksl-text-muted)] break-words">{hint}</p>
+        <p className="text-xs text-[var(--ksl-text-secondary)] break-words">{hint}</p>
       ) : null}
       {error ? (
         <p className="text-xs font-semibold text-[var(--ksl-danger-text)] break-words">
@@ -87,24 +87,24 @@ export function SelectField({
   ...props
 }) {
   return (
-    <div className={`space-y-1.5 min-w-0 ${wrapperClassName}`}>
+    <div className={`space-y-2 min-w-0 ${wrapperClassName}`}>
       {label ? (
         <label
           htmlFor={id}
-          className="block text-sm font-semibold text-[var(--ksl-text)]"
+          className="block text-xs font-medium text-[var(--ksl-text-secondary)]"
         >
           {label}
         </label>
       ) : null}
       <select
         id={id}
-        className={`${CONTROL_INPUT_CLASSES} cursor-pointer ${className}`}
+        className={`${CONTROL_INPUT_CLASSES} h-[52px] cursor-pointer ${className}`}
         {...props}
       >
         {children}
       </select>
       {hint ? (
-        <p className="text-xs text-[var(--ksl-text-muted)] break-words">{hint}</p>
+        <p className="text-xs text-[var(--ksl-text-secondary)] break-words">{hint}</p>
       ) : null}
     </div>
   );

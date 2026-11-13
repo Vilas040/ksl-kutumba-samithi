@@ -33,6 +33,7 @@
 
   /* Legacy & mapped variables */
   --ksl-bg: var(--bg);
+  --ksl-chat-bg: #140E0A;
   --ksl-surface: var(--surface);
   --ksl-surface-muted: var(--surface-2);
   --ksl-surface-hover: #3B2E24;
@@ -142,6 +143,7 @@
   --accent-green-glow: rgba(63, 125, 92, 0.06);
 
   --ksl-bg: var(--bg);
+  --ksl-chat-bg: #EFE7DC;
   --ksl-surface: var(--surface);
   --ksl-surface-muted: var(--surface-2);
   --ksl-surface-hover: #EBE0D0;
@@ -922,6 +924,21 @@
   background-color: var(--ksl-plate-subtle-bg);
   -webkit-backdrop-filter: blur(18px) saturate(155%);
   backdrop-filter: blur(18px) saturate(155%);
+}
+
+/* Chat Thread Wallpaper & Canvas */
+.ksl-chat-wallpaper {
+  background-color: var(--ksl-chat-bg);
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(217, 142, 74, 0.05) 0%, transparent 75%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none'%3E%3Cpath d='M16 32h22a6 6 0 0 1 6 6v6a12 12 0 0 1-12 12h-8a12 12 0 0 1-12-12v-6a6 6 0 0 1 6-6z' stroke='%23D98E4A' stroke-width='1.4' stroke-linecap='round' stroke-opacity='0.08'/%3E%3Cpath d='M38 38h4a4 4 0 0 1 4 4v2a4 4 0 0 1-4 4h-4' stroke='%23D98E4A' stroke-width='1.4' stroke-linecap='round' stroke-opacity='0.08'/%3E%3Cpath d='M23 25c0-3 3-3 3-6M31 25c0-3 3-3 3-6' stroke='%23D98E4A' stroke-width='1.4' stroke-linecap='round' stroke-opacity='0.08'/%3E%3Cpath d='M96 32h28a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8h-16l-8 6v-6h-4a8 8 0 0 1-8-8V40a8 8 0 0 1 8-8z' stroke='%23D98E4A' stroke-width='1.4' stroke-linejoin='round' stroke-opacity='0.08'/%3E%3Ccircle cx='105' cy='43' r='1.5' fill='%23D98E4A' fill-opacity='0.08'/%3E%3Ccircle cx='112' cy='43' r='1.5' fill='%23D98E4A' fill-opacity='0.08'/%3E%3Ccircle cx='119' cy='43' r='1.5' fill='%23D98E4A' fill-opacity='0.08'/%3E%3Cpath d='M80 72c0 4 4 8 8 8-4 0-8 4-8 8 0-4-4-8-8-8 4 0 8-4 8-8z' fill='%23D98E4A' fill-opacity='0.08'/%3E%3Cpath d='M115 114h20l-3 24h-14l-3-24z' stroke='%23D98E4A' stroke-width='1.4' stroke-linejoin='round' stroke-opacity='0.08'/%3E%3Cpath d='M109 132c0 5 8 8 16 8s16-3 16-8' stroke='%23D98E4A' stroke-width='1.4' stroke-opacity='0.08'/%3E%3Cpath d='M32 122c-5-5-10-1-10 4 0 6 10 11 10 11s10-5 10-11c0-5-5-9-10-4z' stroke='%23D98E4A' stroke-width='1.4' stroke-linejoin='round' stroke-opacity='0.08'/%3E%3Ccircle cx='145' cy='75' r='1.5' fill='%23D98E4A' fill-opacity='0.08'/%3E%3Ccircle cx='22' cy='78' r='1.5' fill='%23D98E4A' fill-opacity='0.08'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: auto, 160px 160px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.22), inset 0 -2px 8px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-theme="light"] .ksl-chat-wallpaper {
+  box-shadow: inset 0 2px 6px rgba(43, 29, 20, 0.08), inset 0 -2px 6px rgba(43, 29, 20, 0.08);
 }
 
 .ksl-landing-tile {

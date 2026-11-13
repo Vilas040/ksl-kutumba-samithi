@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import BrandMark from '../components/BrandMark';
+import HeaderBrandText from '../components/HeaderBrandText';
 import DesktopBengaluruDoodles from '../components/DesktopBengaluruDoodles';
 import OrganisePopupsHost from '../components/OrganisePopupsHost';
 import ThemeToggleButton from '../components/ThemeToggleButton';
@@ -196,15 +197,8 @@ function AppShellInner() {
             to="/"
             className="flex items-center gap-2.5 min-w-0 min-h-[44px] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-accent)]"
           >
-            <BrandMark sizeClass="w-9 h-9" />
-            <div className="min-w-0">
-              <p className="font-bold text-sm leading-tight text-[var(--ksl-text-primary)] truncate">
-                KSL Kutumba Samithi
-              </p>
-              <p className="text-[11px] text-[var(--ksl-text-muted)] truncate">
-                Kumaraswamy Layout
-              </p>
-            </div>
+            <BrandMark sizeClass="w-9 h-9 shrink-0" />
+            <HeaderBrandText variant="sidebar" />
           </NavLink>
         </div>
 
@@ -322,51 +316,46 @@ function AppShellInner() {
         </aside>
       ) : null}
 
-      {/* Mobile Top Bar */}
-      <header className="md:hidden sticky top-0 z-30 ksl-glass border-b border-[var(--ksl-border)] safe-top safe-x">
-        <div className="h-14 px-3 flex items-center justify-between gap-2 min-w-0">
-          <NavLink
-            to="/"
-            className="flex items-center gap-3 min-w-0 flex-1 h-full pr-1 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-accent)]"
-          >
-            <BrandMark sizeClass="w-9 h-9" />
-            <div className="min-w-0">
-              <span className="block text-sm font-semibold leading-tight text-[var(--ksl-text-primary)] truncate">
-                KSL Kutumba Samithi
-              </span>
-              <span className="block text-xs text-[var(--ksl-text-muted)] leading-tight truncate">
-                Kumaraswamy Layout
-              </span>
+      {/* Mobile Top Bar (hidden on active chat thread so chat thread has full screen) */}
+      {!isChatThreadRoute ? (
+        <header className="md:hidden sticky top-0 z-30 ksl-glass border-b border-[var(--ksl-border)] safe-top safe-x">
+          <div className="h-14 px-3 flex items-center justify-between gap-2 min-w-0">
+            <NavLink
+              to="/"
+              className="flex items-center gap-3 min-w-0 flex-1 h-full pr-1 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-accent)]"
+            >
+              <BrandMark sizeClass="w-9 h-9 shrink-0" />
+              <HeaderBrandText variant="mobile" />
+            </NavLink>
+
+            <div className="flex items-center gap-1 shrink-0">
+              {isAdmin ? (
+                <NavLink
+                  to="/admin"
+                  aria-label="Admin panel"
+                  title="Admin panel"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-accent)]"
+                >
+                  {({ isActive }) => (
+                    <span
+                      className={`h-9 min-w-[36px] px-2 rounded-control border inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors duration-150 ${
+                        isActive
+                          ? 'border-[var(--ksl-accent)] bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]'
+                          : 'border-[var(--ksl-border)] bg-transparent text-[var(--ksl-text-secondary)] active:bg-[var(--ksl-surface-muted)]'
+                      }`}
+                    >
+                      <ShieldCheck className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+                      <span className="hidden min-[440px]:inline">Admin</span>
+                    </span>
+                  )}
+                </NavLink>
+              ) : null}
+
+              <ThemeToggleButton />
             </div>
-          </NavLink>
-
-          <div className="flex items-center gap-1 shrink-0">
-            {isAdmin ? (
-              <NavLink
-                to="/admin"
-                aria-label="Admin panel"
-                title="Admin panel"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-accent)]"
-              >
-                {({ isActive }) => (
-                  <span
-                    className={`h-9 min-w-[36px] px-2 rounded-control border inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors duration-150 ${
-                      isActive
-                        ? 'border-[var(--ksl-accent)] bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)]'
-                        : 'border-[var(--ksl-border)] bg-transparent text-[var(--ksl-text-secondary)] active:bg-[var(--ksl-surface-muted)]'
-                    }`}
-                  >
-                    <ShieldCheck className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
-                    <span className="hidden min-[440px]:inline">Admin</span>
-                  </span>
-                )}
-              </NavLink>
-            ) : null}
-
-            <ThemeToggleButton />
           </div>
-        </div>
-      </header>
+        </header>
+      ) : null}
 
       {/* Main Column (Desktop slim top bar + scrollable content) */}
       <div className="flex-1 flex flex-col min-w-0">
@@ -377,10 +366,8 @@ function AppShellInner() {
                 to="/"
                 className="flex items-center gap-2.5 min-w-0 min-h-[44px] rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ksl-accent)]"
               >
-                <BrandMark sizeClass="w-8 h-8" />
-                <span className="font-display font-bold text-sm text-[var(--ksl-text-primary)] truncate">
-                  KSL Kutumba Samithi
-                </span>
+                <BrandMark sizeClass="w-8 h-8 shrink-0" />
+                <HeaderBrandText variant="desktop-inline" />
               </NavLink>
 
               <nav className="flex items-center gap-1" aria-label="Landing quick navigation">

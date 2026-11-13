@@ -784,10 +784,25 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
       return;
     }
 
-    const existingSet = new Set(entries.map((item) => item.email));
-    const toInsert = uniqueEmails.filter((em) => !existingSet.has(em));
+    // 1. Blocked check: blocked accounts cannot be re-added directly; warning displayed
+    const blockedEntries = entries.filter((item) => item.status === 'blocked');
+    const blockedEmailsSet = new Set(blockedEntries.map((item) => item.email));
+    const attemptedBlocked = uniqueEmails.filter((em) => blockedEmailsSet.has(em));
+
+    if (attemptedBlocked.length > 0) {
+      onError(
+        `Cannot add ${attemptedBlocked.join(', ')}: account is currently blocked. You must unblock them in the list below to restore access.`
+      );
+      return;
+    }
+
+    // 2. Active check
+    const activeEmailsSet = new Set(
+      entries.filter((item) => item.status !== 'blocked').map((item) => item.email)
+    );
+    const toInsert = uniqueEmails.filter((em) => !activeEmailsSet.has(em));
     if (toInsert.length === 0) {
-      onSuccess('All of those emails are already on the allowed list.');
+      onSuccess('All of those emails are already on the active allowed list.');
       setEmailsText('');
       return;
     }
@@ -881,14 +896,14 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
     setConfirmState({ open: true, type: 'block', entry });
   }
 
-  function openRemoveConfirm(entry) {
-    if (profilesByEmail[entry.email]) {
-      onError(`${entry.email} has already logged in. Use Block instead of Remove.`);
+  function openDeleteConfirm(entry) {
+    if (entry.email === myEmail) {
+      onError('You cannot delete your own admin account.');
       return;
     }
     onError('');
     onSuccess('');
-    setConfirmState({ open: true, type: 'remove', entry });
+    setConfirmState({ open: true, type: 'delete', entry });
   }
 
   async function handleConfirmAction() {
@@ -912,8 +927,8 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
             item.email === entry.email ? { ...item, status: 'blocked' } : item
           )
         );
-        onSuccess(`Blocked ${entry.email}.`);
-      } else if (type === 'remove') {
+        onSuccess(`Blocked ${entry.email}. Account is in the blocked list.`);
+      } else if (type === 'delete' || type === 'remove') {
         const { error } = await supabase
           .from('allowed_emails')
           .delete()
@@ -921,12 +936,19 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
         if (error) {
           onError(
             error.message ||
-              'Could not remove that email. If they have logged in, block them instead.'
+              'Could not delete that email from the record.'
           );
           return;
         }
+        // Also ensure profile is blocked if present in client state
+        if (profilesByEmail[entry.email]?.id) {
+          await supabase
+            .from('profiles')
+            .update({ is_blocked: true })
+            .eq('id', profilesByEmail[entry.email].id);
+        }
         setEntries((prev) => prev.filter((item) => item.email !== entry.email));
-        onSuccess(`Removed ${entry.email} from the allowed list.`);
+        onSuccess(`Deleted ${entry.email} from the record. You can add them back later if needed.`);
       }
       setConfirmState({ open: false, type: null, entry: null });
     } finally {
@@ -1188,26 +1210,15 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                               <span>Block</span>
                             </button>
                           )}
-                          {hasLoggedIn ? (
-                            <button
-                              type="button"
-                              onClick={() => openRemoveConfirm(entry)}
-                              className={getButtonClasses({ variant: 'subtle', size: 'sm', className: 'text-xs' })}
-                            >
-                              <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                              <span>Block instead</span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => openRemoveConfirm(entry)}
-                              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-                            >
-                              <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                              <span>Remove</span>
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => openDeleteConfirm(entry)}
+                            className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                          >
+                            <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+                            <span>Delete</span>
+                          </button>
                         </>
                       )}
                     </div>
@@ -1296,27 +1307,15 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
                                     <span>Block</span>
                                   </button>
                                 )}
-                                {hasLoggedIn ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => openRemoveConfirm(entry)}
-                                    title="Already logged in — block instead of removing"
-                                    className={getButtonClasses({ variant: 'subtle', size: 'sm', className: 'text-xs' })}
-                                  >
-                                    <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                                    <span>Block instead</span>
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    disabled={isBusy}
-                                    onClick={() => openRemoveConfirm(entry)}
-                                    className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-                                  >
-                                    <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                                    <span>Remove</span>
-                                  </button>
-                                )}
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => openDeleteConfirm(entry)}
+                                  className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                                >
+                                  <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+                                  <span>Delete</span>
+                                </button>
                               </>
                             )}
                           </div>
@@ -1333,14 +1332,14 @@ function EmailsTab({ myEmail, onError, onSuccess }) {
 
       <ConfirmDialog
         open={confirmState.open}
-        title={confirmState.type === 'block' ? 'Block this email?' : 'Remove this email?'}
+        title={confirmState.type === 'block' ? 'Block this email?' : 'Delete this email?'}
         message={
           confirmState.type === 'block'
-            ? `Blocking ${confirmState.entry?.email} will immediately cut off their database access and sign them out on next check.`
-            : `Remove ${confirmState.entry?.email} from the allowed list? They have never logged in and will no longer be able to request a login code.`
+            ? `Blocking ${confirmState.entry?.email} will put the account in the blocked list and immediately revoke their access. They cannot log in while blocked.`
+            : `Delete ${confirmState.entry?.email} from the record? They will no longer be able to log in, but can be added back later if needed.`
         }
-        confirmLabel={confirmState.type === 'block' ? 'Yes, block' : 'Yes, remove'}
-        destructive={confirmState.type === 'block'}
+        confirmLabel={confirmState.type === 'block' ? 'Yes, block' : 'Yes, delete'}
+        destructive
         busy={confirmBusy}
         onConfirm={handleConfirmAction}
         onCancel={() => {

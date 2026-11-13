@@ -23,6 +23,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import SaalaLendModal from '../components/SaalaLendModal';
 import SettleUpSheet from '../components/SettleUpSheet';
 import StickerPickerPanel from '../components/StickerPickerPanel';
+import ThemeToggleButton from '../components/ThemeToggleButton';
 import { Badge, EmptyState, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { useScrollLock } from '../hooks/useScrollLock';
@@ -113,27 +114,52 @@ export default function ChatPage() {
   );
 
   const threadContainerRef = useRef(null);
+  const bottomAnchorRef = useRef(null);
+  const messagesWrapperRef = useRef(null);
+  const isPinnedToBottomRef = useRef(true);
   const sectionRef = useRef(null);
   const mediaInputRef = useRef(null);
   const composerRef = useRef(null);
   const shouldScrollBottomOnNextRenderRef = useRef(false);
   const lastMarkedConvRef = useRef(null);
 
+  // Lock outer body scrolling on mobile so swiping chat never moves outer page/headers
+  const isMobileClient = typeof window !== 'undefined' && window.innerWidth < 1024;
+  useScrollLock(Boolean(activeConversationId && isMobileClient));
+
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.visualViewport) return undefined;
+    if (typeof window === 'undefined' || !activeConversationId) return undefined;
+    const isMobile = window.innerWidth < 1024;
+    if (!isMobile) return undefined;
+
     const vv = window.visualViewport;
-    const updateHeight = () => {
-      const topOffset = sectionRef.current
-        ? Math.max(0, Math.round(sectionRef.current.getBoundingClientRect().top))
-        : 62;
-      setViewportHeight(Math.max(300, Math.round(vv.height - topOffset)));
+    const updateViewport = () => {
+      // Keep outer page window scroll pinned at 0 so keyboard never shifts page
+      if (window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
+      if (vv) {
+        setViewportHeight(Math.round(vv.height));
+      } else {
+        setViewportHeight(window.innerHeight);
+      }
     };
-    updateHeight();
-    vv.addEventListener('resize', updateHeight);
-    vv.addEventListener('scroll', updateHeight);
+
+    updateViewport();
+    if (vv) {
+      vv.addEventListener('resize', updateViewport);
+      vv.addEventListener('scroll', updateViewport);
+    }
+    window.addEventListener('resize', updateViewport);
+    window.addEventListener('scroll', updateViewport);
+
     return () => {
-      vv.removeEventListener('resize', updateHeight);
-      vv.removeEventListener('scroll', updateHeight);
+      if (vv) {
+        vv.removeEventListener('resize', updateViewport);
+        vv.removeEventListener('scroll', updateViewport);
+      }
+      window.removeEventListener('resize', updateViewport);
+      window.removeEventListener('scroll', updateViewport);
     };
   }, [activeConversationId]);
 
@@ -397,13 +423,57 @@ export default function ChatPage() {
 
   const scrollToBottom = useCallback((behavior = 'auto') => {
     const el = threadContainerRef.current;
-    if (!el) return;
-    try {
-      el.scrollTo({ top: el.scrollHeight, behavior });
-    } catch {
-      el.scrollTop = el.scrollHeight;
+    if (el) {
+      try {
+        el.scrollTo({ top: el.scrollHeight + 5000, behavior });
+      } catch {
+        el.scrollTop = el.scrollHeight + 5000;
+      }
+    }
+    if (bottomAnchorRef.current) {
+      try {
+        bottomAnchorRef.current.scrollIntoView({
+          behavior: behavior === 'smooth' ? 'smooth' : 'auto',
+          block: 'end',
+          inline: 'nearest',
+        });
+      } catch {
+        // Fallback for jsdom / older browsers
+      }
     }
     setHasNewUnreadBelow(false);
+  }, []);
+
+  const triggerScrollToBottom = useCallback(
+    (behavior = 'auto') => {
+      scrollToBottom(behavior);
+      if (typeof window !== 'undefined' && window.requestAnimationFrame) {
+        window.requestAnimationFrame(() => scrollToBottom(behavior));
+      }
+      const t1 = setTimeout(() => scrollToBottom(behavior), 50);
+      const t2 = setTimeout(() => scrollToBottom(behavior), 160);
+      const t3 = setTimeout(() => scrollToBottom(behavior), 350);
+      const t4 = setTimeout(() => scrollToBottom(behavior), 600);
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+        clearTimeout(t3);
+        clearTimeout(t4);
+      };
+    },
+    [scrollToBottom]
+  );
+
+  const handleThreadScroll = useCallback(() => {
+    const el = threadContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (distanceFromBottom <= 80) {
+      isPinnedToBottomRef.current = true;
+      setHasNewUnreadBelow(false);
+    } else if (distanceFromBottom > 150) {
+      isPinnedToBottomRef.current = false;
+    }
   }, []);
 
   const loadLatestMessages = useCallback(
@@ -440,6 +510,7 @@ export default function ChatPage() {
         if (!silent) {
           setHasOlder(hasMore);
           setMessages(page);
+          isPinnedToBottomRef.current = true;
           shouldScrollBottomOnNextRenderRef.current = true;
         } else {
           // Merge latest page smoothly without wiping older loaded history
@@ -462,7 +533,8 @@ export default function ChatPage() {
 
             if (appendedNewFromOther) {
               const near = isNearBottom(threadContainerRef.current);
-              if (near) {
+              if (near || isPinnedToBottomRef.current) {
+                isPinnedToBottomRef.current = true;
                 shouldScrollBottomOnNextRenderRef.current = true;
               } else {
                 setHasNewUnreadBelow(true);
@@ -502,6 +574,12 @@ export default function ChatPage() {
       setThreadError(null);
       return;
     }
+
+    // Always clear messages from previous chat & pin to bottom for the newly opened chat
+    isPinnedToBottomRef.current = true;
+    setMessages([]);
+    setHasOlder(false);
+    setThreadError(null);
 
     loadLatestMessages(activeConversationId);
   }, [activeConversationId, loadLatestMessages]);
@@ -545,9 +623,48 @@ export default function ChatPage() {
   useEffect(() => {
     if (shouldScrollBottomOnNextRenderRef.current) {
       shouldScrollBottomOnNextRenderRef.current = false;
-      requestAnimationFrame(() => scrollToBottom('auto'));
+      triggerScrollToBottom('auto');
     }
-  }, [messages, pendingMessages, scrollToBottom]);
+  }, [messages, pendingMessages, triggerScrollToBottom]);
+
+  // Keep scroll pinned to bottom as dynamic Saala cards or shared posts hydrate
+  useEffect(() => {
+    if (isPinnedToBottomRef.current && Object.keys(saalaCardsById).length > 0) {
+      scrollToBottom('auto');
+    }
+  }, [saalaCardsById, scrollToBottom]);
+
+  useEffect(() => {
+    if (isPinnedToBottomRef.current && Object.keys(sharedPostsById).length > 0) {
+      scrollToBottom('auto');
+    }
+  }, [sharedPostsById, scrollToBottom]);
+
+  // Observe inner content container so dynamic image/sticker/font expansions keep bottom pinned
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const el = messagesWrapperRef.current;
+    if (!el) return undefined;
+
+    let timer = null;
+    const observer = new ResizeObserver(() => {
+      if (isPinnedToBottomRef.current && !loadingOlder) {
+        scrollToBottom('auto');
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (isPinnedToBottomRef.current && !loadingOlder) {
+            scrollToBottom('auto');
+          }
+        }, 120);
+      }
+    });
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+    };
+  }, [loadingOlder, scrollToBottom]);
 
   // Realtime subscription + visibilitychange reconnect + 30s fallback polling
   useEffect(() => {
@@ -632,7 +749,8 @@ export default function ChatPage() {
 
               ensureMediaSigned([incoming]);
 
-              if (fromMe || wasNear) {
+              if (fromMe || wasNear || isPinnedToBottomRef.current) {
+                isPinnedToBottomRef.current = true;
                 shouldScrollBottomOnNextRenderRef.current = true;
                 markRead(activeConversationId);
               } else {
@@ -719,6 +837,7 @@ export default function ChatPage() {
     const container = threadContainerRef.current;
     const prevScrollHeight = container ? container.scrollHeight : 0;
 
+    isPinnedToBottomRef.current = false;
     setLoadingOlder(true);
     try {
       const ts = oldest.created_at;
@@ -768,6 +887,7 @@ export default function ChatPage() {
   }
 
   function addPendingMessage(localMsg) {
+    isPinnedToBottomRef.current = true;
     setPendingMessages((prev) => [...prev, localMsg]);
     shouldScrollBottomOnNextRenderRef.current = true;
   }
@@ -1184,7 +1304,7 @@ export default function ChatPage() {
       ref={sectionRef}
       className={
         activeConversationId
-          ? 'lg:h-[calc(100dvh-6.25rem)] flex flex-col lg:grid lg:grid-cols-12 lg:gap-5 min-w-0'
+          ? 'fixed inset-0 z-30 flex flex-col bg-[var(--ksl-bg)] overflow-hidden lg:static lg:h-[calc(100dvh-6.25rem)] lg:grid lg:grid-cols-12 lg:gap-5 min-w-0'
           : 'h-[calc(100dvh-9.5rem)] md:h-[calc(100dvh-6.25rem)] flex flex-col lg:grid lg:grid-cols-12 lg:gap-5 min-w-0'
       }
       style={
@@ -1244,19 +1364,19 @@ export default function ChatPage() {
         ) : (
           <>
             {/* Thread Header */}
-            <header className="shrink-0 px-3 sm:px-5 py-2.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-2 min-w-0">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
+            <header className="shrink-0 px-3 sm:px-5 py-2 sm:py-2.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-2 min-w-0 select-none touch-none safe-top sticky top-0 z-20">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 touch-none">
                 <Link
                   to="/chat"
                   aria-label="Back to chats"
-                  className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] shrink-0 transition-colors"
+                  className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] shrink-0 transition-colors touch-auto"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </Link>
 
                 {isGroup ? (
                   <div
-                    className={`w-10 h-10 rounded-full text-[var(--ksl-on-media)] flex items-center justify-center shrink-0 shadow-ksl-sm ${
+                    className={`w-10 h-10 rounded-full text-[var(--ksl-on-media)] flex items-center justify-center shrink-0 shadow-ksl-sm select-none pointer-events-none ${
                       activeConversation?.circle_id
                         ? 'bg-[var(--ksl-accent)]'
                         : 'bg-[var(--ksl-accent)]'
@@ -1265,20 +1385,22 @@ export default function ChatPage() {
                     <Users className="w-5 h-5" aria-hidden="true" />
                   </div>
                 ) : (
-                  <Avatar
-                    src={activeConversation?.other_avatar_url}
-                    name={activeTitle}
-                    sizeClass="w-10 h-10 text-sm"
-                  />
+                  <div className="select-none pointer-events-none shrink-0">
+                    <Avatar
+                      src={activeConversation?.other_avatar_url}
+                      name={activeTitle}
+                      sizeClass="w-10 h-10 text-sm"
+                    />
+                  </div>
                 )}
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <h2 className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate">
+                <div className="min-w-0 flex-1 select-none pointer-events-none overflow-hidden max-w-full">
+                  <div className="flex items-center gap-2 min-w-0 max-w-full">
+                    <h2 className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate select-none">
                       {activeTitle}
                     </h2>
                   </div>
-                  <p className="text-[11px] text-[var(--ksl-text-muted)] truncate">
+                  <p className="text-[11px] text-[var(--ksl-text-muted)] truncate select-none">
                     {isGroup
                       ? activeConversation?.circle_id
                         ? 'Circle group chat'
@@ -1288,7 +1410,8 @@ export default function ChatPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 touch-auto">
+                <ThemeToggleButton className="lg:hidden" />
                 {realtimeState === 'RECONNECTING' ? (
                   <Badge variant="warn" icon={WifiOff}>
                     <span role="status">Reconnecting...</span>
@@ -1311,14 +1434,10 @@ export default function ChatPage() {
             </header>
 
             {/* Message History Area */}
-            <div className="relative flex-1 min-h-0 flex flex-col bg-[var(--ksl-bg)]">
+            <div className="relative flex-1 min-h-0 flex flex-col ksl-chat-wallpaper">
               <div
                 ref={threadContainerRef}
-                onScroll={() => {
-                  if (isNearBottom(threadContainerRef.current)) {
-                    setHasNewUnreadBelow(false);
-                  }
-                }}
+                onScroll={handleThreadScroll}
                 className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-3"
               >
                 {hasOlder && !threadLoading ? (
@@ -1376,79 +1495,82 @@ export default function ChatPage() {
                     </p>
                   </div>
                 ) : (
-                  combinedMessages.map((msg, idx) => {
-                    const prev = idx > 0 ? combinedMessages[idx - 1] : null;
-                    const dayKey = getISTDateKey(msg.created_at);
-                    const prevDayKey = prev ? getISTDateKey(prev.created_at) : '';
-                    const showDateDivider = dayKey && dayKey !== prevDayKey;
+                  <div ref={messagesWrapperRef} className="space-y-3">
+                    {combinedMessages.map((msg, idx) => {
+                      const prev = idx > 0 ? combinedMessages[idx - 1] : null;
+                      const dayKey = getISTDateKey(msg.created_at);
+                      const prevDayKey = prev ? getISTDateKey(prev.created_at) : '';
+                      const showDateDivider = dayKey && dayKey !== prevDayKey;
 
-                    const showSenderHeader =
-                      !prev ||
-                      showDateDivider ||
-                      prev.kind === 'saala_card' ||
-                      prev.kind === 'system' ||
-                      prev.sender_id !== msg.sender_id;
+                      const showSenderHeader =
+                        !prev ||
+                        showDateDivider ||
+                        prev.kind === 'saala_card' ||
+                        prev.kind === 'system' ||
+                        prev.sender_id !== msg.sender_id;
 
-                    const senderProfile = profileMap[msg.sender_id];
-                    const senderName =
-                      senderProfile?.display_name?.trim() || 'KSL Friend';
-                    const senderAvatarUrl = senderProfile?.avatar_url || '';
+                      const senderProfile = profileMap[msg.sender_id];
+                      const senderName =
+                        senderProfile?.display_name?.trim() || 'KSL Friend';
+                      const senderAvatarUrl = senderProfile?.avatar_url || '';
 
-                    const stickerInfo = msg.sticker_id
-                      ? stickerById[msg.sticker_id]
-                      : null;
-                    const resolvedStickerUrl = msg.sticker_id
-                      ? stickerUrls[msg.sticker_id] ||
-                        (stickerInfo?.storage_path?.startsWith('/')
-                          ? stickerInfo.storage_path
-                          : '')
-                      : '';
+                      const stickerInfo = msg.sticker_id
+                        ? stickerById[msg.sticker_id]
+                        : null;
+                      const resolvedStickerUrl = msg.sticker_id
+                        ? stickerUrls[msg.sticker_id] ||
+                          (stickerInfo?.storage_path?.startsWith('/')
+                            ? stickerInfo.storage_path
+                            : '')
+                        : '';
 
-                    const resolvedMediaUrl =
-                      msg._localPreviewUrl ||
-                      (msg.media_path ? mediaUrls[msg.media_path] || '' : '');
+                      const resolvedMediaUrl =
+                        msg._localPreviewUrl ||
+                        (msg.media_path ? mediaUrls[msg.media_path] || '' : '');
 
-                    return (
-                      <div key={msg.id || msg._localId} className="space-y-3 min-w-0">
-                        {showDateDivider ? (
-                          <div className="flex justify-center py-1">
-                            <span className="px-3 py-1 rounded-full bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] text-[11px] font-bold text-[var(--ksl-text-secondary)] ksl-num">
-                              {formatChatDateDivider(msg.created_at)}
-                            </span>
-                          </div>
-                        ) : null}
+                      return (
+                        <div key={msg.id || msg._localId} className="space-y-3 min-w-0">
+                          {showDateDivider ? (
+                            <div className="flex justify-center py-1">
+                              <span className="px-3 py-1 rounded-full bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] text-[11px] font-bold text-[var(--ksl-text-secondary)] ksl-num">
+                                {formatChatDateDivider(msg.created_at)}
+                              </span>
+                            </div>
+                          ) : null}
 
-                        <ChatMessageBubble
-                          message={{
-                            ...msg,
-                            sticker_label: msg.sticker_label || stickerInfo?.label,
-                          }}
-                          currentUserId={user?.id}
-                          isMine={msg.sender_id === user?.id}
-                          isGroup={Boolean(isGroup)}
-                          showSenderHeader={showSenderHeader}
-                          senderName={senderName}
-                          senderAvatarUrl={senderAvatarUrl}
-                          stickerUrl={resolvedStickerUrl}
-                          mediaUrl={resolvedMediaUrl}
-                          saalaCard={
-                            msg.saala_request_id
-                              ? saalaCardsById[msg.saala_request_id] || null
-                              : null
-                          }
-                          postShareCard={
-                            msg.post_id ? sharedPostsById[msg.post_id] || null : null
-                          }
-                          onLendSaala={(card) => setLendModalReq(card)}
-                          onOpenImage={(url) => setLightboxUrl(url)}
-                          onRequestDelete={(target) => setDeleteTarget(target)}
-                          onRetryFailed={handleRetryFailed}
-                          onDismissFailed={handleDismissFailed}
-                        />
-                      </div>
-                    );
-                  })
+                          <ChatMessageBubble
+                            message={{
+                              ...msg,
+                              sticker_label: msg.sticker_label || stickerInfo?.label,
+                            }}
+                            currentUserId={user?.id}
+                            isMine={msg.sender_id === user?.id}
+                            isGroup={Boolean(isGroup)}
+                            showSenderHeader={showSenderHeader}
+                            senderName={senderName}
+                            senderAvatarUrl={senderAvatarUrl}
+                            stickerUrl={resolvedStickerUrl}
+                            mediaUrl={resolvedMediaUrl}
+                            saalaCard={
+                              msg.saala_request_id
+                                ? saalaCardsById[msg.saala_request_id] || null
+                                : null
+                            }
+                            postShareCard={
+                              msg.post_id ? sharedPostsById[msg.post_id] || null : null
+                            }
+                            onLendSaala={(card) => setLendModalReq(card)}
+                            onOpenImage={(url) => setLightboxUrl(url)}
+                            onRequestDelete={(target) => setDeleteTarget(target)}
+                            onRetryFailed={handleRetryFailed}
+                            onDismissFailed={handleDismissFailed}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
+                <div ref={bottomAnchorRef} className="h-px w-full shrink-0" aria-hidden="true" />
               </div>
 
               {hasNewUnreadBelow ? (
@@ -1558,9 +1680,14 @@ export default function ChatPage() {
                   onChange={(e) => setDraftText(e.target.value)}
                   onFocus={() => {
                     setStickerPickerOpen(false);
+                    isPinnedToBottomRef.current = true;
+                    // Scroll messages to bottom so latest conversation is visible above keyboard
                     setTimeout(() => {
-                      composerRef.current?.scrollIntoView({ block: 'nearest' });
-                    }, 120);
+                      scrollToBottom('auto');
+                    }, 80);
+                    setTimeout(() => {
+                      scrollToBottom('auto');
+                    }, 260);
                   }}
                   onKeyDown={(e) => {
                     if (

@@ -66,35 +66,6 @@ class PauseableTimer {
   }
 }
 
-function HeroBrandCard() {
-  const { centerPill } = LANDING_CONTENT;
-
-  return (
-    <section
-      aria-label="KSL Kutumba Samithi"
-      className="w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[370px] lg:max-w-md mx-auto pt-1 sm:pt-2"
-    >
-      <div
-        data-blur-plate="hero-brand"
-        className="rounded-2xl bg-[var(--surface)]/85 border border-[var(--border)] shadow-ksl-sm px-4 py-2.5 sm:px-5 sm:py-3 flex items-center justify-center gap-3 text-center"
-      >
-        <BrandMark sizeClass="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
-        <div className="min-w-0 text-left">
-          <h1
-            lang="kn"
-            className="font-kannada text-xs min-[360px]:text-sm sm:text-base font-semibold leading-tight text-[var(--text)] tracking-normal truncate"
-          >
-            {centerPill.kannadaTitle}
-          </h1>
-          <p className="text-[11px] sm:text-xs text-[var(--muted)] leading-tight tracking-wide font-medium">
-            Kumaraswamy Layout &middot; Bengaluru
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function MemberAccessButton({ label, disabled }) {
   return (
     <Link
@@ -557,7 +528,10 @@ export default function LandingPage() {
     profile?.display_name?.trim() || session?.user?.email || 'friend';
 
   return (
-    <div className="ksl-stagger flex flex-col items-center gap-4 pb-6 w-full">
+    <div
+      aria-label="KSL Kutumba Samithi"
+      className="ksl-stagger flex flex-col items-center gap-4 pb-6 w-full"
+    >
       {session ? (
         <>
           {/* ---------- Logged-in Slim Greeting Row Directly Under Header ---------- */}
@@ -590,9 +564,6 @@ export default function LandingPage() {
         </>
       ) : (
         <>
-          {/* ---------- KSL Brand Mark + Kannada Tagline Card (logged out only) ---------- */}
-          <HeroBrandCard />
-
           {/* ---------- Exclusivity Statement & Login Actions (logged out only) ---------- */}
           <section
             data-blur-plate="hero-cta"

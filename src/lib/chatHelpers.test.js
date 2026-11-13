@@ -6,6 +6,7 @@ import {
   validateChatMessagePayload,
   validateStickerFile,
   validateVideoDuration,
+  isNearBottom,
 } from './chatHelpers';
 import { computeFittedDimensions } from './imageCompression';
 
@@ -172,6 +173,25 @@ describe('validateChatMessagePayload', () => {
         media_bytes: 120_000,
       })
     ).toThrow();
+  });
+});
+
+describe('isNearBottom scroll helper', () => {
+  it('returns true when element is null or undefined (safe initial state)', () => {
+    expect(isNearBottom(null)).toBe(true);
+    expect(isNearBottom(undefined)).toBe(true);
+  });
+
+  it('accurately identifies when scroll is near bottom vs scrolled up', () => {
+    // scrollHeight: 1000, clientHeight: 400. Max scrollTop = 600.
+    const atBottom = { scrollHeight: 1000, clientHeight: 400, scrollTop: 600 };
+    expect(isNearBottom(atBottom, 120)).toBe(true);
+
+    const nearBottom = { scrollHeight: 1000, clientHeight: 400, scrollTop: 500 }; // 100px away <= 120
+    expect(isNearBottom(nearBottom, 120)).toBe(true);
+
+    const scrolledUp = { scrollHeight: 1000, clientHeight: 400, scrollTop: 200 }; // 400px away > 120
+    expect(isNearBottom(scrolledUp, 120)).toBe(false);
   });
 });
 

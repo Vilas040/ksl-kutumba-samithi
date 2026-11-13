@@ -21,15 +21,18 @@ import {
 import { supabase } from '../lib/supabase';
 
 function scrollInputIntoView(e) {
-  const el = e.currentTarget;
+  const el = e?.currentTarget || e?.target;
+  if (!el) return;
   setTimeout(() => {
     try {
-      const scrollParent = el?.closest?.('.overflow-y-auto');
+      const scrollParent = el.closest?.('.overflow-y-auto');
       if (scrollParent) {
         const elRect = el.getBoundingClientRect();
         const parentRect = scrollParent.getBoundingClientRect();
-        if (elRect.top < parentRect.top || elRect.bottom > parentRect.bottom) {
-          el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (elRect.top < parentRect.top) {
+          scrollParent.scrollTop -= (parentRect.top - elRect.top + 16);
+        } else if (elRect.bottom > parentRect.bottom) {
+          scrollParent.scrollTop += (elRect.bottom - parentRect.bottom + 16);
         }
       }
     } catch {

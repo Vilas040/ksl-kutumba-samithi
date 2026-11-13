@@ -488,10 +488,13 @@ export default function ChatPage() {
   const scrollToBottom = useCallback((behavior = 'auto') => {
     const el = threadContainerRef.current;
     if (el) {
-      try {
-        el.scrollTo({ top: el.scrollHeight + 5000, behavior });
-      } catch {
-        el.scrollTop = el.scrollHeight + 5000;
+      const maxScroll = el.scrollHeight - el.clientHeight;
+      if (maxScroll > 0) {
+        try {
+          el.scrollTo({ top: el.scrollHeight + 10000, behavior });
+        } catch {
+          el.scrollTop = el.scrollHeight + 10000;
+        }
       }
     }
     if (bottomAnchorRef.current) {
@@ -514,19 +517,42 @@ export default function ChatPage() {
       if (typeof window !== 'undefined' && window.requestAnimationFrame) {
         window.requestAnimationFrame(() => scrollToBottom(behavior));
       }
-      const t1 = setTimeout(() => scrollToBottom(behavior), 50);
-      const t2 = setTimeout(() => scrollToBottom(behavior), 160);
-      const t3 = setTimeout(() => scrollToBottom(behavior), 350);
-      const t4 = setTimeout(() => scrollToBottom(behavior), 600);
+      const t1 = setTimeout(() => scrollToBottom(behavior), 40);
+      const t2 = setTimeout(() => scrollToBottom(behavior), 100);
+      const t3 = setTimeout(() => scrollToBottom(behavior), 220);
+      const t4 = setTimeout(() => scrollToBottom(behavior), 400);
+      const t5 = setTimeout(() => scrollToBottom(behavior), 700);
+      const t6 = setTimeout(() => scrollToBottom(behavior), 1100);
+      const t7 = setTimeout(() => scrollToBottom(behavior), 1700);
+      const t8 = setTimeout(() => scrollToBottom(behavior), 2500);
       return () => {
         clearTimeout(t1);
         clearTimeout(t2);
         clearTimeout(t3);
         clearTimeout(t4);
+        clearTimeout(t5);
+        clearTimeout(t6);
+        clearTimeout(t7);
+        clearTimeout(t8);
       };
     },
     [scrollToBottom]
   );
+
+  const userScrolledAwayRef = useRef(false);
+  const chatOpenTimestampRef = useRef(0);
+
+  const handleUserScrollIntent = useCallback(() => {
+    const el = threadContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (distanceFromBottom > 80) {
+      userScrolledAwayRef.current = true;
+    } else {
+      userScrolledAwayRef.current = false;
+      isPinnedToBottomRef.current = true;
+    }
+  }, []);
 
   const handleThreadScroll = useCallback(() => {
     const el = threadContainerRef.current;
@@ -534,9 +560,13 @@ export default function ChatPage() {
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     if (distanceFromBottom <= 80) {
       isPinnedToBottomRef.current = true;
+      userScrolledAwayRef.current = false;
       setHasNewUnreadBelow(false);
-    } else if (distanceFromBottom > 150) {
-      isPinnedToBottomRef.current = false;
+    } else if (distanceFromBottom > 140) {
+      const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
+      if (!isOpening && userScrolledAwayRef.current) {
+        isPinnedToBottomRef.current = false;
+      }
     }
   }, []);
 
@@ -575,6 +605,8 @@ export default function ChatPage() {
           setHasOlder(hasMore);
           setMessages(page);
           isPinnedToBottomRef.current = true;
+          userScrolledAwayRef.current = false;
+          chatOpenTimestampRef.current = Date.now();
           shouldScrollBottomOnNextRenderRef.current = true;
         } else {
           // Merge latest page smoothly without wiping older loaded history
@@ -641,6 +673,8 @@ export default function ChatPage() {
 
     // Always clear messages from previous chat & pin to bottom for the newly opened chat
     isPinnedToBottomRef.current = true;
+    userScrolledAwayRef.current = false;
+    chatOpenTimestampRef.current = Date.now();
     setMessages([]);
     setHasOlder(false);
     setThreadError(null);
@@ -691,15 +725,31 @@ export default function ChatPage() {
     }
   }, [messages, pendingMessages, triggerScrollToBottom]);
 
-  // Keep scroll pinned to bottom as dynamic Saala cards or shared posts hydrate
+  // Keep scroll pinned to bottom as dynamic media URLs, stickers, Saala cards or shared posts hydrate
   useEffect(() => {
-    if (isPinnedToBottomRef.current && Object.keys(saalaCardsById).length > 0) {
+    const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
+    if ((isPinnedToBottomRef.current || isOpening) && Object.keys(mediaUrls).length > 0) {
+      scrollToBottom('auto');
+    }
+  }, [mediaUrls, scrollToBottom]);
+
+  useEffect(() => {
+    const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
+    if ((isPinnedToBottomRef.current || isOpening) && Object.keys(stickerUrls).length > 0) {
+      scrollToBottom('auto');
+    }
+  }, [stickerUrls, scrollToBottom]);
+
+  useEffect(() => {
+    const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
+    if ((isPinnedToBottomRef.current || isOpening) && Object.keys(saalaCardsById).length > 0) {
       scrollToBottom('auto');
     }
   }, [saalaCardsById, scrollToBottom]);
 
   useEffect(() => {
-    if (isPinnedToBottomRef.current && Object.keys(sharedPostsById).length > 0) {
+    const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
+    if ((isPinnedToBottomRef.current || isOpening) && Object.keys(sharedPostsById).length > 0) {
       scrollToBottom('auto');
     }
   }, [sharedPostsById, scrollToBottom]);
@@ -712,14 +762,16 @@ export default function ChatPage() {
 
     let timer = null;
     const observer = new ResizeObserver(() => {
-      if (isPinnedToBottomRef.current && !loadingOlder) {
+      const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
+      if ((isPinnedToBottomRef.current || isOpening) && !loadingOlder) {
         scrollToBottom('auto');
         clearTimeout(timer);
         timer = setTimeout(() => {
-          if (isPinnedToBottomRef.current && !loadingOlder) {
+          const stillOpening = Date.now() - chatOpenTimestampRef.current < 3000;
+          if ((isPinnedToBottomRef.current || stillOpening) && !loadingOlder) {
             scrollToBottom('auto');
           }
-        }, 120);
+        }, 80);
       }
     });
 
@@ -1610,6 +1662,8 @@ export default function ChatPage() {
               <div
                 ref={threadContainerRef}
                 onScroll={handleThreadScroll}
+                onWheel={handleUserScrollIntent}
+                onTouchMove={handleUserScrollIntent}
                 className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-3"
               >
                 {hasOlder && !threadLoading ? (
@@ -1749,6 +1803,12 @@ export default function ChatPage() {
                             onRequestDelete={(target) => setDeleteTarget(target)}
                             onRetryFailed={handleRetryFailed}
                             onDismissFailed={handleDismissFailed}
+                            onMediaLoad={() => {
+                              const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
+                              if ((isPinnedToBottomRef.current || isOpening) && !loadingOlder) {
+                                scrollToBottom('auto');
+                              }
+                            }}
                           />
                         </div>
                       );

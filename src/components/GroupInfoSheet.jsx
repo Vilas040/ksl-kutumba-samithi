@@ -166,61 +166,77 @@ export default function GroupInfoSheet({
 
     try {
       const compressed = await compressAvatarImage(croppedFile);
-      const path = `group-avatars/${convId}/${Date.now()}.${compressed.extension}`;
+      const safeUid = user?.id || (await supabase.auth.getUser())?.data?.user?.id;
+      if (!safeUid) {
+        throw new Error('Please sign in to update the group photo.');
+      }
 
-      // Upload to avatars bucket (or chat-media if fallback)
-      let uploadBucket = 'avatars';
-      let upRes = await supabase.storage
-        .from(uploadBucket)
+      // Storage policy on "avatars" requires: (storage.foldername(name))[1] = auth.uid()::text
+      const path = `${safeUid}/group_${convId}_${Date.now()}.${compressed.extension}`;
+
+      // Upload to public "avatars" bucket
+      const { error: upErr } = await supabase.storage
+        .from('avatars')
         .upload(path, compressed.blob, {
           contentType: compressed.mimeType,
+          cacheControl: '3600',
           upsert: true,
         });
 
-      if (upRes.error) {
-        uploadBucket = 'chat-media';
-        upRes = await supabase.storage
-          .from(uploadBucket)
-          .upload(path, compressed.blob, {
-            contentType: compressed.mimeType,
-            upsert: true,
-          });
-      }
-
-      if (upRes.error) {
-        throw new Error('Could not upload group photo. Please try a different photo.');
+      if (upErr) {
+        console.error('Group photo storage upload failed:', upErr);
+        throw new Error(upErr.message || 'Could not upload group photo. Please try a different photo.');
       }
 
       const { data: pubData } = supabase.storage
-        .from(uploadBucket)
+        .from('avatars')
         .getPublicUrl(path);
       const finalUrl = pubData?.publicUrl ? `${pubData.publicUrl}?t=${Date.now()}` : '';
 
-      // Direct update to conversations
-      try {
-        await supabase
-          .from('conversations')
-          .update({ avatar_url: finalUrl })
-          .eq('id', convId);
-      } catch {
-        // Fallback to RPC
+      if (!finalUrl) {
+        throw new Error('Could not get photo public URL.');
       }
 
-      // Call RPC if available
+      const safeName = (groupName || conversation?.name || defaultGroupName || 'KSL Group').trim().slice(0, 80);
+      const safeDesc = (groupDesc !== undefined ? groupDesc : conversation?.description) || null;
+
+      // 1. Try RPC update_group_info first (SECURITY DEFINER)
+      let rpcSucceeded = false;
       try {
-        await supabase.rpc('update_group_info', {
+        const { error: rpcErr } = await supabase.rpc('update_group_info', {
           p_conversation_id: convId,
-          p_name: groupName,
-          p_description: groupDesc,
+          p_name: safeName,
+          p_description: safeDesc,
           p_avatar_url: finalUrl,
         });
-      } catch {
-        // Non-fatal
+        if (!rpcErr) {
+          rpcSucceeded = true;
+        } else {
+          console.warn('update_group_info RPC returned error:', rpcErr);
+        }
+      } catch (err) {
+        console.warn('update_group_info RPC exception:', err);
+      }
+
+      // 2. Direct update fallback if RPC wasn't available
+      if (!rpcSucceeded) {
+        try {
+          const { error: directErr } = await supabase
+            .from('conversations')
+            .update({ avatar_url: finalUrl })
+            .eq('id', convId);
+          if (directErr) {
+            console.warn('Direct update conversations failed:', directErr);
+          }
+        } catch (err) {
+          console.warn('Direct update conversations exception:', err);
+        }
       }
 
       setGroupAvatarUrl(finalUrl);
       onConversationUpdated?.({ id: convId, avatar_url: finalUrl });
     } catch (err) {
+      console.error('handleApplyCroppedPhoto error:', err);
       setError(err?.message || 'Could not update group photo.');
     } finally {
       setUploadingPhoto(false);
@@ -241,28 +257,41 @@ export default function GroupInfoSheet({
     setSavingDetails(true);
     setError(null);
     try {
-      // 1. Direct update to conversations
+      // 1. Try RPC update_group_info first (SECURITY DEFINER)
+      let rpcSucceeded = false;
       try {
-        await supabase
-          .from('conversations')
-          .update({
-            name: cleanName,
-            description: cleanDesc,
-          })
-          .eq('id', convId);
-      } catch {
-        // Fallback to RPC
-      }
-
-      // 2. Call RPC if exists
-      try {
-        await supabase.rpc('update_group_info', {
+        const { error: rpcErr } = await supabase.rpc('update_group_info', {
           p_conversation_id: convId,
           p_name: cleanName,
           p_description: cleanDesc,
           p_avatar_url: groupAvatarUrl,
         });
-      } catch {}
+        if (!rpcErr) {
+          rpcSucceeded = true;
+        } else {
+          console.warn('update_group_info RPC returned error:', rpcErr);
+        }
+      } catch (err) {
+        console.warn('update_group_info RPC exception:', err);
+      }
+
+      // 2. Direct update fallback
+      if (!rpcSucceeded) {
+        try {
+          const { error: directErr } = await supabase
+            .from('conversations')
+            .update({
+              name: cleanName,
+              description: cleanDesc,
+            })
+            .eq('id', convId);
+          if (directErr) {
+            console.warn('Direct update conversations failed:', directErr);
+          }
+        } catch (err) {
+          console.warn('Direct update conversations exception:', err);
+        }
+      }
 
       setGroupName(cleanName);
       setGroupDesc(cleanDesc);

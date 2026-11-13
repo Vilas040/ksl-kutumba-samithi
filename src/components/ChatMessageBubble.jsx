@@ -6,7 +6,7 @@ import PostShareChatCard from './PostShareChatCard';
 import { getButtonClasses } from './ui';
 import { formatChatMessageTime } from '../lib/chatHelpers';
 
-function ChatImage({ mediaUrl, message, onOpenImage }) {
+function ChatImage({ mediaUrl, message, onOpenImage, onMediaLoad }) {
   const [loaded, setLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
 
@@ -52,8 +52,14 @@ function ChatImage({ mediaUrl, message, onOpenImage }) {
             decoding="async"
             width={message.media_w || 320}
             height={message.media_h || 240}
-            onLoad={() => setLoaded(true)}
-            onError={() => setHasError(true)}
+            onLoad={() => {
+              setLoaded(true);
+              onMediaLoad?.();
+            }}
+            onError={() => {
+              setHasError(true);
+              onMediaLoad?.();
+            }}
             className={`w-full h-full object-cover block transition-all duration-300 ease-out group-hover:scale-[1.02] ${
               loaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.98]'
             }`}
@@ -64,7 +70,7 @@ function ChatImage({ mediaUrl, message, onOpenImage }) {
   );
 }
 
-function ChatVideo({ mediaUrl, message }) {
+function ChatVideo({ mediaUrl, message, onMediaLoad }) {
   const aspectRatio =
     message.media_w && message.media_h
       ? `${message.media_w} / ${message.media_h}`
@@ -81,6 +87,7 @@ function ChatVideo({ mediaUrl, message }) {
           preload="metadata"
           playsInline
           src={mediaUrl}
+          onLoadedMetadata={() => onMediaLoad?.()}
           className="w-full h-full object-contain rounded-xl bg-[var(--ksl-video-bg)]"
         />
       ) : (
@@ -111,6 +118,7 @@ export default function ChatMessageBubble({
   onRetryFailed,
   onDismissFailed,
   onOpenSenderProfile,
+  onMediaLoad,
 }) {
   const isDeleted = Boolean(message.deleted_at);
   const isExpired =
@@ -233,6 +241,7 @@ export default function ChatMessageBubble({
                   src={stickerUrl}
                   alt={message.sticker_label || 'Sticker'}
                   loading="lazy"
+                  onLoad={() => onMediaLoad?.()}
                   className="w-28 h-28 sm:w-32 sm:h-32 object-contain"
                 />
               ) : (
@@ -278,6 +287,7 @@ export default function ChatMessageBubble({
                   mediaUrl={mediaUrl}
                   message={message}
                   onOpenImage={onOpenImage}
+                  onMediaLoad={onMediaLoad}
                 />
               </div>
             ) : message.kind === 'video' ? (
@@ -285,6 +295,7 @@ export default function ChatMessageBubble({
                 <ChatVideo
                   mediaUrl={mediaUrl}
                   message={message}
+                  onMediaLoad={onMediaLoad}
                 />
               </div>
             ) : null}

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useScrollLock } from '../../hooks/useScrollLock';
@@ -17,20 +18,77 @@ export default function SheetModal({
 }) {
   useScrollLock(open);
 
+  const overlayRef = useRef(null);
+  const contentRef = useRef(null);
+  const touchStartRef = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const overlay = overlayRef.current;
+    const content = contentRef.current;
+    if (!overlay) return undefined;
+
+    // Prevent any background rubber-banding or dragging from the backdrop, header, or footer
+    function handleOverlayTouchMove(e) {
+      if (e.target === overlay || !content?.contains(e.target)) {
+        e.preventDefault();
+      }
+    }
+
+    // Inside content container: cancel horizontal gestures so sheet & window never drift horizontally
+    function handleContentTouchStart(e) {
+      if (e.touches?.length === 1) {
+        touchStartRef.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+        };
+      }
+    }
+
+    function handleContentTouchMove(e) {
+      if (e.touches?.length === 1) {
+        const dx = Math.abs(e.touches[0].clientX - touchStartRef.current.x);
+        const dy = Math.abs(e.touches[0].clientY - touchStartRef.current.y);
+
+        // Allow horizontal scroll ONLY if user is interacting with an element explicitly marked for it
+        const isHorizontalScrollable = e.target.closest?.(
+          '[data-horizontal-scroll="true"], .overflow-x-auto, [data-allow-horizontal="true"]'
+        );
+
+        if (!isHorizontalScrollable && dx > dy && dx > 4) {
+          // Primarily horizontal gesture on non-horizontal element: block it from dragging window/sheet
+          e.preventDefault();
+        }
+      }
+    }
+
+    overlay.addEventListener('touchmove', handleOverlayTouchMove, { passive: false });
+    if (content) {
+      content.addEventListener('touchstart', handleContentTouchStart, { passive: true });
+      content.addEventListener('touchmove', handleContentTouchMove, { passive: false });
+    }
+
+    return () => {
+      overlay.removeEventListener('touchmove', handleOverlayTouchMove);
+      if (content) {
+        content.removeEventListener('touchstart', handleContentTouchStart);
+        content.removeEventListener('touchmove', handleContentTouchMove);
+      }
+    };
+  }, [open]);
+
   if (!open) return null;
 
   const content = (
     <div
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[var(--ksl-overlay)] sm:p-4 touch-none overscroll-none select-none"
+      ref={overlayRef}
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[var(--ksl-overlay)] sm:p-4 touch-none overscroll-none select-none max-w-full overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      onTouchMove={(e) => {
-        if (e.target === e.currentTarget) e.preventDefault();
-      }}
     >
       <div
-        className={`w-full ${maxWidthClass} max-h-[92dvh] sm:max-h-[88dvh] bg-[var(--ksl-surface)] rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--ksl-border)] flex flex-col overflow-hidden safe-bottom overscroll-contain`}
+        className={`w-full ${maxWidthClass} max-w-full max-h-[92dvh] sm:max-h-[88dvh] bg-[var(--ksl-surface)] rounded-t-2xl sm:rounded-2xl border-t sm:border border-[var(--ksl-border)] flex flex-col overflow-hidden safe-bottom overscroll-contain`}
         style={{ touchAction: 'pan-y' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -73,11 +131,14 @@ export default function SheetModal({
         </div>
 
         <div
-          className="flex-1 overflow-y-auto pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] py-4 space-y-4 overscroll-contain"
+          ref={contentRef}
+          className="flex-1 overflow-y-auto overflow-x-hidden max-w-full pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] py-4 space-y-4 overscroll-contain"
           style={{
             touchAction: 'pan-y',
             WebkitOverflowScrolling: 'touch',
             overscrollBehavior: 'contain',
+            overflowX: 'hidden',
+            maxWidth: '100%',
           }}
           onTouchMove={(e) => {
             // Stop touch gesture from bubbling to document body

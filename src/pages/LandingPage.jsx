@@ -128,7 +128,7 @@ function MemberLavaWall({ names = LANDING_CONTENT.amongMembers?.names || [] }) {
     const rows = 4;
     const totalSlots = cols * rows; // 12 on desktop, 8 on phone
     const allSlotIndices = Array.from({ length: totalSlots }, (_, i) => i);
-    const CYCLE_DURATION = 2200; // Slower, calm, continuous pace (enlarge + shrink)
+    const CYCLE_DURATION = 2400; // Calm, continuous pace: slow gentle enlarge (~1630ms), faster shrink (~770ms)
     const staggerInterval = Math.round(CYCLE_DURATION / Math.max(1, maxActive));
 
     let isTabVisible = typeof document !== 'undefined' ? !document.hidden : true;
@@ -304,30 +304,32 @@ function MemberLavaWall({ names = LANDING_CONTENT.amongMembers?.names || [] }) {
       el.style.top = `${posY}%`;
       el.className = `ksl-circle-name font-sans font-semibold text-[clamp(1rem,2.5vw,1.5rem)] max-w-[130px] sm:max-w-[160px] truncate block text-center ${colorClass}`;
 
-      // 6. Smooth continuous enlarge and shrink motion at a fixed pace
-      // Starts shrinking immediately upon reaching set size (offset 0.5)
+      // 6. Smooth enlarge and shrink motion:
+      // Enlarge takes more time (68% of the cycle, slow & smooth)
+      // Shrink takes less time (32% of the cycle, snappier & faster)
       runner.phase = 'running';
       if (typeof el.animate === 'function') {
         const anim = el.animate(
           [
             {
               opacity: 0,
-              transform: 'translate3d(-50%, -50%, 0) scale(0.68)',
+              transform: 'translate3d(-50%, -50%, 0) scale(0.65)',
+              easing: 'cubic-bezier(0.2, 0.8, 0.4, 1)', // slow, gentle, smooth enlargement
             },
             {
               opacity: 1,
-              transform: 'translate3d(-50%, -50%, 0) scale(1.04)',
-              offset: 0.5,
+              transform: 'translate3d(-50%, -50%, 0) scale(1.06)',
+              offset: 0.68, // 68% of time spent gently enlarging (~1630ms)
+              easing: 'cubic-bezier(0.4, 0, 0.8, 0.6)', // faster shrink speed (~770ms)
             },
             {
               opacity: 0,
-              transform: 'translate3d(-50%, -50%, 0) scale(0.68)',
+              transform: 'translate3d(-50%, -50%, 0) scale(0.65)',
               offset: 1.0,
             },
           ],
           {
             duration: CYCLE_DURATION,
-            easing: 'ease-in-out',
           }
         );
         runner.activeAnim = anim;
@@ -339,7 +341,7 @@ function MemberLavaWall({ names = LANDING_CONTENT.amongMembers?.names || [] }) {
         anim.onfinish = () => {
           runner.activeAnim = null;
           el.style.opacity = '0';
-          el.style.transform = 'translate3d(-50%, -50%, 0) scale(0.68)';
+          el.style.transform = 'translate3d(-50%, -50%, 0) scale(0.65)';
           try {
             anim.cancel();
           } catch {}

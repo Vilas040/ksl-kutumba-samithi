@@ -537,6 +537,17 @@ export default function ChatPage() {
     }
   }, []);
 
+  const userScrolledAwayRef = useRef(false);
+  const scrollTimersRef = useRef([]);
+  const loadingOlderScrollRef = useRef(null);
+
+  const cancelScrollTimers = useCallback(() => {
+    for (const id of scrollTimersRef.current) {
+      clearTimeout(id);
+    }
+    scrollTimersRef.current = [];
+  }, []);
+
   const scrollToBottom = useCallback((behavior = 'auto') => {
     const el = threadContainerRef.current;
     if (el) {
@@ -565,62 +576,69 @@ export default function ChatPage() {
 
   const triggerScrollToBottom = useCallback(
     (behavior = 'auto') => {
+      cancelScrollTimers();
+      isPinnedToBottomRef.current = true;
+      userScrolledAwayRef.current = false;
       scrollToBottom(behavior);
+
       if (typeof window !== 'undefined' && window.requestAnimationFrame) {
-        window.requestAnimationFrame(() => scrollToBottom(behavior));
+        window.requestAnimationFrame(() => {
+          if (isPinnedToBottomRef.current) {
+            scrollToBottom(behavior);
+          }
+        });
       }
-      const t1 = setTimeout(() => scrollToBottom(behavior), 40);
-      const t2 = setTimeout(() => scrollToBottom(behavior), 100);
-      const t3 = setTimeout(() => scrollToBottom(behavior), 220);
-      const t4 = setTimeout(() => scrollToBottom(behavior), 400);
-      const t5 = setTimeout(() => scrollToBottom(behavior), 700);
-      const t6 = setTimeout(() => scrollToBottom(behavior), 1100);
-      const t7 = setTimeout(() => scrollToBottom(behavior), 1700);
-      const t8 = setTimeout(() => scrollToBottom(behavior), 2500);
-      return () => {
-        clearTimeout(t1);
-        clearTimeout(t2);
-        clearTimeout(t3);
-        clearTimeout(t4);
-        clearTimeout(t5);
-        clearTimeout(t6);
-        clearTimeout(t7);
-        clearTimeout(t8);
-      };
+
+      const delays = [40, 100, 220];
+      for (const d of delays) {
+        const id = setTimeout(() => {
+          const el = threadContainerRef.current;
+          if (!el) return;
+          const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+          if (isPinnedToBottomRef.current && dist <= 80) {
+            scrollToBottom(behavior);
+          }
+        }, d);
+        scrollTimersRef.current.push(id);
+      }
     },
-    [scrollToBottom]
+    [scrollToBottom, cancelScrollTimers]
   );
 
-  const userScrolledAwayRef = useRef(false);
-  const chatOpenTimestampRef = useRef(0);
+  useEffect(() => {
+    return () => {
+      cancelScrollTimers();
+    };
+  }, [cancelScrollTimers]);
 
   const handleUserScrollIntent = useCallback(() => {
     const el = threadContainerRef.current;
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    if (distanceFromBottom > 80) {
+    if (distanceFromBottom > 50) {
       userScrolledAwayRef.current = true;
+      isPinnedToBottomRef.current = false;
+      cancelScrollTimers();
     } else {
       userScrolledAwayRef.current = false;
       isPinnedToBottomRef.current = true;
     }
-  }, []);
+  }, [cancelScrollTimers]);
 
   const handleThreadScroll = useCallback(() => {
     const el = threadContainerRef.current;
     if (!el) return;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    if (distanceFromBottom <= 80) {
+    if (distanceFromBottom <= 50) {
       isPinnedToBottomRef.current = true;
       userScrolledAwayRef.current = false;
       setHasNewUnreadBelow(false);
-    } else if (distanceFromBottom > 140) {
-      const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
-      if (!isOpening && userScrolledAwayRef.current) {
-        isPinnedToBottomRef.current = false;
-      }
+    } else {
+      isPinnedToBottomRef.current = false;
+      userScrolledAwayRef.current = true;
+      cancelScrollTimers();
     }
-  }, []);
+  }, [cancelScrollTimers]);
 
   const loadLatestMessages = useCallback(
     async (convId, { silent = false } = {}) => {
@@ -711,7 +729,7 @@ export default function ChatPage() {
 
             if (appendedNewFromOther) {
               const near = isNearBottom(threadContainerRef.current);
-              if (near || isPinnedToBottomRef.current) {
+              if (near && isPinnedToBottomRef.current) {
                 isPinnedToBottomRef.current = true;
                 shouldScrollBottomOnNextRenderRef.current = true;
               } else {
@@ -740,6 +758,7 @@ export default function ChatPage() {
 
   // Switch active conversation
   useEffect(() => {
+    cancelScrollTimers();
     setComposerError(null);
     setStickerPickerOpen(false);
     setHasNewUnreadBelow(false);
@@ -756,13 +775,12 @@ export default function ChatPage() {
     // Always clear messages from previous chat & pin to bottom for the newly opened chat
     isPinnedToBottomRef.current = true;
     userScrolledAwayRef.current = false;
-    chatOpenTimestampRef.current = Date.now();
     setMessages([]);
     setHasOlder(false);
     setThreadError(null);
 
     loadLatestMessages(activeConversationId);
-  }, [activeConversationId, loadLatestMessages]);
+  }, [activeConversationId, loadLatestMessages, cancelScrollTimers]);
 
   // Swipe-to-reply draft per active conversation
   const activeReplyTarget = activeConversationId ? replyDrafts[activeConversationId] || null : null;
@@ -1109,60 +1127,76 @@ export default function ChatPage() {
     }
   }, [messages, pendingMessages, triggerScrollToBottom]);
 
+  // Scroll anchoring when older messages are loaded into the thread
+  useLayoutEffect(() => {
+    if (loadingOlderScrollRef.current && threadContainerRef.current) {
+      const { prevHeight, prevTop } = loadingOlderScrollRef.current;
+      const container = threadContainerRef.current;
+      const heightDiff = container.scrollHeight - prevHeight;
+      if (heightDiff > 0) {
+        container.scrollTop = prevTop + heightDiff;
+      }
+      loadingOlderScrollRef.current = null;
+    }
+  }, [messages]);
+
   // Keep scroll pinned to bottom as dynamic media URLs, stickers, Saala cards or shared posts hydrate
+  // ONLY if the user is already pinned at the bottom!
   useEffect(() => {
-    const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
-    if ((isPinnedToBottomRef.current || isOpening) && Object.keys(mediaUrls).length > 0) {
+    const el = threadContainerRef.current;
+    if (!el || loadingOlder) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (isPinnedToBottomRef.current && distanceFromBottom <= 50 && Object.keys(mediaUrls).length > 0) {
       scrollToBottom('auto');
     }
-  }, [mediaUrls, scrollToBottom]);
+  }, [mediaUrls, loadingOlder, scrollToBottom]);
 
   useEffect(() => {
-    const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
-    if ((isPinnedToBottomRef.current || isOpening) && Object.keys(stickerUrls).length > 0) {
+    const el = threadContainerRef.current;
+    if (!el || loadingOlder) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (isPinnedToBottomRef.current && distanceFromBottom <= 50 && Object.keys(stickerUrls).length > 0) {
       scrollToBottom('auto');
     }
-  }, [stickerUrls, scrollToBottom]);
+  }, [stickerUrls, loadingOlder, scrollToBottom]);
 
   useEffect(() => {
-    const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
-    if ((isPinnedToBottomRef.current || isOpening) && Object.keys(saalaCardsById).length > 0) {
+    const el = threadContainerRef.current;
+    if (!el || loadingOlder) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (isPinnedToBottomRef.current && distanceFromBottom <= 50 && Object.keys(saalaCardsById).length > 0) {
       scrollToBottom('auto');
     }
-  }, [saalaCardsById, scrollToBottom]);
+  }, [saalaCardsById, loadingOlder, scrollToBottom]);
 
   useEffect(() => {
-    const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
-    if ((isPinnedToBottomRef.current || isOpening) && Object.keys(sharedPostsById).length > 0) {
+    const el = threadContainerRef.current;
+    if (!el || loadingOlder) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (isPinnedToBottomRef.current && distanceFromBottom <= 50 && Object.keys(sharedPostsById).length > 0) {
       scrollToBottom('auto');
     }
-  }, [sharedPostsById, scrollToBottom]);
+  }, [sharedPostsById, loadingOlder, scrollToBottom]);
 
   // Observe inner content container so dynamic image/sticker/font expansions keep bottom pinned
+  // ONLY if the user is actively at the bottom
   useEffect(() => {
     if (typeof ResizeObserver === 'undefined') return undefined;
     const el = messagesWrapperRef.current;
     if (!el) return undefined;
 
-    let timer = null;
     const observer = new ResizeObserver(() => {
-      const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
-      if ((isPinnedToBottomRef.current || isOpening) && !loadingOlder) {
+      const container = threadContainerRef.current;
+      if (!container || loadingOlder) return;
+      const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+      if (isPinnedToBottomRef.current && distanceFromBottom <= 50) {
         scrollToBottom('auto');
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          const stillOpening = Date.now() - chatOpenTimestampRef.current < 3000;
-          if ((isPinnedToBottomRef.current || stillOpening) && !loadingOlder) {
-            scrollToBottom('auto');
-          }
-        }, 80);
       }
     });
 
     observer.observe(el);
     return () => {
       observer.disconnect();
-      clearTimeout(timer);
     };
   }, [loadingOlder, scrollToBottom]);
 
@@ -1257,7 +1291,7 @@ export default function ChatPage() {
 
               ensureMediaSigned([incoming]);
 
-              if (fromMe || wasNear || isPinnedToBottomRef.current) {
+              if (fromMe || (wasNear && isPinnedToBottomRef.current)) {
                 isPinnedToBottomRef.current = true;
                 shouldScrollBottomOnNextRenderRef.current = true;
                 markRead(activeConversationId);
@@ -1406,10 +1440,17 @@ export default function ChatPage() {
 
     const oldest = messages[0];
     const container = threadContainerRef.current;
-    const prevScrollHeight = container ? container.scrollHeight : 0;
+    if (!container) return;
 
+    cancelScrollTimers();
     isPinnedToBottomRef.current = false;
+    userScrolledAwayRef.current = true;
     setLoadingOlder(true);
+
+    loadingOlderScrollRef.current = {
+      prevHeight: container.scrollHeight,
+      prevTop: container.scrollTop,
+    };
     try {
       const ts = oldest.created_at;
       let data = null;
@@ -2390,8 +2431,10 @@ export default function ChatPage() {
                               onDismissFailed={handleDismissFailed}
                               onJumpToMessage={handleJumpToMessage}
                               onMediaLoad={() => {
-                                const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
-                                if ((isPinnedToBottomRef.current || isOpening) && !loadingOlder) {
+                                const el = threadContainerRef.current;
+                                if (!el || loadingOlder) return;
+                                const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+                                if (isPinnedToBottomRef.current && distanceFromBottom <= 50) {
                                   scrollToBottom('auto');
                                 }
                               }}
@@ -2527,14 +2570,17 @@ export default function ChatPage() {
                   onChange={(e) => setDraftText(e.target.value)}
                   onFocus={() => {
                     setStickerPickerOpen(false);
-                    isPinnedToBottomRef.current = true;
-                    // Scroll messages to bottom so latest conversation is visible above keyboard
-                    setTimeout(() => {
-                      scrollToBottom('auto');
-                    }, 80);
-                    setTimeout(() => {
-                      scrollToBottom('auto');
-                    }, 260);
+                    const el = threadContainerRef.current;
+                    const dist = el ? el.scrollHeight - el.scrollTop - el.clientHeight : 0;
+                    if (isPinnedToBottomRef.current || dist <= 80) {
+                      isPinnedToBottomRef.current = true;
+                      setTimeout(() => {
+                        scrollToBottom('auto');
+                      }, 80);
+                      setTimeout(() => {
+                        scrollToBottom('auto');
+                      }, 260);
+                    }
                   }}
                   onKeyDown={(e) => {
                     if (

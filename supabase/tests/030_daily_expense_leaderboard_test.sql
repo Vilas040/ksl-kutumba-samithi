@@ -29,6 +29,9 @@ begin
     return;
   end if;
 
+  -- Simulate authenticated member session in test context
+  perform set_config('request.jwt.claim.sub', v_test_user::text, true);
+
   v_month_start := date_trunc('month', (now() at time zone 'Asia/Kolkata')::date)::date;
   v_month_end := (date_trunc('month', (now() at time zone 'Asia/Kolkata')::date) + interval '1 month' - interval '1 day')::date;
 
@@ -52,12 +55,10 @@ begin
   -- Add test user to event participants
   insert into public.event_participants (
     event_id,
-    user_id,
-    role
+    user_id
   ) values (
     v_test_event,
-    v_test_user,
-    'host'
+    v_test_user
   ) on conflict do nothing;
 
   -- 3. Create a test daily expense
@@ -120,3 +121,4 @@ begin
   raise notice 'Test 030 passed: get_monthly_daily_expense_leaderboard and get_my_weekly_daily_expenses executed successfully.';
 end;
 $$;
+

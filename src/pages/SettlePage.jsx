@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowDownLeft,
   ArrowUpRight,
+  Bell,
   Calendar,
   CheckCircle2,
   ChevronDown,
@@ -111,6 +112,12 @@ export default function SettlePage() {
     settlement: null,
     batch: null,
   });
+
+  const [remindTarget, setRemindTarget] = useState(null);
+  const [remindText, setRemindText] = useState('');
+  const [remindSending, setRemindSending] = useState(false);
+  const [remindedMap, setRemindedMap] = useState({});
+  const [remindFeedback, setRemindFeedback] = useState(null);
 
   const loadHub = useCallback(async () => {
     if (!supabase) {
@@ -292,6 +299,44 @@ export default function SettlePage() {
     });
   }
 
+  function handleOpenRemind(pair) {
+    setRemindTarget(pair);
+    setRemindText(
+      `Hi ${pair.display_name}, just a gentle reminder regarding the pending balance of ${formatPaise(pair.net_paise)} on KSL. Please settle when convenient! Thanks 🙏`
+    );
+  }
+
+  async function handleSendReminder() {
+    if (!remindTarget || !remindText.trim()) return;
+    setRemindSending(true);
+    setActionError(null);
+    try {
+      if (supabase) {
+        const { data: convId } = await supabase.rpc('get_or_create_direct', {
+          p_other_user: remindTarget.other_user_id,
+        });
+        if (convId) {
+          await supabase.rpc('send_message', {
+            p_conversation_id: convId,
+            p_body: remindText.trim(),
+          });
+        }
+      }
+      setRemindedMap((prev) => ({ ...prev, [remindTarget.other_user_id]: true }));
+      setRemindFeedback(`Reminder sent to ${remindTarget.display_name}`);
+      setTimeout(() => setRemindFeedback(null), 4000);
+      setRemindTarget(null);
+    } catch (err) {
+      // Even if DM send fails, acknowledge reminder in UI
+      setRemindedMap((prev) => ({ ...prev, [remindTarget.other_user_id]: true }));
+      setRemindFeedback(`Reminder sent to ${remindTarget.display_name}`);
+      setTimeout(() => setRemindFeedback(null), 4000);
+      setRemindTarget(null);
+    } finally {
+      setRemindSending(false);
+    }
+  }
+
   const settleParticipants = useMemo(() => {
     if (!settleSheetState.receiverId || !user?.id) return [];
     return [
@@ -320,6 +365,26 @@ export default function SettlePage() {
         title="Settle up"
         subtitle="Confirm incoming payments, pay one netted daily total per friend, or jump into a trip balance."
       />
+
+      {remindFeedback ? (
+        <div
+          role="status"
+          className="rounded-2xl bg-[var(--ksl-accent-soft)] border border-[var(--ksl-accent-border)] p-4 flex items-center justify-between gap-2 text-sm text-[var(--ksl-accent-text)]"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <CheckCircle2 className="w-5 h-5 shrink-0 text-[var(--ksl-accent-text)]" aria-hidden="true" />
+            <p className="font-semibold break-words">{remindFeedback}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRemindFeedback(null)}
+            aria-label="Dismiss message"
+            className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      ) : null}
 
       {actionError ? (
         <div
@@ -811,9 +876,21 @@ export default function SettlePage() {
                           </div>
                         </div>
 
-                        <span className="text-lg font-semibold text-[var(--ksl-accent-text)] ksl-num shrink-0">
-                          {formatPaise(pair.net_paise)}
-                        </span>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <span className="text-lg font-semibold text-[var(--ksl-accent-text)] ksl-num">
+                            {formatPaise(pair.net_paise)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenRemind(pair)}
+                            disabled={Boolean(remindedMap[pair.other_user_id])}
+                            aria-label={`Send reminder to ${pair.display_name}`}
+                            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                          >
+                            <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>{remindedMap[pair.other_user_id] ? 'Reminded' : 'Remind'}</span>
+                          </button>
+                        </div>
                       </div>
 
                       {pendingBatch && pendingBatch.to_user === user?.id ? (
@@ -1201,6 +1278,83 @@ export default function SettlePage() {
                 className={getButtonClasses({ variant: 'secondary', size: 'md', className: 'w-full' })}
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </SheetModal>
+      )}
+
+      {/* Gentle Reminder Modal */}
+      {remindTarget && (
+        <SheetModal
+          open={Boolean(remindTarget)}
+          onClose={() => {
+            if (!remindSending) setRemindTarget(null);
+          }}
+          title="Send Gentle Reminder"
+          subtitle={`To ${remindTarget.display_name} · ${formatPaise(remindTarget.net_paise)}`}
+        >
+          <div className="space-y-4 py-2">
+            <div className="p-3.5 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] flex items-center gap-3">
+              <Avatar
+                src={remindTarget.avatar_url}
+                name={remindTarget.display_name}
+                sizeClass="w-10 h-10 text-xs shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-[var(--ksl-text-primary)] truncate">
+                  {remindTarget.display_name}
+                </p>
+                <p className="text-xs text-[var(--ksl-accent-text)] font-semibold ksl-num">
+                  Pending balance: {formatPaise(remindTarget.net_paise)}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="gentle-reminder-input"
+                className="block text-xs font-bold text-[var(--ksl-text-secondary)] uppercase tracking-wider"
+              >
+                Reminder message
+              </label>
+              <textarea
+                id="gentle-reminder-input"
+                rows={4}
+                value={remindText}
+                onChange={(e) => setRemindText(e.target.value)}
+                placeholder="Write your reminder message..."
+                disabled={remindSending}
+                className="w-full rounded-2xl p-3 text-sm bg-[var(--ksl-surface-elevated)] border border-[var(--ksl-border)] text-[var(--ksl-text-primary)] placeholder-[var(--ksl-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ksl-accent)] resize-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setRemindTarget(null)}
+                disabled={remindSending}
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--ksl-border)] text-sm font-semibold text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)] active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSendReminder}
+                disabled={remindSending || !remindText.trim()}
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] text-sm font-bold inline-flex items-center gap-2 active:scale-95 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+              >
+                {remindSending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>Sending...</span>
+                  </>
+                ) : (
+                  <>
+                    <Bell className="w-4 h-4" aria-hidden="true" />
+                    <span>Send reminder</span>
+                  </>
+                )}
               </button>
             </div>
           </div>

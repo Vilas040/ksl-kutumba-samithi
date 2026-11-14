@@ -224,15 +224,15 @@ describe('organiseHelpers', () => {
     });
   });
 
-  describe('attendance window (30 minutes before until end of IST day)', () => {
+  describe('attendance window (unlocked before end of IST day)', () => {
     const startsAt = '2026-11-15T20:00:00+05:30';
     const startsAtMs = Date.parse(startsAt);
     const dayEndMs = getIstDayEndMs(startsAt); // 2026-11-16T00:00:00+05:30
 
-    it('opens 30 minutes before start and closes at end of event IST day', () => {
+    it('stays open before start and closes at end of event IST day', () => {
       expect(
-        isAttendanceWindowOpen({ starts_at: startsAt }, startsAtMs - THIRTY_MINUTES_MS - 1)
-      ).toBe(false);
+        isAttendanceWindowOpen({ starts_at: startsAt }, startsAtMs - 24 * 60 * 60 * 1000)
+      ).toBe(true);
       expect(
         isAttendanceWindowOpen({ starts_at: startsAt }, startsAtMs - THIRTY_MINUTES_MS)
       ).toBe(true);
@@ -253,12 +253,12 @@ describe('organiseHelpers', () => {
       ).toBe(false);
     });
 
-    it('reports before_window, open, closed, and unavailable statuses accurately', () => {
+    it('reports open, closed, and unavailable statuses accurately', () => {
       expect(
-        getAttendanceWindowStatus({ starts_at: startsAt }, startsAtMs - THIRTY_MINUTES_MS - 1)
-      ).toBe('before_window');
+        getAttendanceWindowStatus({ starts_at: startsAt }, startsAtMs - 24 * 60 * 60 * 1000)
+      ).toBe('open');
       expect(
-        getAttendanceWindowStatus({ starts_at: startsAt }, startsAtMs - THIRTY_MINUTES_MS)
+        getAttendanceWindowStatus({ starts_at: startsAt }, startsAtMs)
       ).toBe('open');
       expect(getAttendanceWindowStatus({ starts_at: startsAt }, dayEndMs)).toBe('closed');
       expect(

@@ -194,10 +194,8 @@ export function getAttendanceWindowStatus(event, nowMs) {
   const startsAtMs = toMs(event.starts_at);
   const now = toMs(nowMs);
   if (!Number.isFinite(startsAtMs) || !Number.isFinite(now)) return 'unavailable';
-  const windowStart = startsAtMs - THIRTY_MINUTES_MS;
   const windowEnd = getIstDayEndMs(startsAtMs);
   if (!Number.isFinite(windowEnd)) return 'unavailable';
-  if (now < windowStart) return 'before_window';
   if (now < windowEnd) return 'open';
   return 'closed';
 }
@@ -401,7 +399,7 @@ export function formatOrganiseError(err, fallback = 'Something went wrong. Pleas
   }
   if (raw.includes('attendance window')) {
     return {
-      message: 'Attendance can only be updated from 30 minutes before the event until the end of that day.',
+      message: 'Attendance can only be updated until the end of the event day (IST).',
       code,
     };
   }

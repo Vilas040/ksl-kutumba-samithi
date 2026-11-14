@@ -44,11 +44,8 @@ export default function PostsPage() {
   // Realtime "New posts" pill
   const [hasNewPostsPill, setHasNewPostsPill] = useState(false);
 
-  // Pull-to-refresh touch state
-  const [pullY, setPullY] = useState(0);
-  const [isPulling, setIsPulling] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const touchStartYRef = useRef(0);
+  // Scroll to top button visibility
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   // Sentinel for infinite scroll IntersectionObserver
   const sentinelRef = useRef(null);
@@ -194,41 +191,23 @@ export default function PostsPage() {
     return () => observer.disconnect();
   }, [fetchFeed]);
 
-  // Pull-to-refresh touch handlers
-  const handleTouchStart = (e) => {
-    const currentScrollY = window.scrollY || document.documentElement.scrollTop;
-    if (currentScrollY <= 0) {
-      touchStartYRef.current = e.touches[0].clientY;
-      setIsPulling(true);
-    }
-  };
-
-  const handleTouchMove = (e) => {
-    if (!isPulling || refreshing) return;
-    const currentScrollY = window.scrollY || document.documentElement.scrollTop;
-    if (currentScrollY > 0) {
-      setPullY(0);
-      return;
-    }
-
-    const deltaY = e.touches[0].clientY - touchStartYRef.current;
-    if (deltaY > 0) {
-      // Apply smooth resistance damping
-      const damped = Math.min(75, deltaY * 0.4);
-      setPullY(damped);
-    }
-  };
-
-  const handleTouchEnd = () => {
-    if (!isPulling || refreshing) return;
-    setIsPulling(false);
-    if (pullY >= 50) {
-      setRefreshing(true);
+  // Universal refresh event listener
+  useEffect(() => {
+    const handleUniversalRefresh = () => {
       fetchFeed(null);
-    } else {
-      setPullY(0);
-    }
-  };
+    };
+    window.addEventListener('ksl:refresh', handleUniversalRefresh);
+    return () => window.removeEventListener('ksl:refresh', handleUniversalRefresh);
+  }, [fetchFeed]);
+
+  // Scroll to top button visibility (past 300px)
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowScrollTop((window.scrollY || document.documentElement.scrollTop) > 300);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Likes handling
   async function handleToggleLike(post) {
@@ -345,55 +324,13 @@ export default function PostsPage() {
   }
 
   return (
-    <div
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
-      className="min-h-full pb-28 sm:pb-32 overscroll-y-contain relative"
-    >
-      {/* 1. SLIM STICKY HEADER: No "KSL Moments" badge, no intro paragraph */}
+    <div className="min-h-full pb-28 sm:pb-32 overscroll-y-contain relative">
+      {/* 1. SLIM STICKY HEADER */}
       <header className="sticky top-0 z-20 bg-[var(--bg)]/90 backdrop-blur-md border-b border-[var(--border)] px-4 py-2 flex items-center justify-between min-h-[52px]">
         <h1 className="font-display font-bold text-lg sm:text-xl text-[var(--text)] tracking-tight">
           Photo posts
         </h1>
-
-        <button
-          type="button"
-          onClick={() => {
-            if (loading || refreshing) return;
-            fetchFeed(null);
-          }}
-          disabled={loading || refreshing}
-          aria-label="Refresh photo feed"
-          className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw
-            className={`w-5 h-5 shrink-0 ${
-              loading || refreshing ? 'animate-spin text-[var(--primary)]' : ''
-            }`}
-            aria-hidden="true"
-          />
-        </button>
       </header>
-
-      {/* Pull to refresh visual indicator */}
-      {pullY > 0 || refreshing ? (
-        <div
-          style={{ height: `${refreshing ? 48 : pullY}px` }}
-          className="w-full flex items-center justify-center overflow-hidden transition-all duration-150"
-        >
-          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--muted)]">
-            <RefreshCw
-              style={{
-                transform: refreshing ? undefined : `rotate(${pullY * 4}deg)`,
-              }}
-              className={`w-4 h-4 ${refreshing ? 'animate-spin text-[var(--primary)]' : ''}`}
-              aria-hidden="true"
-            />
-            <span>{refreshing ? 'Refreshing...' : pullY >= 50 ? 'Release to refresh' : 'Pull to refresh'}</span>
-          </div>
-        </div>
-      ) : null}
 
       {/* Floating "New posts" Realtime Pill */}
       {hasNewPostsPill ? (
@@ -490,6 +427,23 @@ export default function PostsPage() {
           </>
         )}
       </div>
+
+      {/* Floating Scroll to Top button */}
+      {showScrollTop ? (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Scroll to top"
+          style={{
+            bottom: canPost
+              ? 'calc(60px + env(safe-area-inset-bottom, 0px) + 80px)'
+              : 'calc(60px + env(safe-area-inset-bottom, 0px) + 16px)',
+          }}
+          className="fixed right-5 sm:right-7 z-30 w-11 h-11 rounded-full bg-[var(--surface)]/95 backdrop-blur-md border border-[var(--border)] text-[var(--text)] shadow-ksl-md hover:bg-[var(--surface-2)] flex items-center justify-center transition-all duration-300 ease-out active:scale-95 cursor-pointer"
+        >
+          <ArrowUp className="w-5 h-5 stroke-[2.2]" aria-hidden="true" />
+        </button>
+      ) : null}
 
       {/* 2. FLOATING ACTION BUTTON (FAB): 56px caramel circle, auto-hiding on scroll-down */}
       {canPost ? (

@@ -55,7 +55,6 @@ export default function OrganiseEventCard({
       ? getAttendanceWindowStatus(event, nowMs)
       : 'unavailable';
   const showAttendanceControls = attendanceStatus === 'open';
-  const showLockedAttendance = attendanceStatus === 'before_window';
 
   const mapsUrl = buildGoogleMapsUrl(event.location_lat, event.location_lng);
   const hasExpensesTab = Boolean(event.expense_event_id);
@@ -268,42 +267,6 @@ export default function OrganiseEventCard({
               <span>I can&apos;t</span>
             </button>
           </>
-        ) : null}
-
-        {showLockedAttendance ? (
-          <div className="w-full space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled
-                aria-label="I'm coming"
-                className={getButtonClasses({
-                  variant: 'secondary',
-                  size: 'sm',
-                })}
-              >
-                <Lock className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>I&apos;m coming</span>
-              </button>
-
-              <button
-                type="button"
-                disabled
-                aria-label="I can't"
-                className={getButtonClasses({
-                  variant: 'secondary',
-                  size: 'sm',
-                })}
-              >
-                <X className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>I can&apos;t</span>
-              </button>
-            </div>
-            <p className="text-xs font-semibold text-[var(--ksl-text-secondary)] inline-flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 shrink-0 text-[var(--ksl-accent-text)]" aria-hidden="true" />
-              <span>Attendance opens today</span>
-            </p>
-          </div>
         ) : null}
 
         {isCreator && eventState !== 'cancelled' && !hasExpensesTab ? (

@@ -540,6 +540,7 @@ export default function ChatPage() {
   const userScrolledAwayRef = useRef(false);
   const scrollTimersRef = useRef([]);
   const loadingOlderScrollRef = useRef(null);
+  const chatOpenTimestampRef = useRef(0);
 
   const cancelScrollTimers = useCallback(() => {
     for (const id of scrollTimersRef.current) {

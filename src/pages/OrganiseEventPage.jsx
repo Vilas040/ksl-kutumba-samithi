@@ -139,6 +139,7 @@ export default function OrganiseEventPage() {
         activeId={activeTab}
         onChange={setActiveTab}
         ariaLabel="Filter planned events"
+        layout="grid"
       />
 
       {loading ? (

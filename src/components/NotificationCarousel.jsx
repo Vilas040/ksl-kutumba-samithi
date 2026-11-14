@@ -7,8 +7,6 @@ import {
   HandCoins,
   Loader2,
   MessageCircle,
-  Pause,
-  Play,
   X,
 } from 'lucide-react';
 import Avatar from './Avatar';
@@ -433,11 +431,11 @@ export default function NotificationCarousel() {
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="relative w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[720px] mx-auto h-[112px] min-h-[112px] max-h-[112px] rounded-[20px] md:rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-ksl-sm flex flex-col justify-between overflow-hidden select-none"
+        className="relative w-full max-w-[340px] min-[390px]:max-w-sm md:max-w-[720px] mx-auto h-[74px] min-h-[74px] max-h-[74px] sm:h-[78px] sm:min-h-[78px] sm:max-h-[78px] rounded-2xl md:rounded-3xl bg-[var(--surface)] border border-[var(--border)] shadow-ksl-sm flex flex-col justify-center overflow-hidden select-none"
       >
         {/* Slide Content Area */}
         <div
-          className={`flex-1 px-4 sm:px-5 pt-3 pb-2 flex items-center justify-between gap-3 transition-all duration-300 ${
+          className={`w-full h-full px-4 sm:px-5 flex items-center justify-between gap-3 transition-all duration-300 ${
             isAnimatingOut ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
           }`}
         >
@@ -562,46 +560,9 @@ export default function NotificationCarousel() {
           )}
         </div>
 
-        {/* Carousel controls footer */}
-        <div className="px-4 pb-2.5 flex items-center justify-between gap-2 shrink-0">
-          {/* Position Dots */}
-          <div className="flex items-center gap-1.5 min-w-0">
-            {items.length > 1 ? (
-              items.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  aria-label={`Go to slide ${i + 1}`}
-                  onClick={() => {
-                    setProgress(0);
-                    setCurrentIndex(i);
-                  }}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    currentIndex === i
-                      ? 'w-5 bg-[var(--primary)]'
-                      : 'w-1.5 bg-[var(--border-strong)] hover:bg-[var(--muted)]'
-                  }`}
-                />
-              ))
-            ) : null}
-          </div>
-
-          {/* Pause / Play button */}
-          {items.length > 1 ? (
-            <button
-              type="button"
-              onClick={() => setPaused((v) => !v)}
-              aria-label={paused ? 'Resume auto-advance' : 'Pause auto-advance'}
-              className="min-h-[44px] min-w-[44px] -mr-2.5 -mb-1 flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
-            >
-              {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-            </button>
-          ) : null}
-        </div>
-
-        {/* Thin 2px progress bar indicating 5s interval */}
+        {/* Sleek 2.5px hairline progress bar */}
         {items.length > 1 && !paused ? (
-          <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--border)] overflow-hidden">
+          <div className="absolute bottom-0 inset-x-0 h-[2.5px] bg-[var(--border)] overflow-hidden">
             <div
               className="h-full bg-[var(--primary)] transition-all duration-75 ease-linear"
               style={{ width: `${progress}%` }}

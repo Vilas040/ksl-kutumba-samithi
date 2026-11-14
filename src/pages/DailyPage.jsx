@@ -10,8 +10,10 @@ import {
   Flag,
   Plus,
   Receipt,
+  Trash2,
   Wallet,
 } from 'lucide-react';
+import ConfirmDialog from '../components/ConfirmDialog';
 import DailyDetailSheet from '../components/DailyDetailSheet';
 import DailyExpenseSheet from '../components/DailyExpenseSheet';
 import {
@@ -23,6 +25,7 @@ import {
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { emitSettleUpdated } from '../hooks/useSettleWaitingCount';
 import {
   computeCategoryTotals,
   formatDailyDayLabel,
@@ -79,6 +82,8 @@ export default function DailyPage() {
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
   const [detailEntry, setDetailEntry] = useState(null);
+  const [deletingEntry, setDeletingEntry] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const loadDay = useCallback(async () => {
     if (!supabase) {
@@ -174,6 +179,27 @@ export default function DailyPage() {
   function openNewSheet() {
     setEditingEntry(null);
     setAddSheetOpen(true);
+  }
+
+  async function handleConfirmDelete() {
+    if (!supabase || !deletingEntry) return;
+    setDeleteBusy(true);
+    try {
+      const { error: delErr } = await supabase.rpc('delete_expense', {
+        p_expense_id: deletingEntry.expense_id,
+      });
+      if (delErr) {
+        setError(formatDailyError(delErr, 'Could not delete this expense.'));
+      } else {
+        setDeletingEntry(null);
+        await loadDay();
+        emitSettleUpdated();
+      }
+    } catch (err) {
+      setError(formatDailyError(err, 'Could not delete this expense.'));
+    } finally {
+      setDeleteBusy(false);
+    }
   }
 
   return (
@@ -447,10 +473,17 @@ export default function DailyPage() {
               const pendingPays = Number(entry.pending_settlements_count || 0);
 
               return (
-                <button
+                <div
                   key={entry.expense_id}
-                  type="button"
                   onClick={() => setDetailEntry(entry)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setDetailEntry(entry);
+                    }
+                  }}
                   className="w-full min-h-[76px] text-left rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] hover:border-[var(--ksl-accent)] p-4 shadow-ksl-sm hover:shadow-ksl-md transition-colors cursor-pointer flex items-start gap-3.5"
                 >
                   <span className="w-11 h-11 rounded-2xl bg-[var(--ksl-accent-soft)] text-[var(--ksl-accent-text)] flex items-center justify-center shrink-0 mt-0.5">
@@ -481,9 +514,24 @@ export default function DailyPage() {
                         </h3>
                       </div>
 
-                      <span className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] shrink-0 ksl-num">
-                        {formatPaise(entry.amount_paise)}
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-base sm:text-lg font-semibold text-[var(--ksl-text-primary)] ksl-num">
+                          {formatPaise(entry.amount_paise)}
+                        </span>
+                        {entry.created_by === user?.id ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeletingEntry(entry);
+                            }}
+                            aria-label={`Delete ${entry.title}`}
+                            className="min-w-[36px] min-h-[36px] p-2 rounded-xl text-[var(--ksl-text-muted)] hover:text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-soft)] transition-colors cursor-pointer shrink-0 -mr-1"
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
 
                     <p className="text-xs text-[var(--ksl-text-secondary)] break-words">
@@ -499,7 +547,7 @@ export default function DailyPage() {
                       </span>
                     </div>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -549,6 +597,20 @@ export default function DailyPage() {
           setAddSheetOpen(true);
         }}
         onChanged={loadDay}
+      />
+
+      {/* Delete Expense Confirm Dialog */}
+      <ConfirmDialog
+        open={Boolean(deletingEntry)}
+        title="Delete this expense?"
+        message={`Are you sure you want to delete "${deletingEntry?.title}" (${formatPaise(deletingEntry?.amount_paise || 0)})? This will remove it from all balances.`}
+        confirmLabel="Yes, delete"
+        destructive
+        busy={deleteBusy}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          if (!deleteBusy) setDeletingEntry(null);
+        }}
       />
     </section>
   );

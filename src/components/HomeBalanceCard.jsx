@@ -22,8 +22,6 @@ export default function HomeBalanceCard() {
     totalReceivePaise: 0n,
     status: 'settled',
   });
-  const [primaryDebtor, setPrimaryDebtor] = useState(null);
-  const [remindedToast, setRemindedToast] = useState('');
 
   const isMissingRef = useRef(false);
 
@@ -59,10 +57,6 @@ export default function HomeBalanceCard() {
       const computed = computeHomeBalance({ dailyNetting, occasionEvents });
 
       setBalanceData(computed);
-      const debtor = Array.isArray(dailyNetting?.youWillReceive) && dailyNetting.youWillReceive.length > 0
-        ? dailyNetting.youWillReceive[0]
-        : null;
-      setPrimaryDebtor(debtor);
     } catch {
       // Non-fatal
     } finally {
@@ -191,36 +185,14 @@ export default function HomeBalanceCard() {
       ) : null}
 
       {status === 'receive' ? (
-        <div className="flex items-center gap-2 shrink-0">
-          <Link
-            to="/settle"
-            aria-label="Settle up"
-            title="Settle up"
-            className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-xl bg-[var(--surface-2)] hover:bg-[var(--surface-3)] text-[var(--text)] inline-flex items-center justify-center border border-[var(--border)] transition-all shrink-0 active:scale-95 shadow-sm"
-          >
-            <Wallet className="w-5 h-5" aria-hidden="true" />
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleSendReminder}
-            aria-label="Send reminder"
-            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] font-bold text-xs inline-flex items-center gap-1.5 shadow-sm active:scale-95 hover:opacity-95 transition-all shrink-0 cursor-pointer"
-          >
-            <Bell className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
-            <span>{remindedToast ? 'Sent!' : 'Remind'}</span>
-          </button>
-        </div>
-      ) : null}
-
-      {remindedToast ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="absolute -top-3 right-4 px-3 py-1 rounded-full bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] text-xs font-semibold shadow-ksl-md animate-fade-in"
+        <Link
+          to="/settle"
+          aria-label="Settle up"
+          title="Settle up"
+          className="min-h-[44px] min-w-[44px] w-11 h-11 rounded-xl bg-[var(--surface-2)] hover:bg-[var(--surface-3)] text-[var(--text)] inline-flex items-center justify-center border border-[var(--border)] transition-all shrink-0 active:scale-95 shadow-sm"
         >
-          {remindedToast}
-        </div>
+          <Wallet className="w-5 h-5" aria-hidden="true" />
+        </Link>
       ) : null}
     </section>
   );

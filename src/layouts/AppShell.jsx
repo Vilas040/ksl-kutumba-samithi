@@ -468,7 +468,10 @@ function AppShellInner() {
           )}
         </div>
 
-        <PullToRefresh onRefresh={refreshProfile} />
+        <PullToRefresh
+          onRefresh={refreshProfile}
+          disabled={Boolean(isChatThreadRoute || location.pathname.startsWith('/chat'))}
+        />
 
         <main
           className={`relative flex-1 min-w-0 safe-x ${

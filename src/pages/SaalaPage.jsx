@@ -234,15 +234,14 @@ export default function SaalaPage() {
   }
 
   function closeDetail() {
-    if (location.state?.from) {
-      navigate(location.state.from, { replace: true });
-      return;
-    }
     setDetailRequestId('');
     if (searchParams.has('request')) {
       const next = new URLSearchParams(searchParams);
       next.delete('request');
       setSearchParams(next, { replace: true });
+    }
+    if (location.state?.from) {
+      navigate(location.state.from, { replace: true });
     }
   }
 

@@ -4,12 +4,26 @@ export default function Tabs({
   onChange,
   ariaLabel = 'Sections',
   className = '',
+  layout = 'scroll', // 'scroll' | 'grid'
+  gridCols = null,
 }) {
+  const isGrid = layout === 'grid' || Boolean(gridCols);
+  const gridClass =
+    gridCols === 2
+      ? 'grid grid-cols-2'
+      : gridCols === 3
+      ? 'grid grid-cols-3'
+      : 'grid grid-cols-4';
+
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`flex items-center gap-2 overflow-x-auto no-scrollbar p-1.5 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] max-w-full ${className}`}
+      className={
+        isGrid
+          ? `w-full ${gridClass} gap-1 p-1 sm:p-1.5 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] ${className}`
+          : `flex items-center gap-2 overflow-x-auto no-scrollbar p-1.5 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] max-w-full ${className}`
+      }
     >
       {items.map(({ id, label, count = null, icon: Icon }) => {
         const active = activeId === id;
@@ -20,17 +34,21 @@ export default function Tabs({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(id)}
-            className={`shrink-0 min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+            className={`min-h-[44px] rounded-xl flex items-center justify-center gap-1 text-xs sm:text-sm font-bold transition-colors duration-150 cursor-pointer ${
+              isGrid
+                ? 'w-full min-w-0 px-1 sm:px-2 py-2'
+                : 'shrink-0 px-3.5 sm:px-4 py-2 whitespace-nowrap'
+            } ${
               active
                 ? 'bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
                 : 'text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface)]/80 hover:text-[var(--ksl-text-primary)]'
             }`}
           >
-            {Icon ? <Icon className="w-5 h-5 shrink-0" aria-hidden="true" /> : null}
-            <span>{label}</span>
+            {Icon ? <Icon className="w-4 h-4 shrink-0" aria-hidden="true" /> : null}
+            <span className={isGrid ? 'truncate' : ''}>{label}</span>
             {count !== null && count !== undefined ? (
               <span
-                className={`text-[11px] px-1.5 py-0.5 rounded-full font-semibold ksl-num ${
+                className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] sm:text-[11px] font-bold inline-flex items-center justify-center shrink-0 ksl-num ${
                   active
                     ? 'bg-[var(--ksl-on-accent)] text-[var(--ksl-accent-text)]'
                     : 'bg-[var(--ksl-surface)] text-[var(--ksl-text-secondary)]'

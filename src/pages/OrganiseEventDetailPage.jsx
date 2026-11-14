@@ -190,7 +190,6 @@ export default function OrganiseEventDetailPage() {
       ? getAttendanceWindowStatus(event, nowMs)
       : 'unavailable';
   const showAttendanceControls = attendanceStatus === 'open';
-  const showLockedAttendance = attendanceStatus === 'before_window';
 
   const attendanceGroups = useMemo(() => {
     if (!event) return { going: [], notGoing: [], noAnswer: [] };
@@ -493,41 +492,6 @@ export default function OrganiseEventDetailPage() {
                 })}
               >
                 <X className="w-5 h-5" aria-hidden="true" />
-                <span>I can&apos;t</span>
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        {showLockedAttendance ? (
-          <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] p-4 space-y-3">
-            <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-[var(--ksl-text-primary)]">
-                Are you coming?
-              </p>
-              <p className="text-xs text-[var(--ksl-text-secondary)]">
-                Attendance opens today. You&apos;ll be able to respond until the end of the day (IST).
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                disabled
-                aria-label="I'm coming"
-                className={getButtonClasses({ variant: 'secondary' })}
-              >
-                <Lock className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>I&apos;m coming</span>
-              </button>
-
-              <button
-                type="button"
-                disabled
-                aria-label="I can't"
-                className={getButtonClasses({ variant: 'secondary' })}
-              >
-                <X className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>I can&apos;t</span>
               </button>
             </div>

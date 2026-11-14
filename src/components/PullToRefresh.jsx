@@ -1,21 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 
-const PULL_THRESHOLD = 60;
-const MAX_PULL = 90;
+const PULL_THRESHOLD = 95;
+const MAX_PULL = 110;
+const MIN_DEADZONE = 40; // Must drag at least 40px downwards before any movement responds
 
 /**
  * PullToRefresh
  * Universal pull-down refresh gesture component that sits directly below
  * the fixed application header.
  *
- * Differentiates between normal vertical page scroll and pull-to-refresh:
- * - Only activates when window.scrollY <= 0.
- * - Only activates when dragging downwards from top of window.
- * - Disabled whenever a modal, sheet, or inter-window dialog is open.
- * - Dispatches 'ksl:refresh' event to notify active pages to re-fetch data.
+ * Highly calibrated and desensitized:
+ * - Disabled whenever disabled prop is true (e.g. on /chat).
+ * - Touch must originate within the top zone (clientY <= 150).
+ * - Only activates when window.scrollY <= 0 and no inner container is scrolled.
+ * - Requires strict vertical downward drag (deltaY > deltaX * 2.0).
+ * - Deadzone of 40px prevents accidental triggering during light scrolling.
+ * - Perfectly centered using single translate(-50%, ...) transform.
  */
-export default function PullToRefresh({ onRefresh }) {
+export default function PullToRefresh({ onRefresh, disabled = false }) {
   const [pullY, setPullY] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -29,7 +32,7 @@ export default function PullToRefresh({ onRefresh }) {
   }, [isRefreshing]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
+    if (typeof window === 'undefined' || disabled) return undefined;
 
     const isModalOpen = () => {
       return (
@@ -39,7 +42,7 @@ export default function PullToRefresh({ onRefresh }) {
     };
 
     const handleTouchStart = (e) => {
-      if (isRefreshingRef.current) return;
+      if (disabled || isRefreshingRef.current) return;
       if (isModalOpen()) return;
 
       // Only allow pull-down when user is at the top of the viewport
@@ -47,13 +50,23 @@ export default function PullToRefresh({ onRefresh }) {
       if (scrollY > 0) return;
 
       const touch = e.touches[0];
+
+      // Touch MUST start near the top (within 150px of viewport top)
+      if (touch.clientY > 150) return;
+
+      // Guard: do not activate if target is inside an element that is already scrolled down
+      const scrollParent = e.target?.closest?.(
+        '.overflow-y-auto, .overflow-y-scroll, [role="log"], .chat-messages'
+      );
+      if (scrollParent && scrollParent.scrollTop > 0) return;
+
       startYRef.current = touch.clientY;
       startXRef.current = touch.clientX;
       isPullingRef.current = true;
     };
 
     const handleTouchMove = (e) => {
-      if (!isPullingRef.current || isRefreshingRef.current) return;
+      if (!isPullingRef.current || isRefreshingRef.current || disabled) return;
       if (isModalOpen()) {
         isPullingRef.current = false;
         setPullY(0);
@@ -62,7 +75,8 @@ export default function PullToRefresh({ onRefresh }) {
 
       const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
       if (scrollY > 0) {
-        if (pullY > 0) setPullY(0);
+        isPullingRef.current = false;
+        setPullY(0);
         return;
       }
 
@@ -70,17 +84,18 @@ export default function PullToRefresh({ onRefresh }) {
       const deltaY = touch.clientY - startYRef.current;
       const deltaX = Math.abs(touch.clientX - startXRef.current);
 
-      // User must be dragging downwards and more vertically than horizontally
-      if (deltaY > 0 && deltaY > deltaX * 1.1) {
-        // Resistance curve
-        const pull = Math.min(MAX_PULL, Math.pow(deltaY, 0.82));
+      // Must be strictly downward and twice as vertical as horizontal
+      if (deltaY > MIN_DEADZONE && deltaY > deltaX * 2.0) {
+        // High-resistance curve
+        const effectiveDelta = deltaY - MIN_DEADZONE;
+        const pull = Math.min(MAX_PULL, Math.pow(effectiveDelta, 0.72) * 2.2);
         setPullY(pull);
 
         // Prevent native overscroll browser bounce if pulling hard
-        if (deltaY > 15 && e.cancelable) {
+        if (deltaY > 60 && e.cancelable) {
           e.preventDefault();
         }
-      } else if (deltaY <= 0) {
+      } else if (deltaY <= MIN_DEADZONE) {
         setPullY(0);
       }
     };
@@ -125,9 +140,9 @@ export default function PullToRefresh({ onRefresh }) {
       window.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('touchcancel', handleTouchEnd);
     };
-  }, [onRefresh, pullY]);
+  }, [disabled, onRefresh, pullY]);
 
-  if (pullY <= 0 && !isRefreshing) return null;
+  if (disabled || (pullY <= 0 && !isRefreshing)) return null;
 
   const progress = Math.min(1, pullY / PULL_THRESHOLD);
   const rotation = isRefreshing ? '' : `rotate(${progress * 280}deg)`;
@@ -135,9 +150,9 @@ export default function PullToRefresh({ onRefresh }) {
   return (
     <div
       aria-hidden="true"
-      className="fixed left-1/2 -translate-x-1/2 z-30 pointer-events-none transition-transform duration-150 ease-out"
+      className="fixed left-1/2 z-30 pointer-events-none transition-transform duration-150 ease-out"
       style={{
-        top: 'calc(3.5rem + 8px + env(safe-area-inset-top, 0px))',
+        top: 'calc(3.5rem + 10px + env(safe-area-inset-top, 0px))',
         transform: `translate(-50%, ${pullY > 0 ? pullY * 0.45 : 0}px) scale(${
           0.75 + progress * 0.25
         })`,
@@ -155,4 +170,3 @@ export default function PullToRefresh({ onRefresh }) {
     </div>
   );
 }
-

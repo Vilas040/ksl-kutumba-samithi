@@ -34,3 +34,4 @@ begin
   raise notice 'Test 031 passed: clear_daily_expense_history executed successfully (% expenses cleared).', v_res->>'cleared_expenses_count';
 end;
 $$;
+

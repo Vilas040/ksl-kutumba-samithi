@@ -57,3 +57,4 @@ $$;
 
 revoke all on function public.clear_daily_expense_history() from public;
 grant execute on function public.clear_daily_expense_history() to authenticated;
+

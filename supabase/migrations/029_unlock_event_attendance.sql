@@ -2,12 +2,39 @@
 -- Migration 029: Unlock Event Attendance (Remove 30-min prior restriction)
 -- ============================================================================
 -- Description:
---   Removes the artificial 30-minute prior restriction (now() < v_window_start)
---   from public.respond_attendance(p_event_id, p_rsvp).
---   Users can now submit or update their RSVP anytime up until the end of the
---   event IST day, unlocking "I'm coming" and "I can't" buttons.
+--   1. Enhances before_event_insert_clean trigger so that event_date is
+--      automatically derived from starts_at (or current IST date) whenever
+--      event_date is null. This guarantees events never violate the NOT NULL
+--      constraint on event_date regardless of which RPC or caller creates them.
+--   2. Removes the artificial 30-minute prior restriction (now() < v_window_start)
+--      from public.respond_attendance(p_event_id, p_rsvp).
+--      Users can now submit or update their RSVP anytime up until the end of the
+--      event IST day, unlocking "I'm coming" and "I can't" buttons.
 -- ============================================================================
 
+-- 1. Auto-derive event_date if null from starts_at (or now) in IST
+create or replace function public.clean_event_on_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  new.name := trim(new.name);
+  if new.event_date is null then
+    new.event_date := (coalesce(new.starts_at, now()) at time zone 'Asia/Kolkata')::date;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists before_event_insert_clean on public.events;
+create trigger before_event_insert_clean
+  before insert on public.events
+  for each row
+  execute function public.clean_event_on_insert();
+
+-- 2. Unlock attendance RSVP anytime before event IST day ends
 create or replace function public.respond_attendance(
   p_event_id uuid,
   p_rsvp text

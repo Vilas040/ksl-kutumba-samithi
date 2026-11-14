@@ -26,6 +26,7 @@ import {
   Card,
   CardListSkeleton,
   SubPageHeader,
+  ThinButton,
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -115,6 +116,7 @@ export default function OrganiseEventDetailPage() {
   const [cancelling, setCancelling] = useState(false);
   const [rsvpBusy, setRsvpBusy] = useState(false);
   const [splitBusy, setSplitBusy] = useState(false);
+  const [changingRsvp, setChangingRsvp] = useState(false);
 
   const loadDetail = useCallback(
     async ({ silent = false } = {}) => {
@@ -466,65 +468,84 @@ export default function OrganiseEventDetailPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                disabled={rsvpBusy}
-                onClick={() => handleRespondAttendance('going')}
-                className={getButtonClasses({
-                  variant: myInvite.rsvp === 'going' ? 'teal' : 'secondary',
-                })}
-              >
-                {rsvpBusy ? (
-                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+            {myInvite?.rsvp && !changingRsvp ? (
+              <div className="flex items-center gap-2.5 animate-in fade-in duration-200">
+                {myInvite.rsvp === 'going' ? (
+                  <Badge variant="teal" icon={Check}>
+                    You&apos;re coming
+                  </Badge>
                 ) : (
-                  <Check className="w-5 h-5" aria-hidden="true" />
+                  <Badge variant="neutral" icon={X}>
+                    You can&apos;t make it
+                  </Badge>
                 )}
-                <span>I&apos;m coming</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setChangingRsvp(true)}
+                  className="text-xs font-semibold text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-accent-text)] underline underline-offset-2 transition-colors cursor-pointer"
+                >
+                  Change
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2 animate-in fade-in duration-150">
+                <ThinButton
+                  variant="teal"
+                  disabled={rsvpBusy}
+                  onClick={async () => {
+                    await handleRespondAttendance('going');
+                    setChangingRsvp(false);
+                  }}
+                >
+                  {rsvpBusy ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>I&apos;m coming</span>
+                </ThinButton>
 
-              <button
-                type="button"
-                disabled={rsvpBusy}
-                onClick={() => handleRespondAttendance('not_going')}
-                className={getButtonClasses({
-                  variant: myInvite.rsvp === 'not_going' ? 'danger' : 'secondary',
-                })}
-              >
-                <X className="w-5 h-5" aria-hidden="true" />
-                <span>I can&apos;t</span>
-              </button>
-            </div>
+                <ThinButton
+                  variant="dangerSoft"
+                  disabled={rsvpBusy}
+                  onClick={async () => {
+                    await handleRespondAttendance('not_going');
+                    setChangingRsvp(false);
+                  }}
+                >
+                  <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>I can&apos;t</span>
+                </ThinButton>
+              </div>
+            )}
           </div>
         ) : null}
 
         {/* Split Expenses / Open Expenses Action */}
-        <div className="flex flex-wrap items-center gap-3 pt-1">
+        <div className="flex flex-wrap items-center gap-2.5 pt-1">
           {isCreator && eventState !== 'cancelled' && !hasExpensesTab ? (
-            <button
-              type="button"
+            <ThinButton
+              variant="primary"
               disabled={splitBusy}
               onClick={handleSplitExpenses}
-              className={getButtonClasses({ variant: 'primary' })}
             >
               {splitBusy ? (
-                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
               ) : (
-                <IndianRupee className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <IndianRupee className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               )}
               <span>Split {event.name} expenses</span>
-            </button>
+            </ThinButton>
           ) : null}
 
           {canOpenExpenses ? (
-            <button
-              type="button"
+            <ThinButton
+              variant="teal"
               onClick={() => navigate(`/expenses/${event.expense_event_id}`)}
-              className={getButtonClasses({ variant: 'teal' })}
             >
-              <Receipt className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <Receipt className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Open expenses</span>
-            </button>
+            </ThinButton>
           ) : null}
         </div>
       </Card>

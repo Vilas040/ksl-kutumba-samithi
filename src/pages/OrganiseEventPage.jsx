@@ -12,6 +12,7 @@ import {
   PageHeader,
   SubPageHeader,
   Tabs,
+  ThinButton,
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -115,14 +116,15 @@ export default function OrganiseEventPage() {
         title="Organise an event"
         fallbackPath="/"
         rightSlot={
-          <button
-            type="button"
+          <ThinButton
+            variant="primary"
             onClick={() => setCreateOpen(true)}
-            className={getButtonClasses({ variant: 'primary', size: 'sm' })}
+            aria-label="Plan event"
+            title="Plan event"
           >
-            <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Plan event</span>
-          </button>
+          </ThinButton>
         }
       />
 
@@ -173,21 +175,26 @@ export default function OrganiseEventPage() {
             activeTab === 'upcoming_today'
               ? 'No upcoming events yet'
               : activeTab === 'past'
-                ? 'No past events yet'
+                ? 'No past events'
                 : activeTab === 'cancelled'
                   ? 'No cancelled events'
                   : 'No organised events yet'
           }
-          description='Tap "Plan event" to pick a time, drop a pin on the map, and invite friends.'
+          description={
+            activeTab === 'past'
+              ? 'No past events.'
+              : 'Tap "Plan event" to pick a time, drop a pin on the map, and invite friends.'
+          }
           action={
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className={getButtonClasses({ variant: 'primary' })}
-            >
-              <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>Plan event</span>
-            </button>
+            activeTab !== 'past' ? (
+              <ThinButton
+                variant="primary"
+                onClick={() => setCreateOpen(true)}
+              >
+                <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Plan event</span>
+              </ThinButton>
+            ) : null
           }
         />
       ) : (

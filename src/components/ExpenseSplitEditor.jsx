@@ -6,9 +6,11 @@ import {
   Percent,
   Plus,
   Receipt,
+  RotateCcw,
   Sparkles,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import Avatar from './Avatar';
 import { Badge, CONTROL_INPUT_CLASSES, ThinButton, getButtonClasses } from './ui';
@@ -177,10 +179,17 @@ export function validateAndBuildSplitPayload({
       }
       let itemPaise;
       try {
-        itemPaise = parseRupeesToPaise(row.amountText, {
+        const basePaise = parseRupeesToPaise(row.amountText, {
           allowZero: false,
           maxPaise: MAX_EXPENSE_PAISE,
         });
+        const taxPaise = row.taxText?.trim()
+          ? parseRupeesToPaise(row.taxText, {
+              allowZero: true,
+              maxPaise: MAX_EXPENSE_PAISE,
+            })
+          : 0n;
+        itemPaise = basePaise + taxPaise;
       } catch (err) {
         return {
           error: {
@@ -241,6 +250,9 @@ export default function ExpenseSplitEditor({
   subtitle = 'Choose equal split, exact rupee amounts, percentages, or bill items.',
 }) {
   const [showItemGuide, setShowItemGuide] = useState(false);
+  const [showTaxColumn, setShowTaxColumn] = useState(() =>
+    itemRows.some((r) => Boolean(r.taxText && r.taxText.trim()))
+  );
   const equalPreview = useMemo(() => {
     if (totalPaise === null || splitUserIds.length === 0) {
       return null;
@@ -332,16 +344,20 @@ export default function ExpenseSplitEditor({
     for (const row of itemRows) {
       const name = row.name.trim();
       const raw = row.amountText.trim();
+      const rawTax = row.taxText?.trim() || '';
       const parsed = raw
         ? validateRupeesInput(raw, { allowZero: false, maxPaise: MAX_EXPENSE_PAISE })
         : { paise: null };
+      const parsedTax = rawTax
+        ? validateRupeesInput(rawTax, { allowZero: true, maxPaise: MAX_EXPENSE_PAISE })
+        : { paise: 0 };
 
-      if (!name || parsed.paise === null || row.assignedUserIds.length === 0) {
+      if (!name || parsed.paise === null || parsedTax.paise === null || row.assignedUserIds.length === 0) {
         hasInvalid = true;
       } else {
         validItems.push({
           name,
-          amount_paise: parsed.paise,
+          amount_paise: parsed.paise + (parsedTax.paise || 0),
           assigned_user_ids: row.assignedUserIds,
         });
       }
@@ -352,8 +368,11 @@ export default function ExpenseSplitEditor({
       const parsed = row.amountText.trim()
         ? validateRupeesInput(row.amountText, { allowZero: false, maxPaise: MAX_EXPENSE_PAISE })
         : { paise: null };
-      if (parsed.paise !== null) {
-        validSumPaise += parsed.paise;
+      const parsedTax = row.taxText?.trim()
+        ? validateRupeesInput(row.taxText, { allowZero: true, maxPaise: MAX_EXPENSE_PAISE })
+        : { paise: 0 };
+      if (parsed.paise !== null && parsedTax.paise !== null) {
+        validSumPaise += parsed.paise + (parsedTax.paise || 0);
       }
     }
 
@@ -437,22 +456,40 @@ export default function ExpenseSplitEditor({
     setPercentTexts(next);
   }
 
-  function handleAddItemRow(isExtras = false) {
-    const allIds = participants.map((p) => p.user_id);
-    const defaultAmt =
-      isExtras && itemAnalysis.remainingPaise !== null && itemAnalysis.remainingPaise > 0
-        ? paiseToInputString(itemAnalysis.remainingPaise)
-        : '';
+  function handleResetCustom() {
+    setCustomTexts({});
+  }
 
+  function handleResetPercent() {
+    setPercentTexts({});
+  }
+
+  function handleAddItemRow() {
+    const allIds = participants.map((p) => p.user_id);
     setItemRows((prev) => [
       ...prev,
       {
         key: nextItemKey(),
-        name: isExtras ? 'Extras (tax/tip)' : '',
-        amountText: defaultAmt,
+        name: '',
+        amountText: '',
+        taxText: '',
         assignedUserIds: allIds,
       },
     ]);
+  }
+
+  function handleResetItems() {
+    const allIds = participants.map((p) => p.user_id);
+    setItemRows([
+      {
+        key: nextItemKey(),
+        name: '',
+        amountText: '',
+        taxText: '',
+        assignedUserIds: allIds,
+      },
+    ]);
+    setShowTaxColumn(false);
   }
 
   function handleUpdateItemRow(key, patch) {
@@ -642,6 +679,7 @@ export default function ExpenseSplitEditor({
               ) : null}
             </div>
 
+          <div className="flex flex-wrap items-center gap-1.5">
             {totalPaise !== null ? (
               <ThinButton
                 variant="secondary"
@@ -650,58 +688,82 @@ export default function ExpenseSplitEditor({
                 Fill evenly
               </ThinButton>
             ) : null}
+            <ThinButton
+              variant="ghost"
+              onClick={handleResetCustom}
+              title="Clear all amounts"
+            >
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Reset</span>
+            </ThinButton>
           </div>
+        </div>
 
-          <div className="space-y-1.5">
-            {participants.map((person) => {
-              const isMe = person.user_id === currentUserId;
-              const val = customTexts[person.user_id] ?? '';
-              const canFill =
-                totalPaise !== null &&
-                customAnalysis.remainingPaise !== null &&
-                customAnalysis.remainingPaise > 0;
+        <div className="space-y-1.5">
+          {participants.map((person) => {
+            const isMe = person.user_id === currentUserId;
+            const val = customTexts[person.user_id] ?? '';
+            const canFill =
+              totalPaise !== null &&
+              customAnalysis.remainingPaise !== null &&
+              customAnalysis.remainingPaise > 0;
 
-              return (
-                <div
-                  key={person.user_id}
-                  className="rounded-xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-2 sm:p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Avatar
-                      src={person.avatar_url}
-                      name={person.display_name}
-                      sizeClass="w-7 h-7 text-[10px]"
-                    />
-                    <span className="font-bold text-xs sm:text-sm text-[var(--ksl-text-primary)] truncate">
-                      {person.display_name}
-                      {isMe ? ' (You)' : ''}
+            return (
+              <div
+                key={person.user_id}
+                className="rounded-xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-2 sm:p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Avatar
+                    src={person.avatar_url}
+                    name={person.display_name}
+                    sizeClass="w-7 h-7 text-[10px]"
+                  />
+                  <span className="font-bold text-xs sm:text-sm text-[var(--ksl-text-primary)] truncate">
+                    {person.display_name}
+                    {isMe ? ' (You)' : ''}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <div className="relative w-28">
+                    <span
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--ksl-text-secondary)]"
+                      aria-hidden="true"
+                    >
+                      ₹
                     </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                    <div className="relative w-28">
-                      <span
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--ksl-text-secondary)]"
-                        aria-hidden="true"
-                      >
-                        ₹
-                      </span>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        aria-label={`Exact share for ${person.display_name}`}
-                        value={val}
-                        onChange={(e) =>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      aria-label={`Exact share for ${person.display_name}`}
+                      value={val}
+                      onChange={(e) =>
+                        setCustomTexts((prev) => ({
+                          ...prev,
+                          [person.user_id]: e.target.value,
+                        }))
+                      }
+                      onFocus={scrollInputIntoView}
+                      placeholder="0"
+                      className={`${CONTROL_INPUT_CLASSES} min-h-[36px] pl-6 pr-6 py-1 text-xs sm:text-sm font-bold ksl-num`}
+                    />
+                    {val ? (
+                      <button
+                        type="button"
+                        onClick={() =>
                           setCustomTexts((prev) => ({
                             ...prev,
-                            [person.user_id]: e.target.value,
+                            [person.user_id]: '',
                           }))
                         }
-                        onFocus={scrollInputIntoView}
-                        placeholder="0"
-                        className={`${CONTROL_INPUT_CLASSES} min-h-[36px] pl-6 pr-2 py-1 text-xs sm:text-sm font-bold ksl-num`}
-                      />
-                    </div>
+                        aria-label={`Clear amount for ${person.display_name}`}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full text-[var(--ksl-text-muted)] hover:text-[var(--ksl-text-primary)] inline-flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    ) : null}
+                  </div>
 
                     {canFill ? (
                       <ThinButton
@@ -760,12 +822,22 @@ export default function ExpenseSplitEditor({
               </Badge>
             </div>
 
-            <ThinButton
-              variant="secondary"
-              onClick={handleFillPercentEvenly}
-            >
-              Split 100% evenly
-            </ThinButton>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ThinButton
+                variant="secondary"
+                onClick={handleFillPercentEvenly}
+              >
+                Split 100% evenly
+              </ThinButton>
+              <ThinButton
+                variant="ghost"
+                onClick={handleResetPercent}
+                title="Clear all percentages"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Reset</span>
+              </ThinButton>
+            </div>
           </div>
 
           <div className="space-y-1.5">
@@ -799,7 +871,7 @@ export default function ExpenseSplitEditor({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <div className="relative w-24">
+                    <div className="relative w-28">
                       <input
                         type="text"
                         inputMode="decimal"
@@ -813,8 +885,23 @@ export default function ExpenseSplitEditor({
                         }
                         onFocus={scrollInputIntoView}
                         placeholder="0"
-                        className={`${CONTROL_INPUT_CLASSES} min-h-[36px] pr-7 py-1 text-xs sm:text-sm font-bold ksl-num`}
+                        className={`${CONTROL_INPUT_CLASSES} min-h-[36px] pl-2.5 pr-10 py-1 text-xs sm:text-sm font-bold ksl-num`}
                       />
+                      {val ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPercentTexts((prev) => ({
+                              ...prev,
+                              [person.user_id]: '',
+                            }))
+                          }
+                          aria-label={`Clear percent for ${person.display_name}`}
+                          className="absolute right-6 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full text-[var(--ksl-text-muted)] hover:text-[var(--ksl-text-primary)] inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      ) : null}
                       <Percent
                         className="w-3.5 h-3.5 text-[var(--ksl-text-secondary)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
@@ -881,17 +968,26 @@ export default function ExpenseSplitEditor({
             <div className="flex flex-wrap items-center gap-1.5">
               <ThinButton
                 variant="secondary"
-                onClick={() => handleAddItemRow(false)}
+                onClick={handleAddItemRow}
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Add item</span>
               </ThinButton>
               <ThinButton
-                variant="soft"
-                onClick={() => handleAddItemRow(true)}
+                variant={showTaxColumn ? 'teal' : 'secondary'}
+                onClick={() => setShowTaxColumn((prev) => !prev)}
+                title="Toggle Tip / Tax column"
               >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>+ Extras (tax/tip)</span>
+                <Percent className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{showTaxColumn ? 'Tax active' : '+ Tip / Tax'}</span>
+              </ThinButton>
+              <ThinButton
+                variant="ghost"
+                onClick={handleResetItems}
+                title="Reset all items"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Reset</span>
               </ThinButton>
             </div>
           </div>
@@ -906,7 +1002,7 @@ export default function ExpenseSplitEditor({
               <ol className="list-decimal pl-4 space-y-1 text-[var(--ksl-text-secondary)]">
                 <li><strong>List items:</strong> Type each dish or purchase with its ₹ price.</li>
                 <li><strong>Pick people:</strong> Select only the friends who shared that specific item.</li>
-                <li><strong>Add extras:</strong> Tap &ldquo;+ Extras&rdquo; to add tax, tip, or delivery, which splits proportionately across all items.</li>
+                <li><strong>Tip/Tax (optional):</strong> Tap &ldquo;+ Tip / Tax&rdquo; to add tax or tip per item. It calculates automatically.</li>
               </ol>
             </div>
           ) : null}
@@ -918,23 +1014,35 @@ export default function ExpenseSplitEditor({
                 className="rounded-xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-2.5 sm:p-3 space-y-2.5"
               >
                 <div className="flex items-start gap-2">
-                  <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2 min-w-0">
-                    <input
-                      type="text"
-                      maxLength={80}
-                      aria-label={`Item ${idx + 1} name`}
-                      value={row.name}
-                      onChange={(e) =>
-                        handleUpdateItemRow(row.key, { name: e.target.value })
-                      }
-                      onFocus={scrollInputIntoView}
-                      placeholder="Item (e.g. Dosa, Tax)"
-                      className={`sm:col-span-2 ${CONTROL_INPUT_CLASSES}`}
-                    />
+                  <div className={`flex-1 grid gap-2 min-w-0 ${showTaxColumn ? 'grid-cols-1 sm:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3'}`}>
+                    <div className="relative sm:col-span-2">
+                      <input
+                        type="text"
+                        maxLength={80}
+                        aria-label={`Item ${idx + 1} name`}
+                        value={row.name}
+                        onChange={(e) =>
+                          handleUpdateItemRow(row.key, { name: e.target.value })
+                        }
+                        onFocus={scrollInputIntoView}
+                        placeholder="Item (e.g. Masala Dosa)"
+                        className={`${CONTROL_INPUT_CLASSES} pr-6`}
+                      />
+                      {row.name ? (
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateItemRow(row.key, { name: '' })}
+                          aria-label={`Clear name for item ${idx + 1}`}
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full text-[var(--ksl-text-muted)] hover:text-[var(--ksl-text-primary)] inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      ) : null}
+                    </div>
 
                     <div className="relative">
                       <span
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-secondary)]"
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--ksl-text-secondary)]"
                         aria-hidden="true"
                       >
                         ₹
@@ -942,16 +1050,59 @@ export default function ExpenseSplitEditor({
                       <input
                         type="text"
                         inputMode="decimal"
-                        aria-label={`Item ${idx + 1} amount`}
+                        aria-label={`Item ${idx + 1} price`}
                         value={row.amountText}
                         onChange={(e) =>
                           handleUpdateItemRow(row.key, { amountText: e.target.value })
                         }
                         onFocus={scrollInputIntoView}
-                        placeholder="0"
-                        className={`${CONTROL_INPUT_CLASSES} pl-7 pr-2.5 font-bold ksl-num`}
+                        placeholder="Price"
+                        className={`${CONTROL_INPUT_CLASSES} min-h-[36px] pl-6 pr-6 py-1 text-xs sm:text-sm font-bold ksl-num`}
                       />
+                      {row.amountText ? (
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateItemRow(row.key, { amountText: '' })}
+                          aria-label={`Clear price for item ${idx + 1}`}
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full text-[var(--ksl-text-muted)] hover:text-[var(--ksl-text-primary)] inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      ) : null}
                     </div>
+
+                    {showTaxColumn ? (
+                      <div className="relative">
+                        <span
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--ksl-text-secondary)]"
+                          aria-hidden="true"
+                        >
+                          +₹
+                        </span>
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          aria-label={`Item ${idx + 1} tax/tip`}
+                          value={row.taxText || ''}
+                          onChange={(e) =>
+                            handleUpdateItemRow(row.key, { taxText: e.target.value })
+                          }
+                          onFocus={scrollInputIntoView}
+                          placeholder="Tax/tip"
+                          className={`${CONTROL_INPUT_CLASSES} min-h-[36px] pl-7 pr-6 py-1 text-xs sm:text-sm font-bold ksl-num`}
+                        />
+                        {row.taxText ? (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateItemRow(row.key, { taxText: '' })}
+                            aria-label={`Clear tax for item ${idx + 1}`}
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full text-[var(--ksl-text-muted)] hover:text-[var(--ksl-text-primary)] inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
 
                   {itemRows.length > 1 ? (

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Check, CheckCircle2 } from 'lucide-react';
+import { Check, CheckCircle2, RotateCcw, X } from 'lucide-react';
 import Avatar from './Avatar';
 import { Badge, CONTROL_INPUT_CLASSES, ThinButton, getButtonClasses } from './ui';
 import {
@@ -203,6 +203,13 @@ export default function ExpensePayerEditor({
     setPayerAmounts(next);
   }
 
+  function handleResetPayers() {
+    setAutoSyncSinglePayer(true);
+    setPayerAmounts({
+      [currentUserId]: amountText,
+    });
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -256,14 +263,24 @@ export default function ExpensePayerEditor({
             {selectedPayerIds.length} people paid &mdash; enter how much each person paid below
             {totalPaise !== null ? ` (total ${formatPaise(totalPaise)})` : ''}.
           </p>
-          {totalPaise !== null ? (
+          <div className="flex items-center gap-1.5">
+            {totalPaise !== null ? (
+              <ThinButton
+                variant="secondary"
+                onClick={handleSplitPayersEvenly}
+              >
+                Split paid evenly
+              </ThinButton>
+            ) : null}
             <ThinButton
-              variant="secondary"
-              onClick={handleSplitPayersEvenly}
+              variant="ghost"
+              onClick={handleResetPayers}
+              title="Reset to you as single payer"
             >
-              Split paid evenly
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Reset</span>
             </ThinButton>
-          ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -336,8 +353,18 @@ export default function ExpensePayerEditor({
                         }
                         onFocus={scrollInputIntoView}
                         placeholder="0"
-                        className={`${CONTROL_INPUT_CLASSES} min-h-[36px] pl-6 pr-2 py-1 text-xs sm:text-sm font-bold ksl-num`}
+                        className={`${CONTROL_INPUT_CLASSES} min-h-[36px] pl-6 pr-6 py-1 text-xs sm:text-sm font-bold ksl-num`}
                       />
+                      {val ? (
+                        <button
+                          type="button"
+                          onClick={() => handlePayerInputChange(person.user_id, '')}
+                          aria-label={`Clear amount for ${person.display_name}`}
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full text-[var(--ksl-text-muted)] hover:text-[var(--ksl-text-primary)] inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      ) : null}
                     </div>
 
                     {canFillRest ? (

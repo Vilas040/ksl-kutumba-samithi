@@ -170,9 +170,11 @@ export function getPlannedEventState(event, nowMs) {
   if (!event) return 'past';
   if (event.cancelled_at) return 'cancelled';
 
-  const eventKey = getIstDateKey(event.starts_at);
+  const rawDate = event.starts_at || event.event_date;
+  const eventKey = getIstDateKey(rawDate);
   const todayKey = getIstDateKey(nowMs);
-  if (!eventKey || !todayKey) return 'upcoming';
+  if (!eventKey) return 'past';
+  if (!todayKey) return 'upcoming';
 
   if (eventKey > todayKey) return 'upcoming';
   if (eventKey === todayKey) return 'today';

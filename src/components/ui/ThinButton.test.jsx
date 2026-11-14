@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { ThinButton, THIN_BUTTON_CLASSES, getButtonClasses } from './index';
 import { computeHomeBalance } from '../../lib/homeHelpers';
+import { validateAndBuildSplitPayload } from '../ExpenseSplitEditor';
 
 describe('ThinButton token and component', () => {
   it('exports THIN_BUTTON_CLASSES token with base and icon rules', () => {
@@ -55,5 +56,33 @@ describe('computeHomeBalance with closed events', () => {
     expect(result.totalReceivePaise).toBe(20000n);
     expect(result.netPaise).toBe(-30000n);
     expect(result.status).toBe('owe');
+  });
+});
+
+describe('validateAndBuildSplitPayload with by_item taxText', () => {
+  it('adds base amount and tax amount together per item', () => {
+    const participants = [{ user_id: 'u1' }, { user_id: 'u2' }];
+    const itemRows = [
+      {
+        key: 'item1',
+        name: 'Dosa',
+        amountText: '100',
+        taxText: '5',
+        assignedUserIds: ['u1', 'u2'],
+      },
+    ];
+    const res = validateAndBuildSplitPayload({
+      splitType: 'by_item',
+      amountPaise: 10500, // 105 INR
+      splitUserIds: ['u1', 'u2'],
+      customTexts: {},
+      percentTexts: {},
+      itemRows,
+      participants,
+    });
+
+    expect(res.error).toBeUndefined();
+    expect(res.splitDataPayload.items).toHaveLength(1);
+    expect(res.splitDataPayload.items[0].amount_paise).toBe(10500);
   });
 });

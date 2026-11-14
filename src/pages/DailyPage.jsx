@@ -234,15 +234,25 @@ export default function DailyPage() {
         title="Daily expense"
         fallbackPath="/"
         rightSlot={
-          selectedDay !== todayIst ? (
+          <div className="flex items-center gap-1.5">
+            {selectedDay !== todayIst ? (
+              <ThinButton
+                variant="secondary"
+                onClick={() => setSelectedDay(todayIst)}
+                aria-label="Jump to Today"
+              >
+                Today
+              </ThinButton>
+            ) : null}
             <ThinButton
-              variant="secondary"
-              onClick={() => setSelectedDay(todayIst)}
-              aria-label="Jump to Today"
+              variant="dangerSoft"
+              onClick={() => setClearConfirmOpen(true)}
+              title="Clear all daily expenses"
             >
-              Today
+              <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Clear history</span>
             </ThinButton>
-          ) : null
+          </div>
         }
       />
 
@@ -265,19 +275,19 @@ export default function DailyPage() {
           </div>
 
           {/* Date Controls (prev arrow + picker + next arrow) */}
-          <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
+          <div className="inline-flex items-center gap-1.5 w-full sm:w-auto min-w-0 justify-center sm:justify-start shrink-0">
             <button
               type="button"
               onClick={() => setSelectedDay((d) => shiftIsoDate(d, -1))}
               aria-label="Previous day"
-              className="w-10 h-10 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
             >
-              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
             </button>
 
-            <div className="relative flex-1 sm:w-48">
+            <div className="relative flex-1 min-w-0 max-w-[210px] sm:w-48 overflow-hidden rounded-xl">
               <Calendar
-                className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -287,7 +297,7 @@ export default function DailyPage() {
                 onChange={(e) => {
                   if (e.target.value) setSelectedDay(e.target.value);
                 }}
-                className="w-full min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl border border-[var(--ksl-border-strong)] bg-[var(--ksl-surface)] text-sm sm:text-base font-bold text-[var(--ksl-text-primary)] ksl-num focus:outline-none focus:ring-2 focus:ring-[var(--ksl-accent)]"
+                className="w-full min-w-0 min-h-[36px] sm:min-h-[40px] pl-8 sm:pl-9 pr-2 py-1 rounded-xl border border-[var(--ksl-border-strong)] bg-[var(--ksl-surface)] text-xs sm:text-sm font-bold text-[var(--ksl-text-primary)] ksl-num focus:outline-none focus:ring-2 focus:ring-[var(--ksl-accent)] box-border"
               />
             </div>
 
@@ -295,9 +305,9 @@ export default function DailyPage() {
               type="button"
               onClick={() => setSelectedDay((d) => shiftIsoDate(d, 1))}
               aria-label="Next day"
-              className="w-10 h-10 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
             >
-              <ChevronRight className="w-5 h-5" aria-hidden="true" />
+              <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -344,24 +354,14 @@ export default function DailyPage() {
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ksl-text-muted)]">
             Day summary
           </p>
-          <div className="flex items-center gap-1.5">
-            <ThinButton
-              variant="dangerSoft"
-              onClick={() => setClearConfirmOpen(true)}
-              title="Clear all daily expenses"
-            >
-              <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Clear history</span>
-            </ThinButton>
-            <ThinButton
-              variant="secondary"
-              onClick={() => setAnalysisOpen(true)}
-              title="View weekly spend analysis"
-            >
-              <BarChart3 className="w-3.5 h-3.5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
-              <span>View spend analysis</span>
-            </ThinButton>
-          </div>
+          <ThinButton
+            variant="secondary"
+            onClick={() => setAnalysisOpen(true)}
+            title="View weekly spend analysis"
+          >
+            <BarChart3 className="w-3.5 h-3.5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
+            <span>View spend analysis</span>
+          </ThinButton>
         </div>
 
         <div className="grid grid-cols-2 gap-3">

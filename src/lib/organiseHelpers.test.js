@@ -290,6 +290,19 @@ describe('organiseHelpers', () => {
       ).toBe('cancelled');
     });
 
+    it('falls back to event_date when starts_at is absent and correctly marks past', () => {
+      const fallbackEv = {
+        id: 'ev2',
+        created_by: 'u1',
+        event_date: '2026-11-10',
+        starts_at: null,
+        cancelled_at: null,
+      };
+      expect(getPlannedEventState(fallbackEv, Date.parse('2026-11-15T12:00:00+05:30'))).toBe('past');
+      expect(getPlannedEventState(fallbackEv, Date.parse('2026-11-09T12:00:00+05:30'))).toBe('upcoming');
+      expect(getPlannedEventState(fallbackEv, Date.parse('2026-11-10T12:00:00+05:30'))).toBe('today');
+    });
+
     it('allows only creator to edit strictly before start and while not cancelled', () => {
       const startMs = Date.parse(ev.starts_at);
       expect(canEditPlannedEvent(ev, 'u1', startMs - 1000)).toBe(true);

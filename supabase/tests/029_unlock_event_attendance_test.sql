@@ -14,6 +14,8 @@ declare
   v_guest_id uuid;
   v_event_id uuid;
   v_trigger_test_id uuid;
+  v_starts_at timestamptz;
+  v_event_date date;
   v_res jsonb;
   v_invite record;
   v_invalid_caught boolean := false;
@@ -58,6 +60,9 @@ begin
   delete from public.events where id = v_trigger_test_id;
 
   -- Test 2: Create a planned event starting tomorrow (well outside 30 minutes)
+  v_starts_at := now() + interval '1 day';
+  v_event_date := (v_starts_at at time zone 'Asia/Kolkata')::date;
+
   insert into public.events (
     name,
     kind,
@@ -69,8 +74,8 @@ begin
     'Test Attendance Unlocked Event',
     'planned',
     'open',
-    (now() + interval '1 day' at time zone 'Asia/Kolkata')::date,
-    now() + interval '1 day',
+    v_event_date,
+    v_starts_at,
     v_host_id
   ) returning id into v_event_id;
 

@@ -117,7 +117,6 @@ begin
   delete from public.expense_splits where expense_id = v_test_expense;
   delete from public.expense_payers where expense_id = v_test_expense;
   delete from public.expenses where id = v_test_expense;
-  delete from public.event_participants where event_id = v_test_event;
   delete from public.events where id = v_test_event;
 
   raise notice 'Test 030 passed: get_monthly_daily_expense_leaderboard and get_my_weekly_daily_expenses executed successfully.';

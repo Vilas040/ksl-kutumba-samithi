@@ -241,6 +241,12 @@ export default function ProfilePage() {
     }
   }
 
+  useEffect(() => {
+    const handleRefresh = () => refreshProfile();
+    window.addEventListener('ksl:refresh', handleRefresh);
+    return () => window.removeEventListener('ksl:refresh', handleRefresh);
+  }, [refreshProfile]);
+
   function handleClearPhoto() {
     if (previewUrlRef.current) {
       URL.revokeObjectURL(previewUrlRef.current);
@@ -533,13 +539,19 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* Display name & Quiet Chips */}
-        <div className="space-y-2 w-full max-w-sm">
-          <h2 className="font-display font-bold text-lg text-[var(--text)] truncate">
-            {displayName || email}
-          </h2>
+        {/* Display name, Contact & Quiet Chips */}
+        <div className="space-y-2.5 w-full max-w-md flex flex-col items-center">
+          <div className="space-y-0.5 text-center">
+            <h2 className="font-display font-bold text-xl sm:text-2xl text-[var(--text)] tracking-tight truncate">
+              {displayName || email}
+            </h2>
+            <p className="text-xs text-[var(--muted)] flex items-center justify-center gap-1.5 truncate">
+              <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{email}</span>
+            </p>
+          </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-1.5 min-w-0">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
             <Badge
               variant={
                 role === 'admin'
@@ -553,13 +565,8 @@ export default function ProfilePage() {
               {roleLabel}
             </Badge>
 
-            <span className="text-xs text-[var(--muted)] bg-[var(--surface-2)] px-2.5 py-1 rounded-full border border-[var(--border)] inline-flex items-center gap-1.5 max-w-[200px] truncate">
-              <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{email}</span>
-            </span>
-
             {isMemberOrAdmin && friendOfLine ? (
-              <span className="text-xs font-semibold text-[var(--primary)] bg-[var(--primary)]/10 px-2.5 py-1 rounded-full border border-[var(--primary)]/20 inline-flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-[var(--primary)] bg-[var(--primary)]/10 px-3 py-1 rounded-full border border-[var(--primary)]/25 inline-flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{friendOfLine}</span>
               </span>
@@ -567,9 +574,11 @@ export default function ProfilePage() {
           </div>
 
           {!isEditing && bio ? (
-            <p className="text-xs text-[var(--text)] italic pt-1 line-clamp-3">
-              &ldquo;{bio}&rdquo;
-            </p>
+            <div className="w-full max-w-md px-4 py-3 rounded-2xl bg-[var(--surface-2)]/60 border border-[var(--border)] text-center mt-1">
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)] italic leading-relaxed break-words">
+                &ldquo;{bio}&rdquo;
+              </p>
+            </div>
           ) : null}
         </div>
 

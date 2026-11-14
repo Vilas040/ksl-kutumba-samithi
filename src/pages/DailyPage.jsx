@@ -10,7 +10,6 @@ import {
   Flag,
   Plus,
   Receipt,
-  RefreshCw,
   Wallet,
 } from 'lucide-react';
 import DailyDetailSheet from '../components/DailyDetailSheet';
@@ -137,6 +136,9 @@ export default function DailyPage() {
 
   useEffect(() => {
     loadDay();
+    const handleRefresh = () => loadDay();
+    window.addEventListener('ksl:refresh', handleRefresh);
+    return () => window.removeEventListener('ksl:refresh', handleRefresh);
   }, [loadDay]);
 
   const categoryTotals = useMemo(() => {
@@ -180,30 +182,15 @@ export default function DailyPage() {
         title="Daily expense"
         fallbackPath="/"
         rightSlot={
-          <div className="flex items-center gap-1.5">
-            {selectedDay !== todayIst ? (
-              <button
-                type="button"
-                onClick={() => setSelectedDay(todayIst)}
-                className={getButtonClasses({ variant: 'soft', size: 'sm' })}
-              >
-                Today
-              </button>
-            ) : null}
-
+          selectedDay !== todayIst ? (
             <button
               type="button"
-              onClick={loadDay}
-              disabled={loading}
-              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+              onClick={() => setSelectedDay(todayIst)}
+              className={getButtonClasses({ variant: 'soft', size: 'sm' })}
             >
-              <RefreshCw
-                className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">Refresh</span>
+              Today
             </button>
-          </div>
+          ) : null
         }
       />
 
@@ -224,19 +211,6 @@ export default function DailyPage() {
                 Today
               </button>
             ) : null}
-
-            <button
-              type="button"
-              onClick={loadDay}
-              disabled={loading}
-              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-            >
-              <RefreshCw
-                className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              <span>Refresh</span>
-            </button>
           </div>
         </div>
 

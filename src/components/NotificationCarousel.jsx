@@ -235,6 +235,7 @@ export default function NotificationCarousel() {
     window.addEventListener('ksl:saala-updated', onSaala);
     window.addEventListener('ksl:organise-updated', onOrganise);
     window.addEventListener('ksl:chat-updated', onChat);
+    window.addEventListener('ksl:refresh', fetchItems);
     document.addEventListener('visibilitychange', onVis);
 
     return () => {
@@ -242,6 +243,7 @@ export default function NotificationCarousel() {
       window.removeEventListener('ksl:saala-updated', onSaala);
       window.removeEventListener('ksl:organise-updated', onOrganise);
       window.removeEventListener('ksl:chat-updated', onChat);
+      window.removeEventListener('ksl:refresh', fetchItems);
       document.removeEventListener('visibilitychange', onVis);
     };
   }, [fetchItems]);
@@ -490,7 +492,7 @@ export default function NotificationCarousel() {
           {activeItem.type === 'event' && (
             <button
               type="button"
-              onClick={() => navigate(`/organise/${activeItem.eventId}`)}
+              onClick={() => navigate(`/organise/${activeItem.eventId}`, { state: { from: '/' } })}
               className="flex items-center justify-between gap-3 w-full text-left min-w-0 cursor-pointer group"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -517,7 +519,7 @@ export default function NotificationCarousel() {
           {activeItem.type === 'chat' && (
             <button
               type="button"
-              onClick={() => navigate(`/chat/${activeItem.chatId}`)}
+              onClick={() => navigate(`/chat/${activeItem.chatId}`, { state: { from: '/' } })}
               className="flex items-center justify-between gap-3 w-full text-left min-w-0 cursor-pointer group"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -540,7 +542,7 @@ export default function NotificationCarousel() {
           {activeItem.type === 'saala_request' && (
             <button
               type="button"
-              onClick={() => navigate(`/saala?request=${activeItem.requestId}`)}
+              onClick={() => navigate(`/saala?request=${activeItem.requestId}`, { state: { from: '/' } })}
               className="flex items-center justify-between gap-3 w-full text-left min-w-0 cursor-pointer group"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">

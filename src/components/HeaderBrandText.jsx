@@ -55,7 +55,7 @@ export default function HeaderBrandText({
 
   return (
     <div
-      className="grid grid-cols-1 grid-rows-1 items-center min-w-0 select-none overflow-hidden"
+      className="grid grid-cols-1 grid-rows-1 items-center min-w-0 select-none py-0.5"
       aria-label={ariaLabel}
     >
       {/* English Layer */}
@@ -88,18 +88,18 @@ export default function HeaderBrandText({
         aria-hidden={!isKannada}
       >
         <span
-          className={`font-kannada font-semibold text-[var(--ksl-text-primary)] tracking-normal block truncate ${
+          className={`font-kannada font-semibold text-[var(--ksl-text-primary)] tracking-tight block truncate ${
             isInline
-              ? 'text-sm font-bold'
+              ? 'text-sm font-bold leading-normal'
               : isSidebar
-                ? 'text-[13px] leading-tight'
-                : 'text-xs min-[360px]:text-[13px] leading-tight'
+                ? 'text-[12.5px] leading-normal'
+                : 'text-[11.5px] min-[360px]:text-xs min-[420px]:text-[13px] leading-normal'
           }`}
         >
           ಕುಮಾರಸ್ವಾಮಿ ಲೇಔಟ್ ಕುಟುಂಬ ಸಮಿತಿ
         </span>
         {!isInline && (
-          <span className={`font-kannada ${subtitleClass}`}>
+          <span className={`font-kannada ${subtitleClass} leading-normal`}>
             ಬೆಂಗಳೂರು
           </span>
         )}

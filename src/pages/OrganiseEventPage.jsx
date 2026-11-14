@@ -3,7 +3,6 @@ import {
   AlertCircle,
   CalendarPlus,
   Plus,
-  RefreshCw,
 } from 'lucide-react';
 import OrganiseEventCard from '../components/OrganiseEventCard';
 import OrganiseEventSheet from '../components/OrganiseEventSheet';
@@ -72,7 +71,13 @@ export default function OrganiseEventPage() {
 
   useEffect(() => {
     loadEvents();
-    return subscribeOrganiseUpdated(() => loadEvents({ silent: true }));
+    const handleRefresh = () => loadEvents({ silent: true });
+    window.addEventListener('ksl:refresh', handleRefresh);
+    const unsub = subscribeOrganiseUpdated(() => loadEvents({ silent: true }));
+    return () => {
+      window.removeEventListener('ksl:refresh', handleRefresh);
+      unsub();
+    };
   }, [loadEvents]);
 
   const grouped = useMemo(() => {
@@ -96,7 +101,7 @@ export default function OrganiseEventPage() {
   }, [events, nowMs]);
 
   const tabItems = [
-    { id: 'upcoming_today', label: 'Upcoming & Today', count: grouped.upcoming_today.length },
+    { id: 'upcoming_today', label: 'Active', count: grouped.upcoming_today.length },
     { id: 'past', label: 'Past', count: grouped.past.length },
     { id: 'cancelled', label: 'Cancelled', count: grouped.cancelled.length },
     { id: 'all', label: 'All', count: grouped.all.length },
@@ -110,29 +115,14 @@ export default function OrganiseEventPage() {
         title="Organise an event"
         fallbackPath="/"
         rightSlot={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => loadEvents()}
-              disabled={loading}
-              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-            >
-              <RefreshCw
-                className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className={getButtonClasses({ variant: 'primary', size: 'sm' })}
-            >
-              <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>Plan event</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className={getButtonClasses({ variant: 'primary', size: 'sm' })}
+          >
+            <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span>Plan event</span>
+          </button>
         }
       />
 

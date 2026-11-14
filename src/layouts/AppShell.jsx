@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom';
 import {
+  Bell,
   CalendarPlus,
   Camera,
   ChevronRight,
@@ -27,6 +28,7 @@ import ThemeToggleButton from '../components/ThemeToggleButton';
 import AdminNotePopup from '../components/AdminNotePopup';
 import AdminNotesSheet from '../components/AdminNotesSheet';
 import AdminNotesHeaderButton from '../components/AdminNotesHeaderButton';
+import PullToRefresh from '../components/PullToRefresh';
 import { AdminNotesProvider, useAdminNotesContext } from '../context/AdminNotesContext';
 import { useAuth } from '../hooks/useAuth';
 import { useChatUnread } from '../hooks/useChatUnread';
@@ -45,7 +47,7 @@ export default function AppShell() {
 }
 
 function AppShellInner() {
-  const { session, profile, role } = useAuth();
+  const { session, profile, role, refreshProfile } = useAuth();
   const { unreadCount: adminNotesUnread, setSheetOpen, sheetOpen } = useAdminNotesContext();
   const { lastBurstId, vibratedTargetKey, triggerRestricted } = useRestrictedNotice();
   const { unreadTotal } = useChatUnread();
@@ -102,8 +104,8 @@ function AppShellInner() {
         { id: 'mob-tab-chat', to: '/chat', label: 'Chat', icon: MessageCircle, locked: isVisitor },
         {
           id: 'mob-tab-notes',
-          label: 'Notes',
-          icon: Mail,
+          label: 'Notifs',
+          icon: Bell,
           isAction: true,
           isActive: sheetOpen,
           onClick: () => setSheetOpen(true),
@@ -465,6 +467,8 @@ function AppShellInner() {
             </>
           )}
         </div>
+
+        <PullToRefresh onRefresh={refreshProfile} />
 
         <main
           className={`relative flex-1 min-w-0 safe-x ${

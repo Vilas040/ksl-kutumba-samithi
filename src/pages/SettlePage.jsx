@@ -14,7 +14,6 @@ import {
   Info,
   Loader2,
   Receipt,
-  RefreshCw,
   Wallet,
   X,
   XCircle,
@@ -159,6 +158,9 @@ export default function SettlePage() {
 
   useEffect(() => {
     loadHub();
+    const handleRefresh = () => loadHub();
+    window.addEventListener('ksl:refresh', handleRefresh);
+    return () => window.removeEventListener('ksl:refresh', handleRefresh);
   }, [loadHub]);
 
   // Smooth-scroll to #history when linked from Profile -> Payment history
@@ -309,20 +311,6 @@ export default function SettlePage() {
       <SubPageHeader
         title={isHistoryView ? 'Payment history' : 'Settle up'}
         fallbackPath={isHistoryView ? '/settle' : '/'}
-        rightSlot={
-          <button
-            type="button"
-            onClick={loadHub}
-            disabled={loading}
-            className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-          >
-            <RefreshCw
-              className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-        }
       />
 
       <PageHeader
@@ -331,20 +319,6 @@ export default function SettlePage() {
         kickerVariant="saffron"
         title="Settle up"
         subtitle="Confirm incoming payments, pay one netted daily total per friend, or jump into a trip balance."
-        actions={
-          <button
-            type="button"
-            onClick={loadHub}
-            disabled={loading}
-            className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-          >
-            <RefreshCw
-              className={`w-5 h-5 shrink-0 ${loading ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            <span>Refresh</span>
-          </button>
-        }
       />
 
       {actionError ? (

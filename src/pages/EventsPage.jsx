@@ -10,7 +10,6 @@ import {
   IndianRupee,
   Lock,
   Plus,
-  RefreshCw,
   Users,
 } from 'lucide-react';
 import {
@@ -92,6 +91,9 @@ export default function EventsPage() {
 
   useEffect(() => {
     loadEvents();
+    const handleRefresh = () => loadEvents();
+    window.addEventListener('ksl:refresh', handleRefresh);
+    return () => window.removeEventListener('ksl:refresh', handleRefresh);
   }, [loadEvents]);
 
   return (
@@ -100,28 +102,13 @@ export default function EventsPage() {
         title="Expenses"
         fallbackPath="/"
         rightSlot={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={loadEvents}
-              disabled={loading}
-              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-            >
-              <RefreshCw
-                className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
-
-            <Link
-              to="/expenses/new"
-              className={getButtonClasses({ variant: 'primary', size: 'sm' })}
-            >
-              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Add expense</span>
-            </Link>
-          </div>
+          <Link
+            to="/expenses/new"
+            className={getButtonClasses({ variant: 'primary', size: 'sm' })}
+          >
+            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Add expense</span>
+          </Link>
         }
       />
 

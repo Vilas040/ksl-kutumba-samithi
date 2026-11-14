@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Eye, RefreshCw, Shield, Users } from 'lucide-react';
+import { ChevronRight, Eye, Shield, Users } from 'lucide-react';
 import Avatar from '../components/Avatar';
 import {
   Badge,
@@ -43,6 +43,9 @@ export default function MembersPage() {
 
   useEffect(() => {
     loadMembers();
+    const handleRefresh = () => loadMembers();
+    window.addEventListener('ksl:refresh', handleRefresh);
+    return () => window.removeEventListener('ksl:refresh', handleRefresh);
   }, [loadMembers]);
 
   return (
@@ -54,20 +57,6 @@ export default function MembersPage() {
           </span>
         }
         fallbackPath="/"
-        rightSlot={
-          <button
-            type="button"
-            onClick={loadMembers}
-            disabled={loading}
-            className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-          >
-            <RefreshCw
-              className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-        }
       />
 
       <PageHeader

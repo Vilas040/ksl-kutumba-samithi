@@ -53,7 +53,13 @@ const STATE_BADGE_CONFIG = {
   cancelled: { variant: 'danger', label: 'Cancelled' },
 };
 
-function AttendanceGroupCard({ title, badgeVariant, members, emptyText }) {
+function AttendanceGroupCard({
+  title,
+  badgeVariant,
+  members,
+  emptyText,
+  nameColorClass = 'text-[var(--ksl-text-primary)]',
+}) {
   return (
     <Card variant="default" padding="p-4" className="space-y-3 min-w-0">
       <div className="flex items-center justify-between gap-2">
@@ -78,7 +84,7 @@ function AttendanceGroupCard({ title, badgeVariant, members, emptyText }) {
                   name={m.display_name}
                   sizeClass="w-8 h-8 text-xs"
                 />
-                <span className="text-sm font-bold text-[var(--ksl-text-primary)] truncate">
+                <span className={`text-sm font-bold truncate ${nameColorClass}`}>
                   {m.display_name}
                   {m.isSelf ? ' (You)' : ''}
                 </span>
@@ -475,7 +481,7 @@ export default function OrganiseEventDetailPage() {
                 ) : (
                   <Check className="w-5 h-5" aria-hidden="true" />
                 )}
-                <span>I&apos;m there</span>
+                <span>I&apos;m coming</span>
               </button>
 
               <button
@@ -487,7 +493,7 @@ export default function OrganiseEventDetailPage() {
                 })}
               >
                 <X className="w-5 h-5" aria-hidden="true" />
-                <span>I&apos;m not there</span>
+                <span>I can&apos;t</span>
               </button>
             </div>
           </div>
@@ -500,7 +506,7 @@ export default function OrganiseEventDetailPage() {
                 Are you coming?
               </p>
               <p className="text-xs text-[var(--ksl-text-secondary)]">
-                Opens 30 mins prior to the event time. You&apos;ll be able to respond until the end of that day (IST).
+                Attendance opens today. You&apos;ll be able to respond until the end of the day (IST).
               </p>
             </div>
 
@@ -508,21 +514,21 @@ export default function OrganiseEventDetailPage() {
               <button
                 type="button"
                 disabled
-                aria-label="I'm there (opens 30 minutes prior to the event time)"
+                aria-label="I'm coming"
                 className={getButtonClasses({ variant: 'secondary' })}
               >
                 <Lock className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>I&apos;m there</span>
+                <span>I&apos;m coming</span>
               </button>
 
               <button
                 type="button"
                 disabled
-                aria-label="I'm not there (opens 30 minutes prior to the event time)"
+                aria-label="I can't"
                 className={getButtonClasses({ variant: 'secondary' })}
               >
                 <X className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>I&apos;m not there</span>
+                <span>I can&apos;t</span>
               </button>
             </div>
           </div>
@@ -595,27 +601,30 @@ export default function OrganiseEventDetailPage() {
         </Card>
       ) : null}
 
-      {/* Attendance Breakdown: There / Not there / No answer */}
+      {/* Attendance Breakdown: Who are coming / Who are not / No answer */}
       <div className="space-y-3">
         <h2 className="text-base font-semibold text-[var(--ksl-text-primary)]">
           Attendance
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <AttendanceGroupCard
-            title="There"
+            title="Who are coming"
             badgeVariant="teal"
+            nameColorClass="text-[var(--ksl-accent-green-text)]"
             members={attendanceGroups.going}
             emptyText="Nobody confirmed yet."
           />
           <AttendanceGroupCard
-            title="Not there"
+            title="Who are not"
             badgeVariant="danger"
+            nameColorClass="text-[var(--ksl-accent-red-text)]"
             members={attendanceGroups.notGoing}
             emptyText="Nobody opted out."
           />
           <AttendanceGroupCard
             title="No answer"
             badgeVariant="neutral"
+            nameColorClass="text-[var(--ksl-text-primary)]"
             members={attendanceGroups.noAnswer}
             emptyText="Everyone has answered."
           />

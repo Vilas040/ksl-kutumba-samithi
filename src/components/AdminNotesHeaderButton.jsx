@@ -1,4 +1,4 @@
-import { Mail } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import { useAdminNotesContext } from '../context/AdminNotesContext';
 
 export default function AdminNotesHeaderButton() {
@@ -7,9 +7,9 @@ export default function AdminNotesHeaderButton() {
   const accessibleLabel =
     unreadCount > 0
       ? unreadCount > 1
-        ? `${unreadCount} unread admin notes`
-        : 'unread admin note'
-      : 'Admin notes';
+        ? `${unreadCount} unread notifications`
+        : 'unread notification'
+      : 'Notifications';
 
   return (
     <button
@@ -20,7 +20,7 @@ export default function AdminNotesHeaderButton() {
       title={accessibleLabel}
       className="relative min-w-[44px] min-h-[44px] w-11 h-11 rounded-full flex items-center justify-center text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--ksl-accent)]"
     >
-      <Mail className="w-5 h-5 shrink-0" aria-hidden="true" />
+      <Bell className="w-5 h-5 shrink-0" aria-hidden="true" />
       <span className="sr-only">{accessibleLabel}</span>
 
       {unreadCount > 0 ? (
@@ -32,4 +32,3 @@ export default function AdminNotesHeaderButton() {
     </button>
   );
 }
-

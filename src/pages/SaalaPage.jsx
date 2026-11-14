@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   Calendar,
@@ -11,7 +11,6 @@ import {
   Info,
   Lock,
   Plus,
-  RefreshCw,
   Wallet,
   X,
 } from 'lucide-react';
@@ -46,6 +45,8 @@ import { supabase } from '../lib/supabase';
 
 export default function SaalaPage() {
   const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [loading, setLoading] = useState(true);
@@ -156,9 +157,11 @@ export default function SaalaPage() {
 
     const onUpdated = () => loadSaala({ silent: true });
     window.addEventListener('ksl:saala-updated', onUpdated);
+    window.addEventListener('ksl:refresh', onUpdated);
 
     return () => {
       window.removeEventListener('ksl:saala-updated', onUpdated);
+      window.removeEventListener('ksl:refresh', onUpdated);
       if (channel) supabase.removeChannel(channel).catch(() => {});
     };
   }, [user?.id, loadSaala]);
@@ -231,6 +234,10 @@ export default function SaalaPage() {
   }
 
   function closeDetail() {
+    if (location.state?.from) {
+      navigate(location.state.from, { replace: true });
+      return;
+    }
     setDetailRequestId('');
     if (searchParams.has('request')) {
       const next = new URLSearchParams(searchParams);
@@ -272,29 +279,14 @@ export default function SaalaPage() {
         title="Saala"
         fallbackPath="/"
         rightSlot={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => loadSaala()}
-              disabled={loading}
-              aria-label="Refresh Saala"
-              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-            >
-              <RefreshCw
-                className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`}
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAskOpen(true)}
-              className={getButtonClasses({ variant: 'primary', size: 'sm' })}
-            >
-              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Ask for Saala</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setAskOpen(true)}
+            className={getButtonClasses({ variant: 'primary', size: 'sm' })}
+          >
+            <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Ask for Saala</span>
+          </button>
         }
       />
 

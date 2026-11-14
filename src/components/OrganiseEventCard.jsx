@@ -216,11 +216,13 @@ export default function OrganiseEventCard({
             <span>{Number(event.total_invited || 0) + 1} total</span>
           </span>
           <span>&bull;</span>
-          <span className="text-[var(--ksl-accent-text)] font-bold">
-            {Number(event.going_count || 0) + 1} There
+          <span className="text-[var(--ksl-accent-green-text)] font-bold">
+            {Number(event.going_count || 0) + 1} Coming
           </span>
           <span>&bull;</span>
-          <span>{Number(event.not_going_count || 0)} Not there</span>
+          <span className="text-[var(--ksl-accent-red-text)] font-bold">
+            {Number(event.not_going_count || 0)} Can&apos;t
+          </span>
           <span>&bull;</span>
           <span>{Number(event.no_answer_count || 0)} No answer</span>
         </div>
@@ -250,7 +252,7 @@ export default function OrganiseEventCard({
               ) : (
                 <Check className="w-5 h-5" aria-hidden="true" />
               )}
-              <span>I&apos;m there</span>
+              <span>I&apos;m coming</span>
             </button>
 
             <button
@@ -263,7 +265,7 @@ export default function OrganiseEventCard({
               })}
             >
               <X className="w-5 h-5" aria-hidden="true" />
-              <span>I&apos;m not there</span>
+              <span>I can&apos;t</span>
             </button>
           </>
         ) : null}
@@ -274,32 +276,32 @@ export default function OrganiseEventCard({
               <button
                 type="button"
                 disabled
-                aria-label="I'm there (opens 30 minutes prior to the event time)"
+                aria-label="I'm coming"
                 className={getButtonClasses({
                   variant: 'secondary',
                   size: 'sm',
                 })}
               >
                 <Lock className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>I&apos;m there</span>
+                <span>I&apos;m coming</span>
               </button>
 
               <button
                 type="button"
                 disabled
-                aria-label="I'm not there (opens 30 minutes prior to the event time)"
+                aria-label="I can't"
                 className={getButtonClasses({
                   variant: 'secondary',
                   size: 'sm',
                 })}
               >
                 <X className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>I&apos;m not there</span>
+                <span>I can&apos;t</span>
               </button>
             </div>
             <p className="text-xs font-semibold text-[var(--ksl-text-secondary)] inline-flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 shrink-0 text-[var(--ksl-accent-text)]" aria-hidden="true" />
-              <span>Opens 30 mins prior to the event time</span>
+              <span>Attendance opens today</span>
             </p>
           </div>
         ) : null}

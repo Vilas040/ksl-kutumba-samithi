@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -19,6 +19,8 @@ import {
 import Avatar from '../components/Avatar';
 import ChatConversationList from '../components/ChatConversationList';
 import ChatMessageBubble from '../components/ChatMessageBubble';
+import SwipeToReplyRow from '../components/SwipeToReplyRow';
+import ReplyBar from '../components/ReplyBar';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ContactInfoSheet from '../components/ContactInfoSheet';
 import ErrorBoundary from '../components/ErrorBoundary';
@@ -27,11 +29,16 @@ import SaalaLendModal from '../components/SaalaLendModal';
 import SettleUpSheet from '../components/SettleUpSheet';
 import StickerPickerPanel from '../components/StickerPickerPanel';
 import ThemeToggleButton from '../components/ThemeToggleButton';
+import FloatingReactionBar from '../components/FloatingReactionBar';
+import ReactionDetailsSheet from '../components/ReactionDetailsSheet';
 import { Badge, EmptyState, getButtonClasses } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { useScrollLock } from '../hooks/useScrollLock';
 import { emitChatUpdated } from '../hooks/useChatUnread';
 import { useMemberNicknames, resolveDisplayName } from '../lib/nicknameHelpers';
+import { DEFAULT_QUICK_REACTIONS, aggregateReactions } from '../lib/reactionHelpers';
+
+const EmojiPickerSheet = lazy(() => import('../components/EmojiPickerSheet'));
 import {
   CHAT_BODY_MAX_LENGTH,
   CHAT_PAGE_SIZE,
@@ -95,6 +102,31 @@ export default function ChatPage() {
   // 1:1 WhatsApp contact
   const [directWhatsappUrl, setDirectWhatsappUrl] = useState('');
 
+  // Swipe-to-reply drafts per conversation: { [convId]: replyTargetObject }
+  const [replyDrafts, setReplyDrafts] = useState({});
+  const [jumpToast, setJumpToast] = useState('');
+  const jumpToastTimerRef = useRef(null);
+  const prevReplyTargetRef = useRef(null);
+
+  // Message Reactions & Quick Reactions state
+  const [quickReactions, setQuickReactions] = useState(DEFAULT_QUICK_REACTIONS);
+  const [savingQuickReactions, setSavingQuickReactions] = useState(false);
+  const [floatingBarState, setFloatingBarState] = useState({
+    open: false,
+    message: null,
+    targetRect: null,
+  });
+  const [emojiPickerState, setEmojiPickerState] = useState({
+    open: false,
+    message: null,
+  });
+  const [detailsSheetState, setDetailsSheetState] = useState({
+    open: false,
+    message: null,
+    reactionsDetail: [],
+    loading: false,
+  });
+
   // Composer state
   const [draftText, setDraftText] = useState('');
   const [composerError, setComposerError] = useState(null);
@@ -106,12 +138,24 @@ export default function ChatPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deletingMessage, setDeletingMessage] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState('');
-  useScrollLock(Boolean(show30DayModal || lightboxUrl));
 
   // WhatsApp-style Group & Contact Info sheets + custom nicknames
   const { nicknames, getDisplayName } = useMemberNicknames(supabase);
   const [groupInfoOpen, setGroupInfoOpen] = useState(false);
   const [contactInfoUser, setContactInfoUser] = useState(null);
+
+  // Overlays state
+  const isOverlayOpen = Boolean(
+    show30DayModal ||
+    lightboxUrl ||
+    groupInfoOpen ||
+    contactInfoUser ||
+    deleteTarget ||
+    floatingBarState.open ||
+    emojiPickerState.open ||
+    detailsSheetState.open
+  );
+  useScrollLock(isOverlayOpen);
 
   // Realtime connection status
   const [realtimeState, setRealtimeState] = useState('CONNECTING'); // CONNECTING | SUBSCRIBED | RECONNECTING
@@ -445,6 +489,14 @@ export default function ChatPage() {
         needed.push(m.media_path);
         signedPathsRef.current.add(m.media_path);
       }
+      const replyMedia = m.reply_media_path || m.reply?.media_path;
+      if (
+        replyMedia &&
+        !signedPathsRef.current.has(replyMedia)
+      ) {
+        needed.push(replyMedia);
+        signedPathsRef.current.add(replyMedia);
+      }
     }
 
     if (needed.length === 0) return;
@@ -578,15 +630,35 @@ export default function ChatPage() {
         setThreadError(null);
       }
       try {
-        const { data, error } = await supabase
+        let data = null;
+        let error = null;
+
+        const resWithReply = await supabase
           .from('messages')
           .select(
-            'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, post_id, created_at, deleted_at'
+            'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, post_id, created_at, deleted_at, reply_to_message_id, reply:reply_to_message_id(id, sender_id, kind, body, media_path, media_expired, deleted_at, sender:profiles!sender_id(id, display_name, avatar_url)), reactions:message_reactions(id, emoji, user_id, created_at)'
           )
           .eq('conversation_id', convId)
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
           .limit(CHAT_PAGE_SIZE + 1);
+
+        if (resWithReply.error) {
+          const basicRes = await supabase
+            .from('messages')
+            .select(
+              'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, post_id, created_at, deleted_at, reply_to_message_id, reactions:message_reactions(id, emoji, user_id, created_at)'
+            )
+            .eq('conversation_id', convId)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .limit(CHAT_PAGE_SIZE + 1);
+          data = basicRes.data;
+          error = basicRes.error;
+        } else {
+          data = resWithReply.data;
+          error = resWithReply.error;
+        }
 
         if (error) {
           if (!silent) {
@@ -681,6 +753,293 @@ export default function ChatPage() {
 
     loadLatestMessages(activeConversationId);
   }, [activeConversationId, loadLatestMessages]);
+
+  // Swipe-to-reply draft per active conversation
+  const activeReplyTarget = activeConversationId ? replyDrafts[activeConversationId] || null : null;
+
+  const handleInitiateReply = useCallback(
+    (targetMsg) => {
+      if (!activeConversationId || !targetMsg) return;
+      setReplyDrafts((prev) => ({
+        ...prev,
+        [activeConversationId]: targetMsg,
+      }));
+    },
+    [activeConversationId]
+  );
+
+  const handleClearReplyTarget = useCallback(() => {
+    if (!activeConversationId) return;
+    setReplyDrafts((prev) => {
+      if (!prev[activeConversationId]) return prev;
+      const next = { ...prev };
+      delete next[activeConversationId];
+      return next;
+    });
+  }, [activeConversationId]);
+
+  // Scroll anchoring when reply bar opens/closes: stays pinned if at bottom, keeps message stable if reading
+  useLayoutEffect(() => {
+    const container = threadContainerRef.current;
+    if (!container) return;
+
+    const wasOpen = Boolean(prevReplyTargetRef.current);
+    const isOpen = Boolean(activeReplyTarget);
+    prevReplyTargetRef.current = activeReplyTarget;
+
+    if (wasOpen === isOpen) return;
+
+    const wasAtBottom = isNearBottom(container) || isPinnedToBottomRef.current;
+    if (wasAtBottom) {
+      requestAnimationFrame(() => {
+        scrollToBottom('auto');
+      });
+    }
+  }, [activeReplyTarget, scrollToBottom]);
+
+  const showJumpToast = useCallback((msg) => {
+    setJumpToast(msg);
+    if (jumpToastTimerRef.current) clearTimeout(jumpToastTimerRef.current);
+    jumpToastTimerRef.current = setTimeout(() => {
+      setJumpToast('');
+    }, 2800);
+  }, []);
+
+  const handleJumpToMessage = useCallback(
+    async (targetId) => {
+      if (!targetId || !activeConversationId) return;
+
+      const flashElement = (el) => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.remove('ksl-flash-message');
+        void el.offsetWidth;
+        el.classList.add('ksl-flash-message');
+        setTimeout(() => {
+          el.classList.remove('ksl-flash-message');
+        }, 1300);
+      };
+
+      const existing = document.getElementById(`msg-${targetId}`);
+      if (existing) {
+        flashElement(existing);
+        return;
+      }
+
+      let found = false;
+      let currentOldest = messages[0];
+      let attempts = 0;
+      const maxAttempts = 3;
+
+      while (!found && currentOldest && attempts < maxAttempts) {
+        attempts++;
+        try {
+          const ts = currentOldest.created_at;
+          const { data, error } = await supabase
+            .from('messages')
+            .select(
+              'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, post_id, created_at, deleted_at, reply_to_message_id, reply:reply_to_message_id(id, sender_id, kind, body, media_path, media_expired, deleted_at, sender:profiles!sender_id(id, display_name, avatar_url)), reactions:message_reactions(id, emoji, user_id, created_at)'
+            )
+            .eq('conversation_id', activeConversationId)
+            .or(`created_at.lt.${ts},and(created_at.eq.${ts},id.lt.${currentOldest.id})`)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .limit(CHAT_PAGE_SIZE);
+
+          if (error || !Array.isArray(data) || data.length === 0) {
+            break;
+          }
+
+          const reversed = data.slice().reverse();
+          currentOldest = reversed[0];
+
+          setMessages((prev) => {
+            const ids = new Set(prev.map((m) => m.id));
+            const toAdd = reversed.filter((m) => !ids.has(m.id));
+            return [...toAdd, ...prev];
+          });
+          ensureMediaSigned(reversed);
+
+          if (reversed.some((m) => m.id === targetId)) {
+            found = true;
+            setTimeout(() => {
+              const newlyRendered = document.getElementById(`msg-${targetId}`);
+              if (newlyRendered) {
+                flashElement(newlyRendered);
+              }
+            }, 100);
+            break;
+          }
+        } catch {
+          break;
+        }
+      }
+
+      if (!found) {
+        showJumpToast('Original message is too far back');
+      }
+    },
+    [activeConversationId, messages, ensureMediaSigned, showJumpToast]
+  );
+
+  const messagesById = useMemo(() => {
+    const map = {};
+    for (const m of messages) {
+      if (m.id) map[m.id] = m;
+    }
+    return map;
+  }, [messages]);
+
+  const showToast = showJumpToast;
+
+  // Load custom quick reactions on mount / user change
+  useEffect(() => {
+    if (!user?.id || !supabase) return;
+    let cancelled = false;
+
+    async function loadQuickReactions() {
+      try {
+        const { data, error } = await supabase.rpc('get_my_quick_reactions');
+        if (!cancelled && !error && Array.isArray(data) && data.length === 4) {
+          setQuickReactions(data);
+        }
+      } catch {}
+    }
+
+    loadQuickReactions();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  // Save customized quick reactions
+  const handleSaveQuickReactions = useCallback(
+    async (newSlots) => {
+      if (!user?.id || !supabase || !Array.isArray(newSlots) || newSlots.length !== 4) return;
+      setSavingQuickReactions(true);
+      try {
+        const { data, error } = await supabase.rpc('set_my_quick_reactions', {
+          p_emojis: newSlots,
+        });
+        if (error) throw error;
+        setQuickReactions(Array.isArray(data) ? data : newSlots);
+        showToast('Quick reactions saved');
+      } catch (err) {
+        throw new Error(err?.message || 'Could not save quick reactions');
+      } finally {
+        setSavingQuickReactions(false);
+      }
+    },
+    [user?.id, showToast]
+  );
+
+  // Toggle reaction with optimistic update and rollback
+  const handleToggleReaction = useCallback(
+    async (targetMsg, emoji) => {
+      if (!user?.id || !targetMsg?.id) return;
+
+      const messageId = targetMsg.id;
+      let previousReactions = [];
+
+      // Optimistic in-place update (no scroll jump!)
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== messageId) return m;
+
+          const raw = Array.isArray(m.reactions) ? [...m.reactions] : [];
+          previousReactions = raw;
+
+          const existingIdx = raw.findIndex((r) => r.user_id === user.id);
+
+          if (existingIdx !== -1) {
+            if (raw[existingIdx].emoji === emoji) {
+              // Same emoji: remove
+              raw.splice(existingIdx, 1);
+            } else {
+              // Different emoji: update
+              raw[existingIdx] = {
+                ...raw[existingIdx],
+                emoji,
+                created_at: new Date().toISOString(),
+              };
+            }
+          } else {
+            // New reaction: add
+            raw.push({
+              id: `opt-${Date.now()}`,
+              message_id: messageId,
+              user_id: user.id,
+              emoji,
+              created_at: new Date().toISOString(),
+            });
+          }
+
+          return {
+            ...m,
+            reactions: raw,
+          };
+        })
+      );
+
+      try {
+        const { error } = await supabase.rpc('toggle_message_reaction', {
+          p_message_id: messageId,
+          p_emoji: emoji,
+        });
+
+        if (error) {
+          // Rollback
+          setMessages((prev) =>
+            prev.map((m) => (m.id === messageId ? { ...m, reactions: previousReactions } : m))
+          );
+          showToast(formatChatError(error, 'Could not update reaction'));
+        }
+      } catch (err) {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === messageId ? { ...m, reactions: previousReactions } : m))
+        );
+        showToast(err?.message || 'Could not update reaction');
+      }
+    },
+    [user?.id, showToast]
+  );
+
+  // Open reaction details sheet
+  const handleOpenReactionDetails = useCallback(
+    async (targetMsg) => {
+      if (!targetMsg?.id) return;
+      setDetailsSheetState({
+        open: true,
+        message: targetMsg,
+        reactionsDetail: [],
+        loading: true,
+      });
+
+      try {
+        const { data, error } = await supabase.rpc('get_message_reactions_detail', {
+          p_message_id: targetMsg.id,
+        });
+
+        if (!error && Array.isArray(data)) {
+          setDetailsSheetState((prev) => ({
+            ...prev,
+            reactionsDetail: data,
+            loading: false,
+          }));
+        } else {
+          setDetailsSheetState((prev) => ({
+            ...prev,
+            loading: false,
+          }));
+        }
+      } catch {
+        setDetailsSheetState((prev) => ({
+          ...prev,
+          loading: false,
+        }));
+      }
+    },
+    []
+  );
 
   // Fetch WhatsApp link if active conversation is a 1:1 chat
   useEffect(() => {
@@ -904,6 +1263,55 @@ export default function ChatPage() {
               );
             }
           )
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'message_reactions',
+            },
+            (payload) => {
+              const { eventType, new: newRow, old: oldRow } = payload;
+              const targetMsgId = newRow?.message_id || oldRow?.message_id;
+              if (!targetMsgId) return;
+
+              setMessages((prev) =>
+                prev.map((m) => {
+                  if (m.id !== targetMsgId) return m;
+                  let raw = Array.isArray(m.reactions) ? [...m.reactions] : [];
+
+                  if (eventType === 'INSERT') {
+                    if (
+                      !raw.some(
+                        (r) =>
+                          r.id === newRow.id ||
+                          (r.user_id === newRow.user_id && r.emoji === newRow.emoji)
+                      )
+                    ) {
+                      raw.push(newRow);
+                    }
+                  } else if (eventType === 'UPDATE') {
+                    raw = raw.map((r) =>
+                      r.id === newRow.id || r.user_id === newRow.user_id
+                        ? { ...r, ...newRow }
+                        : r
+                    );
+                  } else if (eventType === 'DELETE') {
+                    raw = raw.filter(
+                      (r) =>
+                        r.id !== oldRow.id &&
+                        !(oldRow.user_id && r.user_id === oldRow.user_id)
+                    );
+                  }
+
+                  return {
+                    ...m,
+                    reactions: raw,
+                  };
+                })
+              );
+            }
+          )
           .subscribe();
       }
     } catch {
@@ -971,16 +1379,37 @@ export default function ChatPage() {
     setLoadingOlder(true);
     try {
       const ts = oldest.created_at;
-      const { data, error } = await supabase
+      let data = null;
+      let error = null;
+
+      const resWithReply = await supabase
         .from('messages')
         .select(
-          'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, post_id, created_at, deleted_at'
+          'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, post_id, created_at, deleted_at, reply_to_message_id, reply:reply_to_message_id(id, sender_id, kind, body, media_path, media_expired, deleted_at, sender:profiles!sender_id(id, display_name, avatar_url)), reactions:message_reactions(id, emoji, user_id, created_at)'
         )
         .eq('conversation_id', activeConversationId)
         .or(`created_at.lt.${ts},and(created_at.eq.${ts},id.lt.${oldest.id})`)
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .limit(CHAT_PAGE_SIZE + 1);
+
+      if (resWithReply.error) {
+        const basicRes = await supabase
+          .from('messages')
+          .select(
+            'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, saala_request_id, saala_contribution_id, saala_repayment_id, post_id, created_at, deleted_at, reply_to_message_id, reactions:message_reactions(id, emoji, user_id, created_at)'
+          )
+          .eq('conversation_id', activeConversationId)
+          .or(`created_at.lt.${ts},and(created_at.eq.${ts},id.lt.${oldest.id})`)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(CHAT_PAGE_SIZE + 1);
+        data = basicRes.data;
+        error = basicRes.error;
+      } else {
+        data = resWithReply.data;
+        error = resWithReply.error;
+      }
 
       if (error) {
         setComposerError(
@@ -1050,15 +1479,45 @@ export default function ChatPage() {
         kind: payload.kind,
         body: payload.body ?? null,
         sticker_id: payload.sticker_id ?? null,
+        reply_to_message_id: payload.reply_to_message_id ?? null,
       };
 
-      const { data: inserted, error } = await supabase
-        .from('messages')
-        .insert(row)
-        .select(
-          'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, created_at, deleted_at'
-        )
-        .single();
+      let inserted = null;
+      let error = null;
+
+      try {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('send_chat_message', {
+          p_conversation_id: convId,
+          p_kind: payload.kind,
+          p_body: payload.body ?? null,
+          p_sticker_id: payload.sticker_id ?? null,
+          p_reply_to_message_id: payload.reply_to_message_id ?? null,
+          p_client_message_id: messageId,
+        });
+        if (!rpcErr && rpcData) {
+          inserted = rpcData;
+        } else if (rpcErr) {
+          error = rpcErr;
+        }
+      } catch (err) {
+        error = err;
+      }
+
+      if (!inserted && (!error || error.message?.includes('function') || error.code === 'PGRST202')) {
+        const { data: insData, error: insErr } = await supabase
+          .from('messages')
+          .insert(row)
+          .select(
+            'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, created_at, deleted_at, reply_to_message_id'
+          )
+          .single();
+        if (insErr) {
+          error = insErr;
+        } else {
+          inserted = insData;
+          error = null;
+        }
+      }
 
       if (error) {
         const formatted = formatChatError(error, 'Could not send message.');
@@ -1109,8 +1568,12 @@ export default function ChatPage() {
       return;
     }
 
-    const payload = { kind: 'text', body: trimmed };
+    const replyTarget = activeReplyTarget;
+    const replyId = replyTarget?.id || null;
+
+    const payload = { kind: 'text', body: trimmed, reply_to_message_id: replyId };
     setDraftText('');
+    handleClearReplyTarget();
 
     touchConversationMessage(activeConversationId, trimmed, 'text');
 
@@ -1122,6 +1585,10 @@ export default function ChatPage() {
       sender_id: user.id,
       kind: 'text',
       body: trimmed,
+      reply_to_message_id: replyId,
+      reply_sender_name: replyTarget?.senderName,
+      reply_body: replyTarget?.previewText,
+      reply_kind: replyTarget?.kind,
       created_at: new Date().toISOString(),
     });
 
@@ -1137,7 +1604,12 @@ export default function ChatPage() {
     setComposerError(null);
     setStickerPickerOpen(false);
 
-    const payload = { kind: 'sticker', sticker_id: sticker.id };
+    const replyTarget = activeReplyTarget;
+    const replyId = replyTarget?.id || null;
+
+    const payload = { kind: 'sticker', sticker_id: sticker.id, reply_to_message_id: replyId };
+    handleClearReplyTarget();
+
     touchConversationMessage(activeConversationId, sticker.label || 'Sticker', 'sticker');
     const localId = `local-${crypto.randomUUID()}`;
     addPendingMessage({
@@ -1148,6 +1620,10 @@ export default function ChatPage() {
       kind: 'sticker',
       sticker_id: sticker.id,
       sticker_label: sticker.label,
+      reply_to_message_id: replyId,
+      reply_sender_name: replyTarget?.senderName,
+      reply_body: replyTarget?.previewText,
+      reply_kind: replyTarget?.kind,
       created_at: new Date().toISOString(),
     });
 
@@ -1196,15 +1672,47 @@ export default function ChatPage() {
         media_h: height || null,
         media_bytes: sizeBytes,
         media_expires_at: expiresIso,
+        reply_to_message_id: prepared.reply_to_message_id ?? null,
       };
 
-      const { data: inserted, error: insErr } = await supabase
-        .from('messages')
-        .insert(row)
-        .select(
-          'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, created_at, deleted_at'
-        )
-        .single();
+      let inserted = null;
+      let insErr = null;
+
+      try {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('send_chat_message', {
+          p_conversation_id: convId,
+          p_kind: kind,
+          p_media_path: storagePath,
+          p_media_w: width || null,
+          p_media_h: height || null,
+          p_media_bytes: sizeBytes,
+          p_reply_to_message_id: prepared.reply_to_message_id ?? null,
+          p_client_message_id: messageId,
+        });
+        if (!rpcErr && rpcData) {
+          inserted = rpcData;
+        } else if (rpcErr) {
+          insErr = rpcErr;
+        }
+      } catch (err) {
+        insErr = err;
+      }
+
+      if (!inserted && (!insErr || insErr.message?.includes('function') || insErr.code === 'PGRST202')) {
+        const { data: insData, error: directErr } = await supabase
+          .from('messages')
+          .insert(row)
+          .select(
+            'id, conversation_id, sender_id, kind, body, sticker_id, media_path, media_w, media_h, media_bytes, media_expires_at, media_expired, created_at, deleted_at, reply_to_message_id'
+          )
+          .single();
+        if (directErr) {
+          insErr = directErr;
+        } else {
+          inserted = insData;
+          insErr = null;
+        }
+      }
 
       if (insErr) {
         await supabase.storage.from('chat-media').remove([storagePath]).catch(() => {});
@@ -1312,6 +1820,12 @@ export default function ChatPage() {
         };
       }
 
+      const replyTarget = activeReplyTarget;
+      const replyId = replyTarget?.id || null;
+      handleClearReplyTarget();
+
+      prepared.reply_to_message_id = replyId;
+
       const localId = `local-${crypto.randomUUID()}`;
       addPendingMessage({
         _localId: localId,
@@ -1323,6 +1837,10 @@ export default function ChatPage() {
         media_w: prepared.width,
         media_h: prepared.height,
         media_bytes: prepared.sizeBytes,
+        reply_to_message_id: replyId,
+        reply_sender_name: replyTarget?.senderName,
+        reply_body: replyTarget?.previewText,
+        reply_kind: replyTarget?.kind,
         created_at: new Date().toISOString(),
       });
 
@@ -1760,57 +2278,88 @@ export default function ChatPage() {
                         msg._localPreviewUrl ||
                         (msg.media_path ? mediaUrls[msg.media_path] || '' : '');
 
-                      return (
-                        <div key={msg.id || msg._localId} className="space-y-3 min-w-0">
-                          {showDateDivider ? (
-                            <div className="flex justify-center py-1">
-                              <span className="px-3 py-1 rounded-full bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] text-[11px] font-bold text-[var(--ksl-text-secondary)] ksl-num">
-                                {formatChatDateDivider(msg.created_at)}
-                              </span>
-                            </div>
-                          ) : null}
+                      const resolvedOrig = msg.reply_to_message_id
+                        ? messagesById[msg.reply_to_message_id] || msg.reply || null
+                        : null;
 
-                          <ChatMessageBubble
-                            message={{
-                              ...msg,
-                              sticker_label: msg.sticker_label || stickerInfo?.label,
-                            }}
-                            currentUserId={user?.id}
-                            isMine={msg.sender_id === user?.id}
-                            isGroup={Boolean(isGroup)}
-                            showSenderHeader={showSenderHeader}
-                            senderName={senderName}
-                            senderAvatarUrl={senderAvatarUrl}
-                            stickerUrl={resolvedStickerUrl}
-                            mediaUrl={resolvedMediaUrl}
-                            saalaCard={
-                              msg.saala_request_id
-                                ? saalaCardsById[msg.saala_request_id] || null
-                                : null
-                            }
-                            postShareCard={
-                              msg.post_id ? sharedPostsById[msg.post_id] || null : null
-                            }
-                            onOpenSenderProfile={(uid, sName, sAvatar) =>
-                              setContactInfoUser({
-                                id: uid,
-                                display_name: sName,
-                                avatar_url: sAvatar,
-                              })
-                            }
-                            onLendSaala={(card) => setLendModalReq(card)}
-                            onOpenImage={(url) => setLightboxUrl(url)}
-                            onRequestDelete={(target) => setDeleteTarget(target)}
-                            onRetryFailed={handleRetryFailed}
-                            onDismissFailed={handleDismissFailed}
-                            onMediaLoad={() => {
-                              const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
-                              if ((isPinnedToBottomRef.current || isOpening) && !loadingOlder) {
-                                scrollToBottom('auto');
+                      const quoteThumbnail = resolvedOrig?.media_path
+                        ? mediaUrls[resolvedOrig.media_path]
+                        : msg.reply_media_path
+                        ? mediaUrls[msg.reply_media_path]
+                        : null;
+
+                      return (
+                        <SwipeToReplyRow
+                          key={msg.id || msg._localId}
+                          message={msg}
+                          onReply={handleInitiateReply}
+                          isOverlayOpen={isOverlayOpen}
+                        >
+                          <div
+                            id={`msg-${msg.id || msg._localId}`}
+                            className="space-y-3 min-w-0 transition-colors duration-300 rounded-2xl"
+                          >
+                            {showDateDivider ? (
+                              <div className="flex justify-center py-1">
+                                <span className="px-3 py-1 rounded-full bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] text-[11px] font-bold text-[var(--ksl-text-secondary)] ksl-num">
+                                  {formatChatDateDivider(msg.created_at)}
+                                </span>
+                              </div>
+                            ) : null}
+
+                            <ChatMessageBubble
+                              message={{
+                                ...msg,
+                                reply: msg.reply || resolvedOrig,
+                                sticker_label: msg.sticker_label || stickerInfo?.label,
+                                reactions: msg.reactions || [],
+                              }}
+                              currentUserId={user?.id}
+                              isMine={msg.sender_id === user?.id}
+                              isGroup={Boolean(isGroup)}
+                              showSenderHeader={showSenderHeader}
+                              senderName={senderName}
+                              senderAvatarUrl={senderAvatarUrl}
+                              stickerUrl={resolvedStickerUrl}
+                              mediaUrl={resolvedMediaUrl}
+                              quoteThumbnailUrl={quoteThumbnail}
+                              nicknames={nicknames}
+                              saalaCard={
+                                msg.saala_request_id
+                                  ? saalaCardsById[msg.saala_request_id] || null
+                                  : null
                               }
-                            }}
-                          />
-                        </div>
+                              postShareCard={
+                                msg.post_id ? sharedPostsById[msg.post_id] || null : null
+                              }
+                              onOpenSenderProfile={(uid, sName, sAvatar) =>
+                                setContactInfoUser({
+                                  id: uid,
+                                  display_name: sName,
+                                  avatar_url: sAvatar,
+                                })
+                              }
+                              onLendSaala={(card) => setLendModalReq(card)}
+                              onOpenImage={(url) => setLightboxUrl(url)}
+                              onRequestDelete={(target) => setDeleteTarget(target)}
+                              onRetryFailed={handleRetryFailed}
+                              onDismissFailed={handleDismissFailed}
+                              onJumpToMessage={handleJumpToMessage}
+                              onMediaLoad={() => {
+                                const isOpening = Date.now() - chatOpenTimestampRef.current < 3000;
+                                if ((isPinnedToBottomRef.current || isOpening) && !loadingOlder) {
+                                  scrollToBottom('auto');
+                                }
+                              }}
+                              onReply={handleInitiateReply}
+                              onTriggerReactionBar={(targetMsg, rect) =>
+                                setFloatingBarState({ open: true, message: targetMsg, targetRect: rect })
+                              }
+                              onOpenReactionDetails={(targetMsg) => handleOpenReactionDetails(targetMsg)}
+                              isOverlayOpen={isOverlayOpen}
+                            />
+                          </div>
+                        </SwipeToReplyRow>
                       );
                     })}
                   </div>
@@ -1844,6 +2393,15 @@ export default function ChatPage() {
               onSelectSticker={handleSelectSticker}
               onClose={() => setStickerPickerOpen(false)}
               onStickersUpdated={loadStickers}
+            />
+
+            {/* Swipe-to-Reply Draft Bar */}
+            <ReplyBar
+              replyTarget={activeReplyTarget}
+              onCancel={handleClearReplyTarget}
+              currentUserId={user?.id}
+              nicknames={nicknames}
+              inputRef={composerRef}
             />
 
             {/* Composer Error Banner */}
@@ -2164,6 +2722,79 @@ export default function ChatPage() {
           onViewImage={(url) => setLightboxUrl(url)}
         />
       </ErrorBoundary>
+
+      {/* Floating Reaction Bar on long-press or desktop react */}
+      <FloatingReactionBar
+        isOpen={floatingBarState.open}
+        onClose={() =>
+          setFloatingBarState({ open: false, message: null, targetRect: null })
+        }
+        targetRect={floatingBarState.targetRect}
+        message={floatingBarState.message}
+        quickReactions={quickReactions}
+        myEmoji={
+          floatingBarState.message
+            ? aggregateReactions(floatingBarState.message.reactions, user?.id).myEmoji
+            : null
+        }
+        onReact={(emoji) => handleToggleReaction(floatingBarState.message, emoji)}
+        onOpenMorePicker={() =>
+          setEmojiPickerState({ open: true, message: floatingBarState.message })
+        }
+        onReply={handleInitiateReply}
+        onRequestDelete={(msg) => setDeleteTarget(msg)}
+        canDelete={
+          floatingBarState.message?.sender_id === user?.id &&
+          !floatingBarState.message?._status
+        }
+      />
+
+      {/* Code-split Full Emoji Picker Sheet */}
+      <Suspense fallback={null}>
+        {emojiPickerState.open ? (
+          <EmojiPickerSheet
+            isOpen={emojiPickerState.open}
+            onClose={() => setEmojiPickerState({ open: false, message: null })}
+            quickReactions={quickReactions}
+            onSelectEmoji={(emoji) =>
+              handleToggleReaction(emojiPickerState.message, emoji)
+            }
+            onSaveQuickReactions={handleSaveQuickReactions}
+            isSavingQuickReactions={savingQuickReactions}
+          />
+        ) : null}
+      </Suspense>
+
+      {/* Reaction Details Sheet */}
+      <ReactionDetailsSheet
+        isOpen={detailsSheetState.open}
+        onClose={() =>
+          setDetailsSheetState({
+            open: false,
+            message: null,
+            reactionsDetail: [],
+            loading: false,
+          })
+        }
+        message={detailsSheetState.message}
+        currentUserId={user?.id}
+        reactionsDetail={detailsSheetState.reactionsDetail}
+        isLoading={detailsSheetState.loading}
+        onRemoveMyReaction={(emoji) =>
+          handleToggleReaction(detailsSheetState.message, emoji)
+        }
+      />
+
+      {/* Calm toast feedback when jumping to message */}
+      {jumpToast ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--ksl-surface)] text-[var(--ksl-text-primary)] border border-[var(--ksl-border)] text-xs font-semibold shadow-ksl-lg transition-all animate-in fade-in slide-in-from-bottom-2 select-none"
+        >
+          <span>{jumpToast}</span>
+        </div>
+      ) : null}
     </section>
   );
 }

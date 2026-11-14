@@ -1215,3 +1215,49 @@ body:has(input:focus, textarea:focus, select:focus) .mobile-main-pad {
   align-items: center;
   min-height: 24px;
 }
+
+/* 1.2s flash highlight when jumping to quoted message */
+@keyframes kslMessageFlash {
+  0% {
+    background-color: var(--ksl-accent-soft);
+    border-radius: 1rem;
+  }
+  60% {
+    background-color: var(--ksl-accent-soft);
+    border-radius: 1rem;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.ksl-flash-message {
+  animation: kslMessageFlash 1.2s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ksl-flash-message {
+    animation: none;
+    box-shadow: inset 0 0 0 2px var(--ksl-accent);
+  }
+}
+
+/* Fine-pointer desktop button rail (@media (hover: hover) and (pointer: fine)) */
+@media not all and (hover: hover) and (pointer: fine) {
+  .ksl-fine-pointer-only {
+    display: none !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ksl-fine-pointer-only {
+    display: flex;
+  }
+}
+
+/* Chat bubble touch callout prevention */
+.ksl-chat-bubble-touch {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

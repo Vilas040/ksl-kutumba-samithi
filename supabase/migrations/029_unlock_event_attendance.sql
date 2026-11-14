@@ -2,10 +2,9 @@
 -- Migration 029: Unlock Event Attendance (Remove 30-min prior restriction)
 -- ============================================================================
 -- Description:
---   1. Enhances before_event_insert_clean trigger so that event_date is
---      automatically derived from starts_at (or current IST date) whenever
---      event_date is null. This guarantees events never violate the NOT NULL
---      constraint on event_date regardless of which RPC or caller creates them.
+--   1. Enhances clean_event_on_insert trigger so that event_date is
+--      automatically populated from starts_at (or now) if omitted, preventing
+--      any NOT NULL constraint violations on public.events.
 --   2. Removes the artificial 30-minute prior restriction (now() < v_window_start)
 --      from public.respond_attendance(p_event_id, p_rsvp).
 --      Users can now submit or update their RSVP anytime up until the end of the
@@ -22,7 +21,11 @@ as $$
 begin
   new.name := trim(new.name);
   if new.event_date is null then
-    new.event_date := (coalesce(new.starts_at, now()) at time zone 'Asia/Kolkata')::date;
+    if new.starts_at is not null then
+      new.event_date := (new.starts_at at time zone 'Asia/Kolkata')::date;
+    else
+      new.event_date := (now() at time zone 'Asia/Kolkata')::date;
+    end if;
   end if;
   return new;
 end;

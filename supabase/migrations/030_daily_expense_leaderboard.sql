@@ -141,3 +141,4 @@ $$;
 
 revoke all on function public.get_my_weekly_daily_expenses(date, date) from public;
 grant execute on function public.get_my_weekly_daily_expenses(date, date) to authenticated;
+

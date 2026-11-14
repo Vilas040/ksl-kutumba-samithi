@@ -66,6 +66,7 @@ begin
     event_id,
     title,
     amount_paise,
+    expense_date,
     split_type,
     created_by,
     category,
@@ -74,6 +75,7 @@ begin
     v_test_event,
     'Test Chai & Samosa Leaderboard',
     15000, -- 150 INR
+    (now() at time zone 'Asia/Kolkata')::date,
     'equal',
     v_test_user,
     'tea',

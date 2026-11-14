@@ -95,3 +95,4 @@ describe('dailyAnalysisHelpers', () => {
     expect(result.categoryShares[0].totalPaise).toBe(5000n);
   });
 });
+

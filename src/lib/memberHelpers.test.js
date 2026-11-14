@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { cleanMemberName, extractMemberNamesFromSite } from './memberHelpers';
+import {
+  cleanMemberName,
+  extractMemberNamesFromSite,
+  getFirstName,
+} from './memberHelpers';
+
+describe('getFirstName', () => {
+  it('extracts the first name component', () => {
+    expect(getFirstName('Vilas GV')).toBe('Vilas');
+    expect(getFirstName('Deepa Krishnan')).toBe('Deepa');
+    expect(getFirstName('Suresh')).toBe('Suresh');
+    expect(getFirstName('')).toBe('');
+    expect(getFirstName(null)).toBe('');
+  });
+});
 
 describe('cleanMemberName', () => {
   it('preserves clean display names', () => {
@@ -25,7 +39,7 @@ describe('cleanMemberName', () => {
 describe('extractMemberNamesFromSite', () => {
   it('extracts and deduplicates names from landing RPC rows', () => {
     const landingRpcData = [{ name: 'Vilas' }, { name: 'Deepa K' }, { name: 'Vilas' }];
-    expect(extractMemberNamesFromSite({ landingRpcData })).toEqual(['Vilas', 'Deepa K']);
+    expect(extractMemberNamesFromSite({ landingRpcData })).toEqual(['Vilas', 'Deepa']);
   });
 
   it('extracts names from directory RPC data when logged in', () => {

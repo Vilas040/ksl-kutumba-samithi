@@ -284,6 +284,8 @@
 
 @layer base {
   html {
+    overscroll-behavior-y: none;
+    -webkit-overflow-scrolling: touch;
     font-family: var(--ksl-font-sans);
     letter-spacing: 0;
     background-color: var(--ksl-bg);
@@ -294,6 +296,8 @@
   }
 
   body {
+    overscroll-behavior-y: none;
+    -webkit-overflow-scrolling: touch;
     margin: 0;
     min-height: 100dvh;
     font-size: 0.9375rem;

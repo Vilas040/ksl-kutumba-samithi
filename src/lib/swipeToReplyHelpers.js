@@ -5,13 +5,13 @@
 
 export const GESTURE_CONSTANTS = {
   EDGE_REJECT_PX: 24,
-  AXIS_LOCK_DISTANCE: 10,
+  AXIS_LOCK_DISTANCE: 8,
   AXIS_LOCK_RATIO: 1.2,
-  TRIGGER_THRESHOLD_PX: 56,
-  MAX_DRAG_PX: 72,
+  TRIGGER_THRESHOLD_PX: 50,
+  MAX_DRAG_PX: 66,
   RESISTANCE_FACTOR: 0.35,
   TAP_CANCEL_PX: 8,
-  SPRING_BACK_MS: 200,
+  SPRING_BACK_MS: 180,
 };
 
 /**
@@ -31,17 +31,19 @@ export function isEdgeSwipe(clientX, screenWidth = typeof window !== 'undefined'
  * abandon to vertical scrolling, or wait for more movement.
  *
  * Rules:
- * - Movement must exceed AXIS_LOCK_DISTANCE (~10px).
- * - Leftward movement (dx <= 0) is immediately abandoned.
+ * - Movement must exceed AXIS_LOCK_DISTANCE (~8px).
+ * - For others' messages (!isMine): swipe rightward (dx > 0). Leftward drags are abandoned.
+ * - For own messages (isMine): swipe leftward (dx < 0). Rightward drags are abandoned.
  * - If vertical movement dominates (|dy| > |dx|), abandon.
- * - If horizontal to the right dominates (|dx| > 1.2 * |dy|), lock into 'horizontal'.
+ * - If horizontal movement dominates (|dx| > 1.2 * |dy|), lock into 'horizontal'.
  * - Otherwise abandon.
  *
  * @param {number} dx - delta X from start
  * @param {number} dy - delta Y from start
+ * @param {boolean} isMine - whether the message belongs to current user
  * @returns {'idle' | 'horizontal' | 'abandoned'}
  */
-export function decideSwipeAxis(dx, dy) {
+export function decideSwipeAxis(dx, dy, isMine = false) {
   const absDx = Math.abs(dx);
   const absDy = Math.abs(dy);
   const distance = Math.hypot(dx, dy);
@@ -50,9 +52,13 @@ export function decideSwipeAxis(dx, dy) {
     return 'idle';
   }
 
-  // Leftward drags are ignored
-  if (dx <= 0) {
-    return 'abandoned';
+  // Directional check:
+  // For other's message (!isMine): swipe rightward (dx > 0)
+  // For own message (isMine): swipe leftward (dx < 0)
+  if (isMine) {
+    if (dx >= 0) return 'abandoned';
+  } else {
+    if (dx <= 0) return 'abandoned';
   }
 
   // Vertical dominates
@@ -60,7 +66,7 @@ export function decideSwipeAxis(dx, dy) {
     return 'abandoned';
   }
 
-  // Horizontal to the right dominates
+  // Horizontal dominates
   if (absDx > GESTURE_CONSTANTS.AXIS_LOCK_RATIO * absDy) {
     return 'horizontal';
   }
@@ -69,16 +75,18 @@ export function decideSwipeAxis(dx, dy) {
 }
 
 /**
- * Computes visual displacement with resistance after 56px, capped at 72px.
+ * Computes visual displacement with resistance after threshold, capped at MAX_DRAG_PX.
  * @param {number} dx
+ * @param {boolean} isMine
  * @returns {number} displacement in px (>= 0)
  */
-export function computeSwipeDisplacement(dx) {
-  if (dx <= 0) return 0;
-  if (dx <= GESTURE_CONSTANTS.TRIGGER_THRESHOLD_PX) {
-    return dx;
+export function computeSwipeDisplacement(dx, isMine = false) {
+  const effective = isMine ? -dx : dx;
+  if (effective <= 0) return 0;
+  if (effective <= GESTURE_CONSTANTS.TRIGGER_THRESHOLD_PX) {
+    return effective;
   }
-  const overflow = dx - GESTURE_CONSTANTS.TRIGGER_THRESHOLD_PX;
+  const overflow = effective - GESTURE_CONSTANTS.TRIGGER_THRESHOLD_PX;
   const resisted = GESTURE_CONSTANTS.TRIGGER_THRESHOLD_PX + overflow * GESTURE_CONSTANTS.RESISTANCE_FACTOR;
   return Math.min(GESTURE_CONSTANTS.MAX_DRAG_PX, resisted);
 }

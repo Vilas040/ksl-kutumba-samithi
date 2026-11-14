@@ -301,10 +301,34 @@ export function formatChatError(err, fallback = 'Something went wrong.') {
       code: code || 'CHAT_MEMBER',
     };
   }
-  if (/failed to fetch|network/i.test(rawMessage)) {
+  if (/failed to fetch|network|offline/i.test(rawMessage)) {
     return {
       message: 'No connection right now. Check your internet and try again.',
       code: code || 'NET',
+    };
+  }
+  if (/payload too large|exceeded the maximum allowed size|413|8 mb/i.test(rawMessage)) {
+    return {
+      message: 'Photo is too large (max 8 MB). Please select a smaller photo.',
+      code: code || '413',
+    };
+  }
+  if (/chat-media|bucket|storage/i.test(rawMessage)) {
+    return {
+      message: 'Media upload error. Check your connection or retry in a moment.',
+      code: code || 'STORAGE_ERR',
+    };
+  }
+  if (/timeout|aborted/i.test(rawMessage)) {
+    return {
+      message: 'Upload timed out. Check your internet connection and try again.',
+      code: code || 'TIMEOUT',
+    };
+  }
+  if (/jwt expired|invalid token|not authenticated/i.test(rawMessage)) {
+    return {
+      message: 'Your session has expired. Please sign in again.',
+      code: code || 'AUTH_EXP',
     };
   }
 

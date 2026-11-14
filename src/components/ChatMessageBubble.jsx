@@ -1,4 +1,4 @@
-import { useState, useRef, memo } from 'react';
+import { useState, useRef, useEffect, memo } from 'react';
 import {
   AlertCircle,
   Clock,
@@ -31,6 +31,30 @@ function ChatImage({
 }) {
   const [loaded, setLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [isInView, setIsInView] = useState(() => typeof window === 'undefined');
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      setIsInView(true);
+      return;
+    }
+    const el = containerRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '250px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const aspectRatio =
     message.media_w && message.media_h
@@ -48,17 +72,21 @@ function ChatImage({
 
   return (
     <div
-      className="relative w-full max-w-[240px] sm:max-w-[280px] rounded-xl overflow-hidden bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)]/50 shadow-sm group/media"
+      ref={containerRef}
+      className="relative w-[240px] sm:w-[280px] max-w-full rounded-xl overflow-hidden bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)]/50 shadow-sm group/media shrink-0"
       style={{ aspectRatio }}
     >
-      {/* Warm pulsing shimmer placeholder until image loads */}
-      {(!loaded || !mediaUrl) && !hasError ? (
+      {/* Warm ambient shimmer & authentic spinner loading animation */}
+      {(!loaded || !mediaUrl || !isInView) && !hasError ? (
         <div
           aria-hidden="true"
-          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[var(--ksl-surface-muted)] to-[var(--ksl-media-scrim-soft)] animate-pulse text-[var(--ksl-text-muted)]"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-gradient-to-tr from-[var(--ksl-surface-muted)] via-[var(--ksl-surface)] to-[var(--ksl-surface-muted)] animate-pulse text-[var(--ksl-text-secondary)] select-none"
         >
-          <ImageIcon className="w-6 h-6 opacity-40" />
-          <span className="text-[10px] font-medium opacity-60">Loading photo...</span>
+          <div className="relative flex items-center justify-center">
+            <Loader2 className="w-6 h-6 animate-spin text-[var(--ksl-accent)] opacity-85" />
+            <ImageIcon className="w-3 h-3 text-[var(--ksl-accent-text)] absolute" />
+          </div>
+          <span className="text-[11px] font-medium opacity-80 ksl-num">Loading photo...</span>
         </div>
       ) : null}
 
@@ -69,7 +97,7 @@ function ChatImage({
         </div>
       ) : null}
 
-      {mediaUrl && !hasError ? (
+      {isInView && mediaUrl && !hasError ? (
         <button
           type="button"
           onClick={() => onOpenImage?.(mediaUrl)}
@@ -92,8 +120,8 @@ function ChatImage({
               setHasError(true);
               onMediaLoad?.();
             }}
-            className={`w-full h-full object-cover block transition-all duration-300 ease-out group-hover:scale-[1.02] ${
-              loaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.98]'
+            className={`w-full h-full object-cover block transition-opacity duration-300 ease-out group-hover:scale-[1.01] ${
+              loaded ? 'opacity-100' : 'opacity-0'
             }`}
           />
         </button>
@@ -426,9 +454,9 @@ function ChatMessageBubbleComponent({
     );
   }
 
-  // Desktop Hover Rail (Reply -> React -> Delete)
+  // Desktop Exclusive Reply Button (PC hover)
   const renderDesktopRail = () => {
-    if (!isActionable || isMedia || isOverlayOpen) return null;
+    if (!isActionable || isOverlayOpen) return null;
 
     return (
       <div
@@ -437,7 +465,7 @@ function ChatMessageBubbleComponent({
         }`}
         style={{ padding: '4px' }}
       >
-        {/* Reply button */}
+        {/* Exclusive Reply button for PC */}
         <button
           type="button"
           onClick={(e) => {
@@ -450,36 +478,6 @@ function ChatMessageBubbleComponent({
         >
           <CornerUpLeft className="w-4 h-4" />
         </button>
-
-        {/* React smiley button */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            triggerReactionBar();
-          }}
-          aria-label="React to message"
-          title="React"
-          className="w-10 h-10 rounded-full bg-[var(--ksl-surface)]/90 backdrop-blur-xs border border-[var(--ksl-border)] text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface)] shadow-md flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ksl-accent)] active:scale-90"
-        >
-          <Smile className="w-4 h-4" />
-        </button>
-
-        {/* Delete button (only if mine) */}
-        {isMine && !message._status ? (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRequestDelete?.(message);
-            }}
-            aria-label="Delete message"
-            title="Delete"
-            className="w-10 h-10 rounded-full bg-[var(--ksl-surface)]/90 backdrop-blur-xs border border-[var(--ksl-border)] text-[var(--ksl-text-muted)] hover:text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-soft)] shadow-md flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ksl-danger-text)] active:scale-90"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
-        ) : null}
       </div>
     );
   };
@@ -665,31 +663,37 @@ function ChatMessageBubbleComponent({
         ) : null}
 
         {message._status === 'failed' ? (
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            <button
-              type="button"
-              onClick={() => onRetryFailed(message)}
-              className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
-            >
-              <RefreshCw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Failed, tap to retry</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onDismissFailed(message._localId)}
-              aria-label="Discard failed message"
-              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
-            >
-              Cancel
-            </button>
+          <div className="mt-1 p-2.5 rounded-xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)]/60 text-[var(--ksl-danger-text)] flex flex-col gap-2 max-w-full">
+            <div className="flex items-start gap-1.5 text-xs">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[var(--ksl-danger-text)]" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="font-bold text-xs">
+                  {message.kind === 'image' ? 'Could not send photo' : message.kind === 'video' ? 'Could not send video' : 'Could not send message'}
+                </p>
+                <p className="text-[11px] opacity-90 break-words mt-0.5">
+                  {message._error || 'Sending failed. Please check your connection and tap retry.'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => onRetryFailed?.(message)}
+                className="px-2.5 py-1 rounded-lg bg-[var(--ksl-danger-text)] text-white text-xs font-semibold hover:opacity-90 active:scale-95 flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <RefreshCw className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>Retry</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onDismissFailed?.(message._localId)}
+                aria-label="Discard failed message"
+                className="px-2.5 py-1 rounded-lg border border-[var(--ksl-danger-border)] bg-transparent text-xs font-medium text-[var(--ksl-danger-text)] hover:bg-black/5 active:scale-95 cursor-pointer"
+              >
+                Discard
+              </button>
+            </div>
           </div>
-        ) : null}
-
-        {message._status === 'failed' && message._error ? (
-          <p className="text-[11px] text-[var(--ksl-danger-text)] flex items-center gap-1 px-1 break-words max-w-full">
-            <AlertCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-            <span>{message._error}</span>
-          </p>
         ) : null}
       </div>
 

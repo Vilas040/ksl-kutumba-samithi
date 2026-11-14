@@ -39,6 +39,9 @@ function MediaActionStackComponent({
       <div
         ref={menuRef}
         className="absolute top-2 right-2 z-20"
+        onPointerDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        onTouchEnd={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -106,16 +109,18 @@ function MediaActionStackComponent({
     );
   }
 
-  // Vertical stack in corner
+  // Unified sleek action pill in corner
   return (
     <div
-      style={{ gap: `${gapPx}px` }}
-      className={`absolute top-2 right-2 z-20 flex flex-col items-center ${
-        isTouch ? 'opacity-90' : 'opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'
+      className={`absolute top-2 right-2 z-20 flex items-center gap-0.5 p-1 rounded-full bg-[var(--ksl-surface)]/85 backdrop-blur-md border border-[var(--ksl-border)]/80 shadow-md ${
+        isTouch ? 'opacity-90' : 'opacity-0 sm:group-hover/media:opacity-100 sm:group-focus-within/media:opacity-100'
       } transition-opacity duration-150`}
+      onPointerDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchEnd={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
-      {/* Reply button (desktop fine pointer only) */}
+      {/* Reply button */}
       {showReply ? (
         <button
           type="button"
@@ -124,12 +129,17 @@ function MediaActionStackComponent({
             e.stopPropagation();
             onReply?.();
           }}
+          onPointerDown={(e) => e.stopPropagation()}
           aria-label="Reply to photo"
           title="Reply"
-          className="rounded-full bg-[var(--ksl-surface)]/90 backdrop-blur-xs border border-[var(--ksl-border)] text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface)] shadow-md flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ksl-accent)] active:scale-90"
+          className="rounded-full text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ksl-accent)] active:scale-90"
         >
           <CornerUpLeft className={iconClass} />
         </button>
+      ) : null}
+
+      {showReply && showReact ? (
+        <span className="w-px h-3.5 bg-[var(--ksl-border)]" aria-hidden="true" />
       ) : null}
 
       {/* Emoji reaction button */}
@@ -141,9 +151,10 @@ function MediaActionStackComponent({
             e.stopPropagation();
             onReact?.();
           }}
+          onPointerDown={(e) => e.stopPropagation()}
           aria-label="React to photo"
           title="React"
-          className="rounded-full bg-[var(--ksl-surface)]/90 backdrop-blur-xs border border-[var(--ksl-border)] text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface)] shadow-md flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ksl-accent)] active:scale-90"
+          className="rounded-full text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ksl-accent)] active:scale-90"
         >
           <Smile className={iconClass} />
         </button>
@@ -151,19 +162,23 @@ function MediaActionStackComponent({
 
       {/* Delete button (only if permitted) */}
       {showDelete ? (
-        <button
-          type="button"
-          style={buttonStyle}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete?.();
-          }}
-          aria-label="Delete photo"
-          title="Delete"
-          className="rounded-full bg-[var(--ksl-surface)]/90 backdrop-blur-xs border border-[var(--ksl-border)] text-[var(--ksl-text-muted)] hover:text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-soft)] shadow-md flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ksl-danger-text)] active:scale-90"
-        >
-          <Trash2 className={iconClass} />
-        </button>
+        <>
+          <span className="w-px h-3.5 bg-[var(--ksl-border)]" aria-hidden="true" />
+          <button
+            type="button"
+            style={buttonStyle}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete?.();
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+            aria-label="Delete photo"
+            title="Delete"
+            className="rounded-full text-[var(--ksl-text-muted)] hover:text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-soft)] flex items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ksl-danger-text)] active:scale-90"
+          >
+            <Trash2 className={iconClass} />
+          </button>
+        </>
       ) : null}
     </div>
   );

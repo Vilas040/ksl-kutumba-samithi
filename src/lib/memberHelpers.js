@@ -1,3 +1,9 @@
+export function getFirstName(name) {
+  if (!name || typeof name !== 'string') return '';
+  const parts = name.trim().split(/\s+/);
+  return parts[0] || '';
+}
+
 export function cleanMemberName(raw) {
   if (!raw || typeof raw !== 'string') return '';
   const trimmed = raw.trim();
@@ -29,38 +35,39 @@ export function extractMemberNamesFromSite({
 } = {}) {
   const set = new Set();
 
+  function addClean(val) {
+    const cleaned = cleanMemberName(val);
+    const first = getFirstName(cleaned);
+    if (first) set.add(first);
+  }
+
   if (Array.isArray(landingRpcData)) {
     for (const r of landingRpcData) {
       const val = typeof r === 'string' ? r : r?.name || r?.display_name;
-      const cleaned = cleanMemberName(val);
-      if (cleaned) set.add(cleaned);
+      addClean(val);
     }
   }
 
   if (Array.isArray(directoryRpcData)) {
     for (const m of directoryRpcData) {
-      const cleaned = cleanMemberName(m?.display_name);
-      if (cleaned) set.add(cleaned);
+      addClean(m?.display_name);
     }
   }
 
   if (Array.isArray(profilesData)) {
     for (const p of profilesData) {
-      const cleaned = cleanMemberName(p?.display_name || p?.email);
-      if (cleaned) set.add(cleaned);
+      addClean(p?.display_name || p?.email);
     }
   }
 
   if (Array.isArray(allowedEmailsData)) {
     for (const a of allowedEmailsData) {
-      const cleaned = cleanMemberName(a?.email);
-      if (cleaned) set.add(cleaned);
+      addClean(a?.email);
     }
   }
 
   if (currentProfile?.display_name) {
-    const cleaned = cleanMemberName(currentProfile.display_name);
-    if (cleaned) set.add(cleaned);
+    addClean(currentProfile.display_name);
   }
 
   if (set.size > 0) {

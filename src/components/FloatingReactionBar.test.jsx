@@ -29,7 +29,7 @@ describe('FloatingReactionBar', () => {
     expect(html).toContain('😭');
     expect(html).toContain('❤️');
     expect(html).toContain('😮');
-    expect(html).toContain('Reply');
+    expect(html).not.toContain('Reply');
     expect(html).toContain('Copy text');
     expect(html).toContain('Delete message');
   });

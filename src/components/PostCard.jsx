@@ -321,7 +321,12 @@ function PostCard({
               <div
                 ref={scrollerRef}
                 onScroll={handleGalleryScroll}
-                className="w-full h-full flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar"
+                className="w-full h-full flex overflow-x-auto snap-x snap-mandatory no-scrollbar"
+                style={{
+                  overscrollBehaviorX: 'contain',
+                  overscrollBehaviorY: 'auto',
+                  WebkitOverflowScrolling: 'touch',
+                }}
               >
                 {images.map((img, idx) => {
                   const src = signedUrlMap[img.storage_path] || '';

@@ -677,8 +677,8 @@ export default function LandingPage() {
           {LANDING_CONTENT.footer.title} &middot; {LANDING_CONTENT.footer.note}
         </p>
 
-        {/* App Version Option */}
-        <div className="flex justify-center">
+        {/* App Version Option & Creator Credit */}
+        <div className="flex flex-col items-center justify-center gap-1.5">
           <button
             type="button"
             onClick={() => setVersionModalOpen(true)}
@@ -694,6 +694,9 @@ export default function LandingPage() {
             <span className="opacity-40">&bull;</span>
             <span className="opacity-80 ksl-num">{PUSH_DATE_TIME}</span>
           </button>
+          <p className="text-[11px] font-semibold text-[var(--muted)] tracking-wide">
+            Built by Vilas GV
+          </p>
         </div>
       </footer>
 
@@ -719,6 +722,11 @@ export default function LandingPage() {
             </p>
             <p className="text-sm font-semibold text-[var(--text)] ksl-num mt-1">
               {PUSH_DATE_TIME}
+            </p>
+          </div>
+          <div className="p-3 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)]">
+            <p className="text-xs font-semibold text-[var(--primary)]">
+              Built by Vilas GV
             </p>
           </div>
         </div>

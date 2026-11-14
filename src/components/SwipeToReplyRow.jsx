@@ -23,6 +23,7 @@ import {
 function SwipeToReplyRowComponent({
   message,
   onReply,
+  isMine = false,
   isOverlayOpen = false,
   children,
 }) {
@@ -51,7 +52,7 @@ function SwipeToReplyRowComponent({
     if (rowRef.current) {
       rowRef.current.style.transition =
         animate && !prefersReducedMotion
-          ? `transform ${GESTURE_CONSTANTS.SPRING_BACK_MS}ms cubic-bezier(0.2, 0.9, 0.4, 1)`
+          ? `transform ${GESTURE_CONSTANTS.SPRING_BACK_MS}ms cubic-bezier(0.16, 1, 0.3, 1)`
           : 'none';
       rowRef.current.style.transform = 'translateX(0px)';
     }
@@ -110,7 +111,7 @@ function SwipeToReplyRowComponent({
 
     // Determine axis lock if not yet locked
     if (state.axisLocked === 'idle') {
-      const decision = decideSwipeAxis(dx, dy);
+      const decision = decideSwipeAxis(dx, dy, isMine);
       if (decision === 'abandoned') {
         state.axisLocked = 'abandoned';
         state.tracking = false;
@@ -134,7 +135,7 @@ function SwipeToReplyRowComponent({
       e.preventDefault();
     }
 
-    const displacement = computeSwipeDisplacement(dx);
+    const displacement = computeSwipeDisplacement(dx, isMine);
     state.currentDisplacement = displacement;
 
     // Check threshold & trigger single haptic feedback tick
@@ -142,7 +143,7 @@ function SwipeToReplyRowComponent({
       state.hasVibrated = true;
       try {
         if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-          navigator.vibrate(10);
+          navigator.vibrate(8);
         }
       } catch {}
     } else if (displacement < GESTURE_CONSTANTS.TRIGGER_THRESHOLD_PX && state.hasVibrated) {
@@ -154,7 +155,8 @@ function SwipeToReplyRowComponent({
     state.rafId = requestAnimationFrame(() => {
       if (!state.tracking) return;
       if (rowRef.current) {
-        rowRef.current.style.transform = `translateX(${displacement}px)`;
+        const sign = isMine ? -1 : 1;
+        rowRef.current.style.transform = `translateX(${sign * displacement}px)`;
       }
       if (iconRef.current) {
         const metrics = computeReplyIconMetrics(displacement);
@@ -216,12 +218,14 @@ function SwipeToReplyRowComponent({
       onPointerCancel={endDrag}
       onClickCapture={handleClickCapture}
     >
-      {/* Reply icon indicator anchored on left */}
+      {/* Reply icon indicator */}
       {eligible ? (
         <div
           ref={iconRef}
           aria-hidden="true"
-          className="absolute left-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center pointer-events-none transition-colors duration-150 z-0 bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-muted)] border border-[var(--ksl-border)] [&.ksl-reply-active]:bg-[var(--ksl-accent)] [&.ksl-reply-active]:text-[var(--ksl-on-accent)] [&.ksl-reply-active]:border-transparent shadow-sm"
+          className={`absolute ${
+            isMine ? 'right-2' : 'left-2'
+          } top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center pointer-events-none transition-colors duration-150 z-0 bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-muted)] border border-[var(--ksl-border)] [&.ksl-reply-active]:bg-[var(--ksl-accent)] [&.ksl-reply-active]:text-[var(--ksl-on-accent)] [&.ksl-reply-active]:border-transparent shadow-sm`}
           style={{ opacity: 0, transform: 'scale(0.5)' }}
         >
           <CornerUpLeft className="w-4 h-4" />

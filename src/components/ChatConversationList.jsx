@@ -234,22 +234,18 @@ export default function ChatConversationList({
 
   return (
     <div className="flex flex-col h-full min-w-0 bg-[var(--ksl-surface)] rounded-2xl border border-[var(--ksl-border)] shadow-ksl-sm overflow-hidden">
-      <div className="shrink-0 px-4 py-3.5 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-2 min-w-0">
-        <div className="min-w-0">
-          <h1 className="text-lg font-semibold text-[var(--ksl-text-primary)] truncate">
-            Chats
-          </h1>
-          <p className="text-xs text-[var(--ksl-text-muted)] truncate">
-            Group &amp; private 1:1 messages
-          </p>
-        </div>
+      <div className="shrink-0 px-4 py-3 border-b border-[var(--ksl-border)] bg-[var(--ksl-surface)] flex items-center justify-between gap-2 min-w-0">
+        <h1 className="text-lg font-bold text-[var(--ksl-text-primary)] truncate">
+          Chats
+        </h1>
 
         <button
           type="button"
           onClick={() => setNewChatOpen(true)}
-          className={getButtonClasses({ variant: 'primary', size: 'sm', className: 'shrink-0' })}
+          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 h-8.5 rounded-xl bg-[var(--ksl-accent-bg)] text-[var(--ksl-accent-on-bg)] text-xs font-semibold hover:opacity-90 active:scale-95 transition-all shadow-ksl-sm"
+          aria-label="Start new chat"
         >
-          <MessageSquarePlus className="w-5 h-5 shrink-0" aria-hidden="true" />
+          <MessageSquarePlus className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>New chat</span>
         </button>
       </div>

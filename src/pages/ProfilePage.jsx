@@ -11,6 +11,7 @@ import {
   LogOut,
   Mail,
   Minus,
+  Pencil,
   Phone,
   Save,
   Shield,
@@ -82,11 +83,22 @@ function SwitchRow({ checked, onChange, label, description }) {
   );
 }
 
+function splitDisplayName(full) {
+  if (!full || typeof full !== 'string') return { first: '', last: '' };
+  const parts = full.trim().split(/\s+/);
+  const first = parts[0] || '';
+  const last = parts.slice(1).join(' ') || '';
+  return { first, last };
+}
+
 export default function ProfilePage() {
   const { user, profile, role, circles, refreshProfile, signOut, birthday, setMyBirthday } = useAuth();
   const isMemberOrAdmin = hasRequiredRole(role, 'member');
   const friendOfLine = formatFriendOfLine(circles);
 
+  const [isEditing, setIsEditing] = useState(false);
+  const [firstName, setFirstName] = useState(() => splitDisplayName(profile?.display_name).first);
+  const [lastName, setLastName] = useState(() => splitDisplayName(profile?.display_name).last);
   const [displayName, setDisplayName] = useState(profile?.display_name || '');
   const [bio, setBio] = useState(profile?.bio || '');
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || '');
@@ -129,10 +141,30 @@ export default function ProfilePage() {
   const previewUrlRef = useRef(null);
 
   useEffect(() => {
+    const { first, last } = splitDisplayName(profile?.display_name);
+    setFirstName(first);
+    setLastName(last);
     setDisplayName(profile?.display_name || '');
     setBio(profile?.bio || '');
     setAvatarUrl(profile?.avatar_url || '');
   }, [profile]);
+
+  function handleCancelEdit() {
+    const { first, last } = splitDisplayName(profile?.display_name);
+    setFirstName(first);
+    setLastName(last);
+    setDisplayName(profile?.display_name || '');
+    setBio(profile?.bio || '');
+    setAvatarUrl(profile?.avatar_url || '');
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setPendingAvatar(null);
+    setRemoveAvatar(false);
+    setError('');
+    setIsEditing(false);
+  }
 
   useEffect(() => {
     return () => {
@@ -183,6 +215,7 @@ export default function ProfilePage() {
 
     setError('');
     setSuccess('');
+    setIsEditing(true);
     setCropFile(file);
   }
 
@@ -255,9 +288,15 @@ export default function ProfilePage() {
     setError('');
     setSuccess('');
 
-    const cleanName = displayName.trim();
-    if (cleanName.length < 2 || cleanName.length > 40) {
-      setError('Display name must be between 2 and 40 characters.');
+    const cleanFirst = firstName.trim();
+    const cleanLast = lastName.trim();
+    if (cleanFirst.length < 2) {
+      setError('First name must be at least 2 characters.');
+      return;
+    }
+    const cleanName = cleanLast ? `${cleanFirst} ${cleanLast}` : cleanFirst;
+    if (cleanName.length > 40) {
+      setError('Full name must be 40 characters or fewer.');
       return;
     }
 
@@ -379,6 +418,7 @@ export default function ProfilePage() {
       setRemoveAvatar(false);
       await refreshProfile();
       setSuccess('Profile saved!');
+      setIsEditing(false);
     } finally {
       setSaving(false);
     }
@@ -417,9 +457,28 @@ export default function ProfilePage() {
 
       {/* 2. Hero Card: Centered 96px Avatar with caramel ring & glow */}
       <div
-        className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 text-center flex flex-col items-center gap-3.5"
+        className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 text-center flex flex-col items-center gap-3.5 relative"
         style={{ animationDelay: '0ms' }}
       >
+        {/* Universal Pen top-right */}
+        <div className="w-full flex items-center justify-end">
+          <button
+            type="button"
+            onClick={() => {
+              if (isEditing) {
+                handleCancelEdit();
+              } else {
+                setIsEditing(true);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--surface-2)] hover:bg-[var(--surface-3)] text-[var(--text)] border border-[var(--border)] transition-colors cursor-pointer"
+            aria-label={isEditing ? 'Cancel editing' : 'Edit profile'}
+          >
+            <Pencil className="w-3.5 h-3.5 text-[var(--primary)]" aria-hidden="true" />
+            <span>{isEditing ? 'Cancel' : 'Edit profile'}</span>
+          </button>
+        </div>
+
         <div className="relative inline-block my-1">
           <div className="relative rounded-full ring-4 ring-[var(--primary)]/40 shadow-[0_0_28px_rgba(217,142,74,0.30)] inline-flex">
             <Avatar
@@ -430,7 +489,6 @@ export default function ProfilePage() {
             />
           </div>
 
-          {/* 44px round camera badge on corner */}
           <input
             ref={fileInputRef}
             id="avatar-file-input"
@@ -439,6 +497,8 @@ export default function ProfilePage() {
             onChange={handleFileSelect}
             className="sr-only"
           />
+
+          {/* 44px round camera badge on corner */}
           <label
             htmlFor="avatar-file-input"
             aria-label="Change photo"
@@ -453,23 +513,25 @@ export default function ProfilePage() {
         </div>
 
         {/* Change photo text link & remove */}
-        <div className="flex items-center justify-center gap-3">
-          <label
-            htmlFor="avatar-file-input"
-            className="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
-          >
-            Change photo
-          </label>
-          {displayedAvatarSrc ? (
-            <button
-              type="button"
-              onClick={handleClearPhoto}
-              className="text-xs text-[var(--accent-red)] hover:underline cursor-pointer"
+        {isEditing && (
+          <div className="flex items-center justify-center gap-3">
+            <label
+              htmlFor="avatar-file-input"
+              className="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
             >
-              Remove photo
-            </button>
-          ) : null}
-        </div>
+              Change photo
+            </label>
+            {displayedAvatarSrc ? (
+              <button
+                type="button"
+                onClick={handleClearPhoto}
+                className="text-xs text-[var(--accent-red)] hover:underline cursor-pointer"
+              >
+                Remove photo
+              </button>
+            ) : null}
+          </div>
+        )}
 
         {/* Display name & Quiet Chips */}
         <div className="space-y-2 w-full max-w-sm">
@@ -503,227 +565,318 @@ export default function ProfilePage() {
               </span>
             ) : null}
           </div>
+
+          {!isEditing && bio ? (
+            <p className="text-xs text-[var(--text)] italic pt-1 line-clamp-3">
+              &ldquo;{bio}&rdquo;
+            </p>
+          ) : null}
         </div>
 
-        {/* Browser compression caption */}
+        {/* Browser compression caption when pending only */}
         {pendingAvatar ? (
           <p className="text-xs font-semibold text-[var(--primary)] ksl-num">
-            Compressed to {Math.round(pendingAvatar.sizeBytes / 1024)} KB (
-            {pendingAvatar.width}&times;{pendingAvatar.height}) &mdash; save to upload.
+            Compressed to {Math.round(pendingAvatar.sizeBytes / 1024)} KB &mdash; save to upload.
           </p>
-        ) : (
-          <p className="text-xs text-[var(--muted)]">
-            Auto-compressed in your browser (max 256&times;256, under 100 KB).
-          </p>
-        )}
+        ) : null}
       </div>
 
-      {/* Main Profile Form */}
-      <form onSubmit={handleSave} noValidate className="space-y-4">
-        {/* Card 1: About you */}
+      {/* Read-only Contact & UPI Summary (Member/Admin only) */}
+      {!isEditing && isMemberOrAdmin && (
         <div
-          className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4"
-          style={{ animationDelay: '40ms' }}
+          className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 space-y-3"
+          style={{ animationDelay: '80ms' }}
         >
-          <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
-            <User className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
-            <span>About you</span>
-          </div>
-
-          {/* Display Name Input */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="profile-display-name"
-              className="block text-sm font-semibold text-[var(--text)]"
-            >
-              Display name
-            </label>
-            <div className="relative flex items-center">
-              <User
-                className="w-5 h-5 text-[var(--muted)] absolute left-4 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                id="profile-display-name"
-                type="text"
-                maxLength={40}
-                required
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                onFocus={(e) =>
-                  e.currentTarget.scrollIntoView({ block: 'nearest' })
-                }
-                placeholder="Your name"
-                className="w-full h-14 min-h-[56px] pl-12 pr-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
-              />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+              <Phone className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
+              <span>Contact and UPI</span>
             </div>
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="text-xs font-semibold text-[var(--primary)] hover:underline"
+            >
+              Edit
+            </button>
           </div>
 
-          {/* Bio Input */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="profile-bio"
-                className="block text-sm font-semibold text-[var(--text)]"
-              >
-                Short bio
-              </label>
-              <span className="text-xs text-[var(--muted)] font-mono">
-                {bio.length} / 300
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-sm">
+            <div className="p-3 rounded-xl bg-[var(--surface-2)]/60 border border-[var(--border)] space-y-1">
+              <span className="text-xs text-[var(--muted)]">WhatsApp / Phone</span>
+              <p className="font-semibold text-[var(--text)]">
+                {phoneLocal ? `${countryCode} ${phoneLocal}` : 'Not set'}
+              </p>
+              <span className="text-[11px] text-[var(--muted)] block">
+                {showPhone ? 'Visible to members' : 'Hidden from members'}
               </span>
             </div>
-            <textarea
-              id="profile-bio"
-              rows={3}
-              maxLength={300}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              onFocus={(e) =>
-                e.currentTarget.scrollIntoView({ block: 'nearest' })
-              }
-              placeholder="Filter coffee enthusiast, cricket on Sundays..."
-              className="w-full p-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all resize-none min-h-[96px]"
-            />
+
+            <div className="p-3 rounded-xl bg-[var(--surface-2)]/60 border border-[var(--border)] space-y-1">
+              <span className="text-xs text-[var(--muted)]">UPI ID</span>
+              <p className="font-semibold text-[var(--text)] truncate">
+                {upiId || 'Not set'}
+              </p>
+              <span className="text-[11px] text-[var(--muted)] block">
+                {showUpi ? 'Visible to members' : 'Hidden from members'}
+              </span>
+            </div>
           </div>
         </div>
+      )}
 
-        {/* Card 2: Contact and UPI (Member and Admin only) */}
-        {isMemberOrAdmin ? (
+      {/* Main Profile Form (shown when isEditing) */}
+      {isEditing && (
+        <form onSubmit={handleSave} noValidate className="space-y-4">
+          {/* Card 1: About you */}
           <div
             className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4"
-            style={{ animationDelay: '80ms' }}
+            style={{ animationDelay: '40ms' }}
           >
-            <div className="space-y-1">
+            <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+              <User className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
+              <span>About you</span>
+            </div>
+
+            {/* First Name and Last Name Inputs */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="profile-first-name"
+                  className="block text-sm font-semibold text-[var(--text)]"
+                >
+                  First name
+                </label>
+                <div className="relative flex items-center">
+                  <User
+                    className="w-5 h-5 text-[var(--muted)] absolute left-4 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="profile-first-name"
+                    type="text"
+                    maxLength={20}
+                    required
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder="First name"
+                    className="w-full h-14 min-h-[56px] pl-12 pr-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="profile-last-name"
+                  className="block text-sm font-semibold text-[var(--text)]"
+                >
+                  Last name
+                </label>
+                <input
+                  id="profile-last-name"
+                  type="text"
+                  maxLength={20}
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  placeholder="Last name (optional)"
+                  className="w-full h-14 min-h-[56px] px-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Bio Input */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="profile-bio"
+                  className="block text-sm font-semibold text-[var(--text)]"
+                >
+                  Short bio
+                </label>
+                <span className="text-xs text-[var(--muted)] font-mono">
+                  {bio.length} / 300
+                </span>
+              </div>
+              <textarea
+                id="profile-bio"
+                rows={3}
+                maxLength={300}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Filter coffee enthusiast, cricket on Sundays..."
+                className="w-full p-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all resize-none min-h-[96px]"
+              />
+            </div>
+          </div>
+
+          {/* Card 2: Contact and UPI (Member and Admin only) */}
+          {isMemberOrAdmin ? (
+            <div
+              className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 space-y-4"
+              style={{ animationDelay: '80ms' }}
+            >
               <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
                 <Phone className="w-4 h-4 text-[var(--primary)]" aria-hidden="true" />
                 <span>Contact and UPI</span>
               </div>
-              <p className="text-xs text-[var(--muted)] leading-relaxed">
-                Only approved members can see these, and only if you turn on the
-                switches below. Visitors never see phone numbers or UPI IDs.
-              </p>
-            </div>
 
-            {contactsLoading ? (
-              <div className="flex items-center gap-2 py-4 text-sm text-[var(--muted)]">
-                <Loader2 className="w-5 h-5 animate-spin text-[var(--primary)]" aria-hidden="true" />
-                <span>Loading your saved contact settings...</span>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {/* Phone number joined row */}
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="profile-phone"
-                    className="block text-sm font-semibold text-[var(--text)]"
-                  >
-                    WhatsApp / Phone number
-                  </label>
-                  <div className="flex items-center h-14 min-h-[56px] rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/20 transition-all overflow-hidden">
-                    <select
-                      aria-label="Country code"
-                      value={countryCode}
-                      onChange={(e) => setCountryCode(e.target.value)}
-                      className="h-full px-3 bg-transparent text-base font-medium text-[var(--text)] border-r border-[var(--border)] cursor-pointer focus:outline-none shrink-0"
+              {contactsLoading ? (
+                <div className="flex items-center gap-2 py-4 text-sm text-[var(--muted)]">
+                  <Loader2 className="w-5 h-5 animate-spin text-[var(--primary)]" aria-hidden="true" />
+                  <span>Loading contacts...</span>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Phone number joined row */}
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="profile-phone"
+                      className="block text-sm font-semibold text-[var(--text)]"
                     >
-                      {COUNTRY_CODES.map((c) => (
-                        <option
-                          key={c.code}
-                          value={c.code}
-                          className="bg-[var(--surface)] text-[var(--text)]"
-                        >
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
+                      WhatsApp / Phone number
+                    </label>
+                    <div className="flex items-center h-14 min-h-[56px] rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/20 transition-all overflow-hidden">
+                      <select
+                        aria-label="Country code"
+                        value={countryCode}
+                        onChange={(e) => setCountryCode(e.target.value)}
+                        className="h-full px-3 bg-transparent text-base font-medium text-[var(--text)] border-r border-[var(--border)] cursor-pointer focus:outline-none shrink-0"
+                      >
+                        {COUNTRY_CODES.map((c) => (
+                          <option
+                            key={c.code}
+                            value={c.code}
+                            className="bg-[var(--surface)] text-[var(--text)]"
+                          >
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
 
-                    <input
-                      id="profile-phone"
-                      type="tel"
-                      inputMode="numeric"
-                      value={phoneLocal}
-                      onChange={(e) =>
-                        setPhoneLocal(e.target.value.replace(/\D/g, ''))
-                      }
-                      onFocus={(e) =>
-                        e.currentTarget.scrollIntoView({ block: 'nearest' })
-                      }
-                      placeholder="9876543210"
-                      className="h-full flex-1 min-w-0 px-3.5 bg-transparent border-none text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none ksl-num"
-                    />
-                  </div>
-                </div>
-
-                {/* Switch: Show my phone */}
-                <SwitchRow
-                  checked={showPhone}
-                  onChange={() => setShowPhone((v) => !v)}
-                  label="Show my phone to members"
-                  description="Allows active members to see your number and call you on WhatsApp."
-                />
-
-                <hr className="border-[var(--border)]" />
-
-                {/* UPI ID input */}
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="profile-upi"
-                    className="block text-sm font-semibold text-[var(--text)]"
-                  >
-                    UPI ID
-                  </label>
-                  <div className="relative flex items-center">
-                    <Wallet
-                      className="w-5 h-5 text-[var(--muted)] absolute left-4 pointer-events-none"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id="profile-upi"
-                      type="text"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      value={upiId}
-                      onChange={(e) => setUpiId(e.target.value)}
-                      onBlur={() => {
-                        const cleaned = normalizeUpiId(upiId);
-                        if (cleaned !== null) setUpiId(cleaned);
-                      }}
-                      onPaste={(e) => {
-                        const pasted = e.clipboardData?.getData('text');
-                        if (pasted) {
-                          e.preventDefault();
-                          const cleaned = normalizeUpiId(pasted);
-                          setUpiId(cleaned || '');
+                      <input
+                        id="profile-phone"
+                        type="tel"
+                        inputMode="numeric"
+                        value={phoneLocal}
+                        onChange={(e) =>
+                          setPhoneLocal(e.target.value.replace(/\D/g, ''))
                         }
-                      }}
-                      onFocus={(e) =>
-                        e.currentTarget.scrollIntoView({ block: 'nearest' })
-                      }
-                      placeholder="name@okaxis"
-                      className="w-full h-14 min-h-[56px] pl-12 pr-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
-                    />
+                        placeholder="9876543210"
+                        className="h-full flex-1 min-w-0 px-3.5 bg-transparent border-none text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none ksl-num"
+                      />
+                    </div>
                   </div>
-                </div>
 
-                {/* Switch: Show my UPI */}
-                <SwitchRow
-                  checked={showUpi}
-                  onChange={() => setShowUpi((v) => !v)}
-                  label="Show my UPI ID to members"
-                  description="Lets friends pay you directly with one-tap UPI links in expenses."
-                />
-              </div>
-            )}
+                  {/* Switch: Show phone */}
+                  <SwitchRow
+                    checked={showPhone}
+                    onChange={() => setShowPhone((v) => !v)}
+                    label="Show phone to members"
+                  />
+
+                  <hr className="border-[var(--border)]" />
+
+                  {/* UPI ID input */}
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="profile-upi"
+                      className="block text-sm font-semibold text-[var(--text)]"
+                    >
+                      UPI ID
+                    </label>
+                    <div className="relative flex items-center">
+                      <Wallet
+                        className="w-5 h-5 text-[var(--muted)] absolute left-4 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="profile-upi"
+                        type="text"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        value={upiId}
+                        onChange={(e) => setUpiId(e.target.value)}
+                        onBlur={() => {
+                          const cleaned = normalizeUpiId(upiId);
+                          if (cleaned !== null) setUpiId(cleaned);
+                        }}
+                        onPaste={(e) => {
+                          const pasted = e.clipboardData?.getData('text');
+                          if (pasted) {
+                            e.preventDefault();
+                            const cleaned = normalizeUpiId(pasted);
+                            setUpiId(cleaned || '');
+                          }
+                        }}
+                        placeholder="name@okaxis"
+                        className="w-full h-14 min-h-[56px] pl-12 pr-4 rounded-[14px] border border-[var(--border)] bg-[var(--surface-2)] text-base text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Switch: Show UPI */}
+                  <SwitchRow
+                    checked={showUpi}
+                    onChange={() => setShowUpi((v) => !v)}
+                    label="Show UPI ID to members"
+                  />
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {/* Error / Success Feedback */}
+          {error ? (
+            <p
+              role="alert"
+              className="text-sm font-semibold text-[var(--accent-red)] bg-[var(--accent-red)]/10 border border-[var(--accent-red)]/20 rounded-2xl p-4 break-words"
+            >
+              {error}
+            </p>
+          ) : null}
+
+          {/* Sticky / Fixed Action Bar for editing mode */}
+          <div className="fixed bottom-[calc(60px+env(safe-area-inset-bottom,0px)+0.75rem)] inset-x-4 max-w-2xl mx-auto z-30 md:static md:w-full md:mx-0 md:pt-2 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleCancelEdit}
+              disabled={saving}
+              className="flex-1 h-14 min-h-[56px] rounded-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] font-display font-semibold text-base hover:bg-[var(--surface-2)] transition-all cursor-pointer flex items-center justify-center gap-2"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving || compressing}
+              className="flex-[2] h-14 min-h-[56px] rounded-full bg-[var(--primary)] text-[var(--on-primary)] font-display font-bold text-base shadow-[0_8px_20px_-4px_rgba(217,142,74,0.5)] hover:shadow-[0_12px_28px_-4px_rgba(217,142,74,0.65)] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Save className="w-5 h-5" aria-hidden="true" />
+                  <span>Save profile</span>
+                </>
+              )}
+            </button>
           </div>
-        ) : (
-          <div
-            className="ksl-profile-card rounded-[20px] bg-[var(--surface)] border border-[var(--border)] p-5 text-sm text-[var(--muted)] leading-relaxed"
-            style={{ animationDelay: '80ms' }}
-          >
-            You are currently a <strong className="text-[var(--text)]">Visitor</strong>. Once an admin approves you as a Member, you can also share an optional phone number and UPI ID with the group.
-          </div>
-        )}
+        </form>
+      )}
+
+      {/* Success banner when in read-only mode */}
+      {!isEditing && success ? (
+        <p
+          role="status"
+          className="text-sm font-semibold text-[var(--text)] bg-[var(--primary)]/15 border border-[var(--primary)]/30 rounded-2xl p-4 flex items-center gap-2 break-words"
+        >
+          <CheckCircle2 className="w-5 h-5 text-[var(--primary)] shrink-0" aria-hidden="true" />
+          <span>{success}</span>
+        </p>
+      ) : null}
 
         {/* Card 3: Birthday (Member and Admin only) */}
         {isMemberOrAdmin ? (
@@ -810,47 +963,7 @@ export default function ProfilePage() {
           </div>
         ) : null}
 
-        {/* Error / Success Feedback */}
-        {error ? (
-          <p
-            role="alert"
-            className="text-sm font-semibold text-[var(--accent-red)] bg-[var(--accent-red)]/10 border border-[var(--accent-red)]/20 rounded-2xl p-4 break-words"
-          >
-            {error}
-          </p>
-        ) : null}
 
-        {success ? (
-          <p
-            role="status"
-            className="text-sm font-semibold text-[var(--text)] bg-[var(--primary)]/15 border border-[var(--primary)]/30 rounded-2xl p-4 flex items-center gap-2 break-words"
-          >
-            <CheckCircle2 className="w-5 h-5 text-[var(--primary)] shrink-0" aria-hidden="true" />
-            <span>{success}</span>
-          </p>
-        ) : null}
-
-        {/* 4. Sticky Save Button (at bottom of screen above bottom bar) */}
-        <div className="fixed bottom-[calc(60px+env(safe-area-inset-bottom,0px)+0.75rem)] inset-x-4 max-w-2xl mx-auto z-30 md:static md:w-full md:mx-0 md:pt-2">
-          <button
-            type="submit"
-            disabled={saving || compressing}
-            className="w-full h-14 min-h-[56px] rounded-full bg-[var(--primary)] text-[var(--on-primary)] font-display font-bold text-base shadow-[0_8px_20px_-4px_rgba(217,142,74,0.5)] hover:shadow-[0_12px_28px_-4px_rgba(217,142,74,0.65)] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            {saving ? (
-              <>
-                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
-                <span>Saving...</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-5 h-5" aria-hidden="true" />
-                <span>Save profile</span>
-              </>
-            )}
-          </button>
-        </div>
-      </form>
 
       {/* 5. Payment History Link (Members and Admin only) */}
       {isMemberOrAdmin ? (

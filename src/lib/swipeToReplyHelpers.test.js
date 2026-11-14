@@ -33,55 +33,75 @@ describe('swipeToReplyHelpers', () => {
   });
 
   describe('decideSwipeAxis', () => {
-    it('returns idle before 10px movement threshold', () => {
-      expect(decideSwipeAxis(5, 5)).toBe('idle');
-      expect(decideSwipeAxis(8, 0)).toBe('idle');
-      expect(decideSwipeAxis(0, 9)).toBe('idle');
+    it('returns idle before 8px movement threshold', () => {
+      expect(decideSwipeAxis(3, 3)).toBe('idle');
+      expect(decideSwipeAxis(5, 0)).toBe('idle');
+      expect(decideSwipeAxis(0, 7)).toBe('idle');
     });
 
-    it('immediately abandons leftward drags', () => {
-      expect(decideSwipeAxis(-15, 0)).toBe('abandoned');
-      expect(decideSwipeAxis(-20, 5)).toBe('abandoned');
+    it('for others messages (!isMine): abandons leftward drags, locks rightward', () => {
+      expect(decideSwipeAxis(-15, 0, false)).toBe('abandoned');
+      expect(decideSwipeAxis(-20, 5, false)).toBe('abandoned');
+      expect(decideSwipeAxis(20, 5, false)).toBe('horizontal');
+      expect(decideSwipeAxis(30, 0, false)).toBe('horizontal');
+    });
+
+    it('for own messages (isMine): abandons rightward drags, locks leftward', () => {
+      expect(decideSwipeAxis(15, 0, true)).toBe('abandoned');
+      expect(decideSwipeAxis(20, 5, true)).toBe('abandoned');
+      expect(decideSwipeAxis(-20, 5, true)).toBe('horizontal');
+      expect(decideSwipeAxis(-30, 0, true)).toBe('horizontal');
     });
 
     it('abandons dominant vertical flick (|dy| > |dx|)', () => {
-      expect(decideSwipeAxis(5, 25)).toBe('abandoned');
-      expect(decideSwipeAxis(10, 40)).toBe('abandoned');
-      expect(decideSwipeAxis(0, 50)).toBe('abandoned');
+      expect(decideSwipeAxis(5, 25, false)).toBe('abandoned');
+      expect(decideSwipeAxis(-5, 25, true)).toBe('abandoned');
+      expect(decideSwipeAxis(10, 40, false)).toBe('abandoned');
+      expect(decideSwipeAxis(0, 50, false)).toBe('abandoned');
     });
 
     it('abandons ambiguous diagonal scroll (|dx| not > 1.2 * |dy|)', () => {
-      expect(decideSwipeAxis(15, 14)).toBe('abandoned');
-      expect(decideSwipeAxis(20, 18)).toBe('abandoned');
+      expect(decideSwipeAxis(15, 14, false)).toBe('abandoned');
+      expect(decideSwipeAxis(-15, 14, true)).toBe('abandoned');
+      expect(decideSwipeAxis(20, 18, false)).toBe('abandoned');
     });
 
-    it('locks into horizontal when rightward movement clearly dominates', () => {
-      expect(decideSwipeAxis(20, 5)).toBe('horizontal');
-      expect(decideSwipeAxis(30, 0)).toBe('horizontal');
-      expect(decideSwipeAxis(18, 10)).toBe('horizontal'); // 18 > 12
+    it('locks into horizontal when movement clearly dominates', () => {
+      expect(decideSwipeAxis(20, 5, false)).toBe('horizontal');
+      expect(decideSwipeAxis(-20, 5, true)).toBe('horizontal');
+      expect(decideSwipeAxis(18, 10, false)).toBe('horizontal'); // 18 > 12
+      expect(decideSwipeAxis(-18, 10, true)).toBe('horizontal');
     });
   });
 
   describe('computeSwipeDisplacement', () => {
-    it('returns 0 for negative or zero dx', () => {
-      expect(computeSwipeDisplacement(-10)).toBe(0);
-      expect(computeSwipeDisplacement(0)).toBe(0);
+    it('returns 0 for wrong direction or zero dx', () => {
+      expect(computeSwipeDisplacement(-10, false)).toBe(0);
+      expect(computeSwipeDisplacement(0, false)).toBe(0);
+      expect(computeSwipeDisplacement(10, true)).toBe(0);
+      expect(computeSwipeDisplacement(0, true)).toBe(0);
     });
 
-    it('moves 1:1 up to 56px threshold', () => {
-      expect(computeSwipeDisplacement(30)).toBe(30);
-      expect(computeSwipeDisplacement(56)).toBe(56);
+    it('moves 1:1 up to 50px threshold for both directions', () => {
+      expect(computeSwipeDisplacement(30, false)).toBe(30);
+      expect(computeSwipeDisplacement(50, false)).toBe(50);
+      expect(computeSwipeDisplacement(-30, true)).toBe(30);
+      expect(computeSwipeDisplacement(-50, true)).toBe(50);
     });
 
-    it('applies resistance beyond 56px', () => {
-      const at80 = computeSwipeDisplacement(80);
-      expect(at80).toBe(56 + (80 - 56) * 0.35); // 64.4px
-      expect(at80).toBeLessThan(72);
+    it('applies resistance beyond 50px', () => {
+      const at70 = computeSwipeDisplacement(70, false);
+      expect(at70).toBe(50 + (70 - 50) * 0.35); // 57px
+      expect(at70).toBeLessThan(66);
+
+      const at70Mine = computeSwipeDisplacement(-70, true);
+      expect(at70Mine).toBe(57);
     });
 
-    it('caps displacement strictly at 72px', () => {
-      expect(computeSwipeDisplacement(150)).toBe(72);
-      expect(computeSwipeDisplacement(300)).toBe(72);
+    it('caps displacement strictly at MAX_DRAG_PX (66px)', () => {
+      expect(computeSwipeDisplacement(150, false)).toBe(66);
+      expect(computeSwipeDisplacement(-150, true)).toBe(66);
+      expect(computeSwipeDisplacement(300, false)).toBe(66);
     });
   });
 
@@ -93,12 +113,12 @@ describe('swipeToReplyHelpers', () => {
       expect(atZero.scale).toBe(0.5);
       expect(atZero.isFilled).toBe(false);
 
-      const atHalf = computeReplyIconMetrics(28);
+      const atHalf = computeReplyIconMetrics(25);
       expect(atHalf.progress).toBe(0.5);
       expect(atHalf.scale).toBe(0.75);
       expect(atHalf.isFilled).toBe(false);
 
-      const atThreshold = computeReplyIconMetrics(56);
+      const atThreshold = computeReplyIconMetrics(50);
       expect(atThreshold.progress).toBe(1);
       expect(atThreshold.scale).toBe(1.0);
       expect(atThreshold.isFilled).toBe(true);

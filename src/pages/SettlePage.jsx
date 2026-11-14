@@ -29,6 +29,7 @@ import {
   CardListSkeleton,
   EmptyState,
   PageHeader,
+  SheetModal,
   SubPageHeader,
   getButtonClasses,
 } from '../components/ui';
@@ -85,6 +86,8 @@ export default function SettlePage() {
   const [pendingList, setPendingList] = useState([]);
   const [occasionEvents, setOccasionEvents] = useState([]);
   const [historyRows, setHistoryRows] = useState([]);
+  const [historyLimit, setHistoryLimit] = useState(3);
+  const [viewItem, setViewItem] = useState(null);
 
   const [expandedOwe, setExpandedOwe] = useState({});
   const [expandedReceive, setExpandedReceive] = useState({});
@@ -1004,8 +1007,11 @@ export default function SettlePage() {
                 >
                   <History className="w-5 h-5 text-[var(--ksl-text-muted)] shrink-0" aria-hidden="true" />
                   <span>Payment history</span>
+                  <Badge variant="neutral" className="text-xs px-2 py-0.5 font-bold">
+                    {historyRows.length}
+                  </Badge>
                 </h2>
-                <Badge variant="neutral">Last 7 days</Badge>
+                <span className="text-xs text-[var(--ksl-text-muted)]">Last 7 days</span>
               </div>
               <p className="text-xs text-[var(--ksl-text-secondary)]">
                 Shows your payments from the last 7 days. Older payment records remain stored safely in each trip or daily entry for balances and audit logs.
@@ -1019,64 +1025,62 @@ export default function SettlePage() {
                 description="When you pay someone or confirm a payment you received, it appears here for 7 days."
               />
             ) : (
-              <div className="space-y-3">
-                {historyRows.map((row) => {
+              <div className="space-y-2.5">
+                {historyRows.slice(0, historyLimit).map((row) => {
                   const timeInfo = formatActivityTime(row.created_at);
                   const isOutgoing = row.direction === 'outgoing';
                   return (
-                    <Card key={`${row.kind}-${row.id}`} padding="p-4" className="space-y-2">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0">
+                    <Card key={`${row.kind}-${row.id}`} padding="p-3" className="transition-colors hover:border-[var(--ksl-border-strong)]">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
                           <Avatar
                             src={row.other_avatar_url}
                             name={row.other_name}
-                            sizeClass="w-10 h-10 text-xs"
+                            sizeClass="w-9 h-9 text-xs"
                           />
-                          <div className="min-w-0 space-y-1">
-                            <p className="text-sm font-semibold text-[var(--ksl-text-primary)] break-words">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[var(--ksl-text-primary)] truncate">
                               {isOutgoing
-                                ? `You paid ${row.other_name}`
-                                : `${row.other_name} paid you`}
+                                ? `Paid ${row.other_name}`
+                                : `Received from ${row.other_name}`}
                             </p>
-                            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ksl-text-secondary)]">
+                            <div className="flex items-center gap-2 text-xs text-[var(--ksl-text-secondary)]">
+                              <span className="ksl-num">{timeInfo.relative}</span>
+                              <span aria-hidden="true">&bull;</span>
                               {statusBadge(row.status)}
-                              <span className="font-semibold text-[var(--ksl-text-primary)] break-words">
-                                {row.source_label}
-                                {row.kind === 'batch' && Number(row.entry_count) > 1
-                                  ? ` (${row.entry_count} entries)`
-                                  : ''}
-                              </span>
-                              <span aria-hidden="true">&bull;</span>
-                              <span className="uppercase text-[11px] font-bold">
-                                {row.method || 'upi'}
-                              </span>
-                              <span aria-hidden="true">&bull;</span>
-                              <span className="ksl-num" title={timeInfo.absolute}>
-                                {timeInfo.relative}
-                              </span>
                             </div>
                           </div>
                         </div>
 
-                        <span className="text-sm sm:text-base font-semibold text-[var(--ksl-text-primary)] ksl-num shrink-0">
-                          {formatPaise(row.amount_paise)}
-                        </span>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <span className="text-sm sm:text-base font-bold text-[var(--ksl-text-primary)] ksl-num">
+                            {formatPaise(row.amount_paise)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setViewItem(row)}
+                            className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'h-8 px-2.5 text-xs font-medium' })}
+                            aria-label={`View details for payment with ${row.other_name}`}
+                          >
+                            View
+                          </button>
+                        </div>
                       </div>
-
-                      {row.reference ? (
-                        <p className="text-xs text-[var(--ksl-text-secondary)] break-words">
-                          Ref: <span className="font-semibold">{row.reference}</span>
-                        </p>
-                      ) : null}
-
-                      {row.dispute_reason ? (
-                        <p className="text-xs font-semibold text-[var(--ksl-warn-text)] break-words">
-                          Dispute: &ldquo;{row.dispute_reason}&rdquo;
-                        </p>
-                      ) : null}
                     </Card>
                   );
                 })}
+
+                {historyRows.length > historyLimit && (
+                  <div className="pt-1 text-center">
+                    <button
+                      type="button"
+                      onClick={() => setHistoryLimit((prev) => prev + 5)}
+                      className={getButtonClasses({ variant: 'secondary', size: 'sm', className: 'w-full sm:w-auto' })}
+                    >
+                      Load more ({historyRows.length - historyLimit} remaining)
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </section>
@@ -1139,6 +1143,95 @@ export default function SettlePage() {
         onCancel={() => setCancelTarget(null)}
         onConfirm={handleConfirmCancel}
       />
+
+      {/* Payment details view modal */}
+      {viewItem && (
+        <SheetModal
+          open={Boolean(viewItem)}
+          onClose={() => setViewItem(null)}
+          title="Payment details"
+          subtitle={formatActivityTime(viewItem.created_at).absolute}
+        >
+          <div className="space-y-4 py-2">
+            <div className="p-4 rounded-xl bg-[var(--ksl-surface-sunken)] border border-[var(--ksl-border-subtle)] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <Avatar
+                  src={viewItem.other_avatar_url}
+                  name={viewItem.other_name}
+                  sizeClass="w-12 h-12 text-sm"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs uppercase font-semibold text-[var(--ksl-text-muted)] tracking-wider">
+                    {viewItem.direction === 'outgoing' ? 'Paid to' : 'Received from'}
+                  </p>
+                  <p className="text-base font-bold text-[var(--ksl-text-primary)] truncate">
+                    {viewItem.other_name}
+                  </p>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-xl font-bold text-[var(--ksl-text-primary)] ksl-num">
+                  {formatPaise(viewItem.amount_paise)}
+                </span>
+                <div className="mt-1">{statusBadge(viewItem.status)}</div>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 divide-y divide-[var(--ksl-border-subtle)] text-sm">
+              <div className="flex items-center justify-between py-2 gap-3">
+                <span className="text-[var(--ksl-text-muted)]">Source / Event</span>
+                <span className="font-semibold text-[var(--ksl-text-primary)] text-right">
+                  {viewItem.source_label || 'Direct settlement'}
+                  {viewItem.kind === 'batch' && Number(viewItem.entry_count) > 1
+                    ? ` (${viewItem.entry_count} entries)`
+                    : ''}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between py-2 gap-3">
+                <span className="text-[var(--ksl-text-muted)]">Payment method</span>
+                <span className="font-semibold text-[var(--ksl-text-primary)] uppercase text-xs">
+                  {viewItem.method || 'UPI'}
+                </span>
+              </div>
+
+              {viewItem.reference ? (
+                <div className="flex items-center justify-between py-2 gap-3">
+                  <span className="text-[var(--ksl-text-muted)]">Reference ID</span>
+                  <span className="font-mono text-xs font-semibold text-[var(--ksl-text-primary)] select-all">
+                    {viewItem.reference}
+                  </span>
+                </div>
+              ) : null}
+
+              <div className="flex items-center justify-between py-2 gap-3">
+                <span className="text-[var(--ksl-text-muted)]">Date & time</span>
+                <span className="text-xs font-medium text-[var(--ksl-text-secondary)] ksl-num">
+                  {formatActivityTime(viewItem.created_at).absolute}
+                </span>
+              </div>
+
+              {viewItem.dispute_reason ? (
+                <div className="py-2.5 bg-[var(--ksl-warn-surface)] p-3 rounded-lg border border-[var(--ksl-warn-border)]">
+                  <p className="text-xs font-semibold text-[var(--ksl-warn-text)]">
+                    Dispute reason: &ldquo;{viewItem.dispute_reason}&rdquo;
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setViewItem(null)}
+                className={getButtonClasses({ variant: 'secondary', size: 'md', className: 'w-full' })}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </SheetModal>
+      )}
     </section>
   );
 }

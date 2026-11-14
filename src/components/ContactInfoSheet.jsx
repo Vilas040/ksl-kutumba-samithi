@@ -11,11 +11,13 @@ import {
   Shield,
   Smile,
   Tag,
+  Trash2,
   User,
   Wallet,
   X,
 } from 'lucide-react';
 import Avatar from './Avatar';
+import ConfirmDialog from './ConfirmDialog';
 import { Badge, SheetModal, getButtonClasses } from './ui';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel, hasRequiredRole } from '../lib/authHelpers';
@@ -26,12 +28,14 @@ import { supabase } from '../lib/supabase';
 export default function ContactInfoSheet({
   open,
   userId,
+  conversationId,
   fallbackName = 'KSL Member',
   fallbackAvatarUrl = null,
   nicknames = {},
   onClose,
   onOpenDirectChat,
   onViewImage,
+  onClearChat,
 }) {
   const { user: currentUser, role: myRole } = useAuth();
   const isMemberOrAdmin = hasRequiredRole(myRole, 'member');
@@ -46,6 +50,7 @@ export default function ContactInfoSheet({
   const [editingNickname, setEditingNickname] = useState(false);
   const [nicknameInput, setNicknameInput] = useState('');
   const [savingNickname, setSavingNickname] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   // Resolved display name from nickname system
   const nameInfo = resolveDisplayName(
@@ -148,7 +153,8 @@ export default function ContactInfoSheet({
   }
 
   return (
-    <SheetModal
+    <>
+      <SheetModal
       open={open}
       maxWidthClass="sm:max-w-md"
       titleId="contact-info-title"
@@ -174,11 +180,6 @@ export default function ContactInfoSheet({
                 sizeClass="w-24 h-24 sm:w-28 sm:h-28 text-2xl"
               />
             </button>
-            {avatarUrl ? (
-              <span className="absolute bottom-1 right-1 px-2 py-0.5 rounded-full bg-[var(--ksl-overlay)] text-[var(--ksl-on-media)] text-[10px] font-semibold pointer-events-none">
-                Tap photo
-              </span>
-            ) : null}
           </div>
 
           <div className="text-center space-y-1 min-w-0 max-w-full px-2">
@@ -218,7 +219,7 @@ export default function ContactInfoSheet({
                   onChange={(e) => setNicknameInput(e.target.value)}
                   placeholder="e.g., Chinnu or Captain"
                   autoFocus
-                  className="flex-1 px-3 py-1.5 rounded-xl border border-[var(--ksl-accent)] bg-[var(--ksl-surface)] text-sm font-semibold text-[var(--ksl-text-primary)] focus:outline-none"
+                  className="flex-1 px-3 py-1.5 rounded-xl border border-[var(--ksl-accent)] bg-[var(--ksl-surface)] text-base sm:text-sm font-semibold text-[var(--ksl-text-primary)] focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -331,10 +332,40 @@ export default function ContactInfoSheet({
                 </button>
               </div>
             ) : null}
+
+            {/* Clear chat for my account in 1:1 chat */}
+            {conversationId && onClearChat && (
+              <div className="pt-2 border-t border-[var(--ksl-border)]">
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearOpen(true)}
+                  className="w-full flex items-center justify-center gap-2 p-3 rounded-xl border border-[var(--ksl-danger-border)] text-xs font-semibold text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-soft)] transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Clear chat for my account</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
-    </SheetModal>
+      </SheetModal>
+
+      <ConfirmDialog
+        open={confirmClearOpen}
+        title="Clear chat for your account?"
+        message="This will clear all messages in this conversation from your device and account view. The other member will still see their messages."
+        confirmLabel="Clear chat"
+        cancelLabel="Cancel"
+        destructive
+        onCancel={() => setConfirmClearOpen(false)}
+        onConfirm={() => {
+          setConfirmClearOpen(false);
+          onClearChat?.(conversationId);
+          onClose?.();
+        }}
+      />
+    </>
   );
 }
 

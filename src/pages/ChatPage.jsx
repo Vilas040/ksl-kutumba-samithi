@@ -669,8 +669,18 @@ export default function ChatPage() {
           return;
         }
 
-        const rows = Array.isArray(data) ? data : [];
-        const hasMore = rows.length > CHAT_PAGE_SIZE;
+        let clearedAt = null;
+        try {
+          clearedAt = localStorage.getItem(`chat_cleared_${user?.id}_${convId}`);
+        } catch {}
+        const clearedTime = clearedAt ? new Date(clearedAt).getTime() : 0;
+
+        const rawRows = Array.isArray(data) ? data : [];
+        const rows = clearedTime > 0
+          ? rawRows.filter((r) => new Date(r.created_at).getTime() > clearedTime)
+          : rawRows;
+        const reachedCleared = clearedTime > 0 && rawRows.some((r) => new Date(r.created_at).getTime() <= clearedTime);
+        const hasMore = !reachedCleared && rawRows.length > CHAT_PAGE_SIZE;
         const page = rows.slice(0, CHAT_PAGE_SIZE).reverse();
 
         if (!silent) {
@@ -777,6 +787,21 @@ export default function ChatPage() {
       return next;
     });
   }, [activeConversationId]);
+
+  const handleClearChat = useCallback(
+    (convId) => {
+      if (!convId || !user?.id) return;
+      const now = new Date().toISOString();
+      try {
+        localStorage.setItem(`chat_cleared_${user.id}_${convId}`, now);
+      } catch {}
+      if (activeConversationId === convId) {
+        setMessages([]);
+        setHasOlder(false);
+      }
+    },
+    [user?.id, activeConversationId]
+  );
 
   // Scroll anchoring when reply bar opens/closes: stays pinned if at bottom, keeps message stable if reading
   useLayoutEffect(() => {
@@ -1213,6 +1238,14 @@ export default function ChatPage() {
               const incoming = payload?.new;
               if (!incoming?.id) return;
 
+              let clearedAt = null;
+              try {
+                clearedAt = localStorage.getItem(`chat_cleared_${user?.id}_${activeConversationId}`);
+              } catch {}
+              if (clearedAt && new Date(incoming.created_at).getTime() <= new Date(clearedAt).getTime()) {
+                return;
+              }
+
               const container = threadContainerRef.current;
               const wasNear = isNearBottom(container);
               const fromMe = incoming.sender_id === user.id;
@@ -1418,8 +1451,18 @@ export default function ChatPage() {
         return;
       }
 
-      const rows = Array.isArray(data) ? data : [];
-      const more = rows.length > CHAT_PAGE_SIZE;
+      const rawRows = Array.isArray(data) ? data : [];
+      let clearedAt = null;
+      try {
+        clearedAt = localStorage.getItem(`chat_cleared_${user?.id}_${activeConversationId}`);
+      } catch {}
+      const clearedTime = clearedAt ? new Date(clearedAt).getTime() : 0;
+
+      const rows = clearedTime > 0
+        ? rawRows.filter((r) => new Date(r.created_at).getTime() > clearedTime)
+        : rawRows;
+      const reachedCleared = clearedTime > 0 && rawRows.some((r) => new Date(r.created_at).getTime() <= clearedTime);
+      const more = !reachedCleared && rawRows.length > CHAT_PAGE_SIZE;
       const olderPage = rows.slice(0, CHAT_PAGE_SIZE).reverse();
 
       setHasOlder(more);
@@ -2292,6 +2335,7 @@ export default function ChatPage() {
                         <SwipeToReplyRow
                           key={msg.id || msg._localId}
                           message={msg}
+                          isMine={msg.sender_id === user?.id}
                           onReply={handleInitiateReply}
                           isOverlayOpen={isOverlayOpen}
                         >
@@ -2705,6 +2749,7 @@ export default function ChatPage() {
               );
             }}
             onViewImage={(url) => setLightboxUrl(url)}
+            onClearChat={handleClearChat}
           />
         </ErrorBoundary>
       ) : null}
@@ -2714,12 +2759,14 @@ export default function ChatPage() {
         <ContactInfoSheet
           open={Boolean(contactInfoUser)}
           userId={contactInfoUser?.id}
+          conversationId={!isGroup ? activeConversationId : null}
           fallbackName={contactInfoUser?.display_name || 'KSL Member'}
           fallbackAvatarUrl={contactInfoUser?.avatar_url || null}
           nicknames={nicknames}
           onClose={() => setContactInfoUser(null)}
           onOpenDirectChat={handleOpenDirectChatWithUser}
           onViewImage={(url) => setLightboxUrl(url)}
+          onClearChat={handleClearChat}
         />
       </ErrorBoundary>
 

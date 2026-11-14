@@ -140,7 +140,7 @@ describe('reactionHelpers', () => {
       expect(desktop.showDelete).toBe(true);
 
       const touch = computeMediaButtonLayout(200, true, false);
-      expect(touch.showReply).toBe(false);
+      expect(touch.showReply).toBe(true);
       expect(touch.showDelete).toBe(false);
     });
 

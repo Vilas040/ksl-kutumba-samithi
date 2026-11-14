@@ -11,10 +11,12 @@ import {
   Plus,
   Search,
   Shield,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
 import Avatar from './Avatar';
+import ConfirmDialog from './ConfirmDialog';
 import PhotoCropModal from './PhotoCropModal';
 import { Badge, SheetModal, getButtonClasses } from './ui';
 import { useAuth } from '../hooks/useAuth';
@@ -31,6 +33,7 @@ export default function GroupInfoSheet({
   onOpenContactInfo,
   onConversationUpdated,
   onViewImage,
+  onClearChat,
 }) {
   const { user } = useAuth();
   const fileInputRef = useRef(null);
@@ -38,6 +41,7 @@ export default function GroupInfoSheet({
   const [members, setMembers] = useState([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   const convId = conversation?.id;
   const isCircleGroup = Boolean(conversation?.circle_id);
@@ -243,6 +247,44 @@ export default function GroupInfoSheet({
     }
   }
 
+  async function handleRemoveGroupAvatar() {
+    if (!convId || !supabase) return;
+    setError(null);
+    setUploadingPhoto(true);
+    try {
+      const safeName = (groupName || conversation?.name || defaultGroupName || 'KSL Group').trim().slice(0, 80);
+      const safeDesc = (groupDesc !== undefined ? groupDesc : conversation?.description) || null;
+
+      let rpcSucceeded = false;
+      try {
+        const { error: rpcErr } = await supabase.rpc('update_group_info', {
+          p_conversation_id: convId,
+          p_name: safeName,
+          p_description: safeDesc,
+          p_avatar_url: null,
+        });
+        if (!rpcErr) rpcSucceeded = true;
+      } catch (err) {
+        console.warn('update_group_info RPC exception:', err);
+      }
+
+      if (!rpcSucceeded) {
+        await supabase
+          .from('conversations')
+          .update({ avatar_url: null })
+          .eq('id', convId);
+      }
+
+      setGroupAvatarUrl(null);
+      onConversationUpdated?.({ id: convId, avatar_url: null });
+    } catch (err) {
+      console.error('handleRemoveGroupAvatar error:', err);
+      setError(err?.message || 'Could not remove group photo.');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
   async function handleSaveDetails(e) {
     e.preventDefault();
     if (!convId || !supabase) return;
@@ -372,6 +414,28 @@ export default function GroupInfoSheet({
             />
           </div>
 
+          {/* Action links under avatar */}
+          <div className="flex items-center gap-3 pt-0.5">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingPhoto}
+              className="text-xs font-semibold text-[var(--ksl-accent-text)] hover:underline cursor-pointer"
+            >
+              {groupAvatarUrl ? 'Change photo' : 'Add photo'}
+            </button>
+            {groupAvatarUrl && (
+              <button
+                type="button"
+                onClick={handleRemoveGroupAvatar}
+                disabled={uploadingPhoto}
+                className="text-xs text-[var(--ksl-danger-text)] hover:underline cursor-pointer"
+              >
+                Remove icon
+              </button>
+            )}
+          </div>
+
           <div className="text-center space-y-1 min-w-0 max-w-full px-2">
             <div className="flex items-center justify-center gap-2 flex-wrap">
               <h3 className="text-xl font-bold text-[var(--ksl-text-primary)] break-words">
@@ -488,7 +552,7 @@ export default function GroupInfoSheet({
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
                 placeholder="Search group members..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] focus:outline-none"
+                className="w-full pl-9 pr-3 py-1.5 text-base sm:text-xs rounded-xl border border-[var(--ksl-border)] bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] focus:outline-none"
               />
             </div>
           ) : null}
@@ -503,7 +567,7 @@ export default function GroupInfoSheet({
               No matching members found.
             </p>
           ) : (
-            <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] divide-y divide-[var(--ksl-border)] max-h-64 overflow-y-auto">
+            <div className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] divide-y divide-[var(--ksl-border)]">
               {filteredMembers.map((m) => {
                 const nameInfo = resolveDisplayName(m.id, m.display_name, nicknames);
                 const isMe = m.id === user?.id;
@@ -554,9 +618,36 @@ export default function GroupInfoSheet({
               })}
             </div>
           )}
+
+          {/* Chat management actions */}
+          <div className="pt-2 border-t border-[var(--ksl-border)]">
+            <button
+              type="button"
+              onClick={() => setConfirmClearOpen(true)}
+              className="w-full flex items-center justify-center gap-2 p-3 rounded-xl border border-[var(--ksl-danger-border)] text-xs font-semibold text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-soft)] transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Clear chat for my account</span>
+            </button>
+          </div>
         </div>
       </div>
       </SheetModal>
+
+      <ConfirmDialog
+        open={confirmClearOpen}
+        title="Clear chat for your account?"
+        message="This will clear all messages in this group from your device and account view. Other members will still see their messages."
+        confirmLabel="Clear chat"
+        cancelLabel="Cancel"
+        destructive
+        onCancel={() => setConfirmClearOpen(false)}
+        onConfirm={() => {
+          setConfirmClearOpen(false);
+          onClearChat?.(convId);
+          onClose?.();
+        }}
+      />
 
       {/* WhatsApp-style Circular Crop & Resize Modal */}
       <PhotoCropModal

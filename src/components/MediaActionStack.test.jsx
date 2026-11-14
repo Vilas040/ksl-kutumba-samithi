@@ -17,7 +17,7 @@ describe('MediaActionStack', () => {
     expect(html).toContain('Delete photo');
   });
 
-  it('hides reply button on touch devices', () => {
+  it('renders reply button on touch devices for media', () => {
     const html = renderToString(
       <MediaActionStack
         renderedHeightPx={200}
@@ -26,7 +26,7 @@ describe('MediaActionStack', () => {
       />
     );
 
-    expect(html).not.toContain('Reply to photo');
+    expect(html).toContain('Reply to photo');
     expect(html).toContain('React to photo');
     expect(html).toContain('Delete photo');
   });

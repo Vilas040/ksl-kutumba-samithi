@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Copy, CornerUpLeft, Trash2, Check } from 'lucide-react';
+import { Plus, Copy, Trash2, Check } from 'lucide-react';
 import { useScrollLock } from '../hooks/useScrollLock';
 
 export default function FloatingReactionBar({
@@ -145,66 +145,55 @@ export default function FloatingReactionBar({
         </button>
       </div>
 
-      {/* Action list below bubble (Copy, Reply, Delete) */}
-      <div
-        style={{
-          position: 'fixed',
-          top: `${menuTop}px`,
-          left: `${menuLeft}px`,
-          minWidth: '170px',
-        }}
-        className="z-50 bg-[var(--ksl-surface)] border border-[var(--ksl-border)] rounded-2xl p-1.5 shadow-2xl flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Reply Action */}
-        <button
-          type="button"
-          onClick={() => {
-            onClose();
-            onReply?.(message);
+      {/* Action list below bubble (Copy text, Delete message) */}
+      {(message?.kind === 'text' && message?.body) || canDelete ? (
+        <div
+          style={{
+            position: 'fixed',
+            top: `${menuTop}px`,
+            left: `${menuLeft}px`,
+            minWidth: '170px',
           }}
-          className="w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-semibold text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] transition-colors cursor-pointer text-left"
+          className="z-50 bg-[var(--ksl-surface)] border border-[var(--ksl-border)] rounded-2xl p-1.5 shadow-2xl flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-150"
+          onClick={(e) => e.stopPropagation()}
         >
-          <CornerUpLeft className="w-4 h-4 text-[var(--ksl-text-muted)]" />
-          <span>Reply</span>
-        </button>
+          {/* Copy Text Action (for text messages) */}
+          {message?.kind === 'text' && message?.body ? (
+            <button
+              type="button"
+              onClick={handleCopyText}
+              className="w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-semibold text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] transition-colors cursor-pointer text-left"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-4 h-4 text-[var(--ksl-accent)]" />
+                  <span className="text-[var(--ksl-accent)]">Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4 text-[var(--ksl-text-muted)]" />
+                  <span>Copy text</span>
+                </>
+              )}
+            </button>
+          ) : null}
 
-        {/* Copy Text Action (for text messages) */}
-        {message?.kind === 'text' && message?.body ? (
-          <button
-            type="button"
-            onClick={handleCopyText}
-            className="w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-semibold text-[var(--ksl-text-primary)] hover:bg-[var(--ksl-surface-muted)] transition-colors cursor-pointer text-left"
-          >
-            {copied ? (
-              <>
-                <Check className="w-4 h-4 text-[var(--ksl-accent)]" />
-                <span className="text-[var(--ksl-accent)]">Copied!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-4 h-4 text-[var(--ksl-text-muted)]" />
-                <span>Copy text</span>
-              </>
-            )}
-          </button>
-        ) : null}
-
-        {/* Delete Action (if allowed) */}
-        {canDelete ? (
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onRequestDelete?.(message);
-            }}
-            className="w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-semibold text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-soft)] transition-colors cursor-pointer text-left"
-          >
-            <Trash2 className="w-4 h-4" />
-            <span>Delete message</span>
-          </button>
-        ) : null}
-      </div>
+          {/* Delete Action (if allowed) */}
+          {canDelete ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onRequestDelete?.(message);
+              }}
+              className="w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-semibold text-[var(--ksl-danger-text)] hover:bg-[var(--ksl-danger-soft)] transition-colors cursor-pointer text-left"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Delete message</span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 

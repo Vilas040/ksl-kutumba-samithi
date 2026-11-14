@@ -180,8 +180,7 @@ export function updateQuickReactionSlots(currentSlots, targetSlotIndex, newEmoji
  * - renderedHeightPx >= 168: 'full' (40px buttons, 8px gap)
  * - 112 <= renderedHeightPx < 168: 'compact' (32px buttons, 6px gap)
  * - renderedHeightPx < 112: 'collapsed' (single 36px '⋯' more button opening small menu)
- * - Desktop: Reply -> React -> Delete
- * - Touch: React -> Delete (no Reply, swipe handles it)
+ * - Desktop & Touch: Reply -> React -> (Delete if owner)
  */
 export function computeMediaButtonLayout(renderedHeightPx, isTouch, canDelete = false) {
   const height = typeof renderedHeightPx === 'number' ? renderedHeightPx : 200;
@@ -208,7 +207,7 @@ export function computeMediaButtonLayout(renderedHeightPx, isTouch, canDelete = 
     mode,
     buttonSizePx,
     gapPx,
-    showReply: !isTouch,
+    showReply: true,
     showReact: true,
     showDelete: Boolean(canDelete),
   };

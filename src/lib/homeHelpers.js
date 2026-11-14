@@ -152,7 +152,7 @@ export function computeHomeBalance({ dailyNetting, occasionEvents }) {
 
   if (Array.isArray(occasionEvents)) {
     for (const ev of occasionEvents) {
-      if (!ev || ev.kind !== 'occasion') continue;
+      if (!ev || (ev.kind && ev.kind !== 'occasion') || ev.status === 'closed') continue;
       let netPaise = 0n;
       try {
         netPaise = BigInt(ev.my_net_paise ?? 0);

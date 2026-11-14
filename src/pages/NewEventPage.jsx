@@ -126,7 +126,7 @@ export default function NewEventPage() {
 
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setSubmitError({ message: 'Give your event a name.', code: 'NAME_REQ' });
+      setSubmitError({ message: 'Please enter a name for your trip or outing before adding expenses.' });
       return;
     }
     if (trimmedName.length > MAX_EVENT_NAME_LENGTH) {
@@ -224,9 +224,6 @@ export default function NewEventPage() {
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <p className="font-semibold break-words">{submitError.message}</p>
-              {submitError.code ? (
-                <p className="text-[11px] opacity-80">Code: {submitError.code}</p>
-              ) : null}
             </div>
           </div>
         ) : null}
@@ -323,7 +320,7 @@ export default function NewEventPage() {
               No friends matched "{search}".
             </div>
           ) : (
-            <div className="space-y-2 max-h-[40dvh] overflow-y-auto pr-0.5">
+            <div className="space-y-2">
               {filteredMembers.map((member) => {
                 const isCreator = member.id === user?.id;
                 const checked = isCreator || selectedIds.includes(member.id);

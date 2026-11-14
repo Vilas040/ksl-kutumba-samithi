@@ -44,6 +44,7 @@ import {
   SheetModal,
   SubPageHeader,
   Tabs,
+  ThinButton,
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -301,12 +302,16 @@ export default function EventDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
 
+  const [activitySheetOpen, setActivitySheetOpen] = useState(() => {
+    return searchParams.get('tab') === 'activity';
+  });
+
   const [activeTab, setActiveTab] = useState(() => {
     const requested = searchParams.get('tab');
-    return ['expenses', 'balances', 'settle', 'activity', 'people'].includes(requested)
+    return ['expenses', 'balances', 'settle', 'people'].includes(requested)
       ? requested
       : 'expenses';
-  }); // 'expenses' | 'balances' | 'settle' | 'activity' | 'people'
+  }); // 'expenses' | 'balances' | 'settle' | 'people'
   const [event, setEvent] = useState(null);
   const [participants, setParticipants] = useState([]);
   const [expenses, setExpenses] = useState([]);
@@ -498,9 +503,11 @@ export default function EventDetailPage() {
   // Honor ?tab=settle (and other valid tab query parameters) when navigating from /settle
   useEffect(() => {
     const requested = searchParams.get('tab');
-    if (
+    if (requested === 'activity') {
+      setActivitySheetOpen(true);
+    } else if (
       requested &&
-      ['expenses', 'balances', 'settle', 'activity', 'people'].includes(requested)
+      ['expenses', 'balances', 'settle', 'people'].includes(requested)
     ) {
       setActiveTab(requested);
     }
@@ -677,6 +684,7 @@ export default function EventDetailPage() {
       }
 
       setStatusDialogOpen(false);
+      emitSettleUpdated();
       await loadEventData();
     } catch (err) {
       setActionError(
@@ -845,41 +853,40 @@ export default function EventDetailPage() {
         fallbackPath={isDailyMiniEvent ? '/daily' : '/expenses'}
         rightSlot={
           isCreator && !isDailyMiniEvent ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               {!renaming ? (
-                <button
-                  type="button"
+                <ThinButton
+                  variant="secondary"
+                  size="iconThin"
                   onClick={() => {
                     setRenameText(event.name);
                     setRenaming(true);
                   }}
-                  className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                  aria-label="Rename trip"
+                  title="Rename trip"
                 >
-                  <Edit3 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Rename</span>
-                </button>
+                  <Pencil className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                </ThinButton>
               ) : null}
 
-              <button
-                type="button"
+              <ThinButton
+                variant={isOpen ? 'secondary' : 'teal'}
                 onClick={() => setStatusDialogOpen(true)}
-                className={getButtonClasses({
-                  variant: isOpen ? 'secondary' : 'teal',
-                  size: 'sm',
-                })}
+                aria-label={isOpen ? 'Close trip' : 'Reopen trip'}
+                title={isOpen ? 'Close trip' : 'Reopen trip'}
               >
                 {isOpen ? (
                   <>
-                    <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Close</span>
                   </>
                 ) : (
                   <>
-                    <LockOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <LockOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Reopen</span>
                   </>
                 )}
-              </button>
+              </ThinButton>
             </div>
           ) : null
         }
@@ -925,8 +932,8 @@ export default function EventDetailPage() {
             </div>
           </form>
         ) : (
-          <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
-            <div className="space-y-2 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-w-0">
+            <div className="space-y-2 min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 {isOpen ? (
                   <Badge variant="saffron">Open</Badge>
@@ -949,28 +956,30 @@ export default function EventDetailPage() {
                     {pendingSettlements.length === 1 ? 'payment' : 'payments'}
                   </Badge>
                 ) : null}
+              </div>
 
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ksl-text-secondary)]">
+              <h1 className="text-[clamp(1.35rem,4vw,1.85rem)] font-bold text-[var(--ksl-text-primary)] leading-tight tracking-[-0.01em] break-words">
+                {event.name}
+              </h1>
+
+              <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-[var(--ksl-text-secondary)] font-medium">
+                <span className="inline-flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
                   <span>{formatEventDate(event.event_date)}</span>
                 </span>
-
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ksl-text-secondary)] ksl-num">
+                <span>&bull;</span>
+                <span className="inline-flex items-center gap-1.5 ksl-num">
                   <Users className="w-3.5 h-3.5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
                   <span>{participants.length} people</span>
                 </span>
               </div>
-
-              <h1 className="text-[clamp(1.4rem,4vw,2rem)] font-semibold text-[var(--ksl-text-primary)] leading-tight tracking-[-0.01em] break-words">
-                {event.name}
-              </h1>
             </div>
 
-            <div className="text-left sm:text-right shrink-0">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
+            <div className="sm:self-center p-3 sm:p-3.5 rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] shrink-0 flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--ksl-text-muted)]">
                 Total spent
               </p>
-              <p className="text-xl sm:text-2xl font-semibold text-[var(--ksl-text-primary)] ksl-num">
+              <p className="text-xl sm:text-2xl font-bold text-[var(--ksl-text-primary)] ksl-num">
                 {formatPaise(totalEventSpendPaise)}
               </p>
             </div>
@@ -1019,10 +1028,12 @@ export default function EventDetailPage() {
         </div>
       ) : null}
 
-      {/* 5 Scrollable Tabs (fits 320px+ with zero horizontal page overflow) */}
+      {/* 4 Compact Grid Tabs */}
       <Tabs
         ariaLabel="Trip sections"
-        activeId={activeTab}
+        layout="grid"
+        gridCols={4}
+        activeId={activeTab === 'activity' ? 'expenses' : activeTab}
         onChange={setActiveTab}
         items={[
           { id: 'expenses', label: 'Expenses', count: expenses.length, icon: Receipt },
@@ -1033,7 +1044,6 @@ export default function EventDetailPage() {
             count: pendingSettlements.length > 0 ? pendingSettlements.length : null,
             icon: ArrowLeftRight,
           },
-          { id: 'activity', label: 'Activity', count: null, icon: History },
           { id: 'people', label: 'People', count: participants.length, icon: Users },
         ]}
       />
@@ -1046,19 +1056,32 @@ export default function EventDetailPage() {
               Expenses ({expenses.length})
             </h2>
 
-            {isOpen ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingExpense(null);
-                  setExpenseSheetOpen(true);
-                }}
-                className={getButtonClasses({ variant: 'primary' })}
+            <div className="flex items-center gap-2 shrink-0">
+              <ThinButton
+                variant="secondary"
+                onClick={() => setActivitySheetOpen(true)}
+                aria-label="View trip activity log"
+                title="View trip activity log"
               >
-                <Plus className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>Add expense</span>
-              </button>
-            ) : null}
+                <History className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Activity</span>
+              </ThinButton>
+
+              {isOpen ? (
+                <ThinButton
+                  variant="primary"
+                  onClick={() => {
+                    setEditingExpense(null);
+                    setExpenseSheetOpen(true);
+                  }}
+                  aria-label="Add individual expense"
+                  title="Add individual expense"
+                >
+                  <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Add expense</span>
+                </ThinButton>
+              ) : null}
+            </div>
           </div>
 
           {expenses.length === 0 ? (
@@ -1217,8 +1240,8 @@ export default function EventDetailPage() {
                                 </span>
 
                                 {isOpenDispute && canResolveDispute ? (
-                                  <button
-                                    type="button"
+                                  <ThinButton
+                                    variant="secondary"
                                     onClick={() =>
                                       setDisputeSheetState({
                                         open: true,
@@ -1228,14 +1251,10 @@ export default function EventDetailPage() {
                                         dispute: d,
                                       })
                                     }
-                                    className={getButtonClasses({
-                                      variant: 'secondary',
-                                      size: 'sm',
-                                      className: 'text-[var(--ksl-accent-text)]',
-                                    })}
+                                    className="text-[var(--ksl-accent-text)]"
                                   >
                                     Resolve dispute
-                                  </button>
+                                  </ThinButton>
                                 ) : null}
                               </div>
                               <p className="break-words text-[var(--ksl-text-primary)]">
@@ -1269,9 +1288,10 @@ export default function EventDetailPage() {
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <ThinButton
+                          variant="secondary"
+                          size="iconThin"
                           aria-label={`Flag expense ${ex.title}`}
                           title="Flag expense"
                           onClick={() =>
@@ -1283,32 +1303,33 @@ export default function EventDetailPage() {
                               dispute: null,
                             })
                           }
-                          className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-warn-soft)] text-[var(--ksl-text-secondary)] hover:text-[var(--ksl-warn-text)] inline-flex items-center justify-center cursor-pointer transition-colors"
                         >
-                          <Flag className="w-5 h-5 shrink-0" aria-hidden="true" />
-                        </button>
+                          <Flag className="w-3.5 h-3.5 shrink-0 text-[var(--ksl-text-secondary)]" aria-hidden="true" />
+                        </ThinButton>
 
                         {isMine && isOpen ? (
                           <>
-                            <button
-                              type="button"
+                            <ThinButton
+                              variant="secondary"
                               onClick={() => {
                                 setEditingExpense(ex);
                                 setExpenseSheetOpen(true);
                               }}
-                              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                              aria-label="Edit expense"
+                              title="Edit expense"
                             >
                               <Pencil className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                               <span>Edit</span>
-                            </button>
-                            <button
-                              type="button"
+                            </ThinButton>
+                            <ThinButton
+                              variant="dangerSoft"
                               onClick={() => setDeleteExpenseTarget(ex)}
-                              className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
+                              aria-label="Delete expense"
+                              title="Delete expense"
                             >
                               <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                               <span>Delete</span>
-                            </button>
+                            </ThinButton>
                           </>
                         ) : null}
                       </div>
@@ -1324,30 +1345,6 @@ export default function EventDetailPage() {
       {/* TAB 2: BALANCES */}
       {activeTab === 'balances' ? (
         <div role="tabpanel" className="space-y-5">
-          <Card variant="subtle" padding="p-4 sm:p-5" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5 min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
-                Total spent on trip
-              </p>
-              <p className="text-2xl font-semibold text-[var(--ksl-text-primary)] ksl-num">
-                {formatPaise(totalEventSpendPaise)}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-xs text-[var(--ksl-text-secondary)] max-w-xs break-words">
-                Balances reflect confirmed payments only. Pending payments wait until receiver confirms.
-              </p>
-              <button
-                type="button"
-                onClick={() => setActiveTab('settle')}
-                className={getButtonClasses({ variant: 'primary', size: 'sm', className: 'shrink-0' })}
-              >
-                <ArrowLeftRight className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>Go to Settle up</span>
-              </button>
-            </div>
-          </Card>
-
           {whoOwesWhomState.error ? (
             <div
               role="alert"
@@ -1407,8 +1404,8 @@ export default function EventDetailPage() {
                           {formatPaise(tr.amount_paise)}
                         </span>
                         {youOwe && isOpen ? (
-                          <button
-                            type="button"
+                          <ThinButton
+                            variant="primary"
                             onClick={() =>
                               setSettleSheetState({
                                 open: true,
@@ -1416,10 +1413,10 @@ export default function EventDetailPage() {
                                 amountPaise: tr.amount_paise,
                               })
                             }
-                            className={getButtonClasses({ variant: 'primary', size: 'sm' })}
+                            aria-label={`Pay ${tr.to_name} ${formatPaise(tr.amount_paise)}`}
                           >
                             Pay
-                          </button>
+                          </ThinButton>
                         ) : null}
                       </div>
                     </div>
@@ -1467,9 +1464,26 @@ export default function EventDetailPage() {
                         <span className="font-semibold break-words">{toLabel}</span>
                       </div>
 
-                      <Badge variant="saffron" icon={ArrowUpRight} className="ksl-num shrink-0">
-                        Owes {formatPaise(tr.amount_paise)}
-                      </Badge>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Badge variant="saffron" icon={ArrowUpRight} className="ksl-num">
+                          Owes {formatPaise(tr.amount_paise)}
+                        </Badge>
+                        {tr.from_user_id === user?.id && isOpen ? (
+                          <ThinButton
+                            variant="primary"
+                            onClick={() =>
+                              setSettleSheetState({
+                                open: true,
+                                receiverId: tr.to_user_id,
+                                amountPaise: tr.amount_paise,
+                              })
+                            }
+                            aria-label={`Pay ${toLabel} ${formatPaise(tr.amount_paise)}`}
+                          >
+                            Pay
+                          </ThinButton>
+                        ) : null}
+                      </div>
                     </div>
                   );
                 })}
@@ -1885,10 +1899,9 @@ export default function EventDetailPage() {
               description="Every added expense, settlement, dispute, or participant change shows up here."
             />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {activities.map((act) => {
                 const timeInfo = formatActivityTime(act.created_at);
-                const showExact = Boolean(expandedTimestamps[act.id]);
                 const summary = formatActivityDescription(act, {
                   currentUserId: user?.id,
                   nameMap: allKnownNameMap,
@@ -1899,28 +1912,23 @@ export default function EventDetailPage() {
                 return (
                   <div
                     key={act.id}
-                    className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0 shadow-ksl-sm"
+                    className="rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center justify-between gap-3 min-w-0 shadow-ksl-sm"
                   >
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1 truncate">
                       {isDailyAct ? <Badge variant="teal">Daily</Badge> : null}
-                      <p className="text-sm font-semibold text-[var(--ksl-text-primary)] break-words min-w-0">
+                      <p className="text-xs sm:text-sm font-medium text-[var(--ksl-text-primary)] break-words min-w-0">
                         {summary}
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedTimestamps((prev) => ({
-                          ...prev,
-                          [act.id]: !prev[act.id],
-                        }))
-                      }
-                      aria-expanded={showExact}
-                      className="min-h-[44px] px-3 py-1.5 rounded-xl bg-[var(--ksl-surface-muted)] hover:bg-[var(--ksl-surface-hover)] text-xs font-semibold text-[var(--ksl-text-secondary)] self-start sm:self-center shrink-0 cursor-pointer ksl-num transition-colors"
-                    >
-                      {showExact ? timeInfo.absolute : timeInfo.relative}
-                    </button>
+                    <div className="text-right shrink-0 whitespace-nowrap pl-2">
+                      <p className="text-xs font-semibold text-[var(--ksl-text-primary)] ksl-num">
+                        {timeInfo.absolute}
+                      </p>
+                      <p className="text-[10px] text-[var(--ksl-text-muted)]">
+                        {timeInfo.relative}
+                      </p>
+                    </div>
                   </div>
                 );
               })}
@@ -1929,7 +1937,7 @@ export default function EventDetailPage() {
         </div>
       ) : null}
 
-      {/* TAB 5: PEOPLE */}
+      {/* TAB 4: PEOPLE */}
       {activeTab === 'people' ? (
         <div role="tabpanel" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1945,18 +1953,18 @@ export default function EventDetailPage() {
             </div>
 
             {isCreator && isOpen ? (
-              <button
-                type="button"
+              <ThinButton
+                variant="primary"
                 onClick={() => setAddPeopleOpen(true)}
-                className={getButtonClasses({ variant: 'primary' })}
+                aria-label="Add people to trip"
               >
-                <UserPlus className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <UserPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Add people</span>
-              </button>
+              </ThinButton>
             ) : null}
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2">
             {participants.map((person) => {
               const isMe = person.user_id === user?.id;
               const canTryRemove =
@@ -1966,34 +1974,34 @@ export default function EventDetailPage() {
               return (
                 <div
                   key={person.user_id}
-                  className="rounded-2xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] p-4 flex flex-wrap items-center justify-between gap-3 min-w-0 shadow-ksl-sm"
+                  className="rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] px-3 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3 min-w-0 shadow-ksl-sm"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1 truncate">
                     <Avatar
                       src={person.avatar_url}
                       name={person.display_name}
-                      sizeClass="w-11 h-11 text-sm"
+                      sizeClass="w-9 h-9 sm:w-10 sm:h-10 text-xs shrink-0"
                     />
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="font-semibold text-sm sm:text-base text-[var(--ksl-text-primary)] truncate">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <p className="font-semibold text-sm text-[var(--ksl-text-primary)] truncate">
                           {person.display_name}
                           {isMe ? ' (You)' : ''}
                         </p>
                         {person.is_creator ? (
-                          <Badge variant="info">Creator</Badge>
+                          <Badge variant="info">Host</Badge>
                         ) : null}
                       </div>
-                      <p className="text-xs text-[var(--ksl-text-muted)]">
+                      <p className="text-[11px] text-[var(--ksl-text-muted)] truncate">
                         {formatRoleLabel(person.role)}
-                        {blockedByExpense ? ' · Has expenses or payments' : ''}
+                        {blockedByExpense ? ' · In expenses' : ''}
                       </p>
                     </div>
                   </div>
 
                   {canTryRemove ? (
-                    <button
-                      type="button"
+                    <ThinButton
+                      variant={blockedByExpense ? 'secondary' : 'dangerSoft'}
                       disabled={blockedByExpense}
                       title={
                         blockedByExpense
@@ -2001,23 +2009,10 @@ export default function EventDetailPage() {
                           : 'Remove participant'
                       }
                       onClick={() => setRemovePersonTarget(person)}
-                      className={
-                        blockedByExpense
-                          ? getButtonClasses({
-                              variant: 'secondary',
-                              size: 'sm',
-                              className: 'opacity-70 cursor-not-allowed shrink-0',
-                            })
-                          : getButtonClasses({
-                              variant: 'dangerSoft',
-                              size: 'sm',
-                              className: 'shrink-0',
-                            })
-                      }
                     >
-                      <UserMinus className="w-5 h-5 shrink-0" aria-hidden="true" />
+                      <UserMinus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>{blockedByExpense ? 'In expense' : 'Remove'}</span>
-                    </button>
+                    </ThinButton>
                   ) : null}
                 </div>
               );
@@ -2104,6 +2099,59 @@ export default function EventDetailPage() {
         }}
       />
 
+      {/* Activity Log Sheet */}
+      <SheetModal
+        open={activitySheetOpen}
+        onClose={() => setActivitySheetOpen(false)}
+        title="Trip Activity"
+        subtitle={`${event.name} · ${activities.length} updates`}
+      >
+        <div className="space-y-3 py-2">
+          {activities.length === 0 ? (
+            <EmptyState
+              illustration="ledger"
+              title="No activity recorded yet"
+              description="Every added expense, settlement, dispute, or participant change shows up here."
+            />
+          ) : (
+            <div className="space-y-2">
+              {activities.map((act) => {
+                const timeInfo = formatActivityTime(act.created_at);
+                const summary = formatActivityDescription(act, {
+                  currentUserId: user?.id,
+                  nameMap: allKnownNameMap,
+                });
+                const isDailyAct =
+                  isDailyMiniEvent || act.details?.event_kind === 'daily';
+
+                return (
+                  <div
+                    key={act.id}
+                    className="rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-center justify-between gap-3 min-w-0 shadow-ksl-sm"
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-1 truncate">
+                      {isDailyAct ? <Badge variant="teal">Daily</Badge> : null}
+                      <p className="text-xs sm:text-sm font-medium text-[var(--ksl-text-primary)] break-words min-w-0">
+                        {summary}
+                      </p>
+                    </div>
+
+                    <div className="text-right shrink-0 whitespace-nowrap pl-2">
+                      <p className="text-xs font-semibold text-[var(--ksl-text-primary)] ksl-num">
+                        {timeInfo.absolute}
+                      </p>
+                      <p className="text-[10px] text-[var(--ksl-text-muted)]">
+                        {timeInfo.relative}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </SheetModal>
+
       {/* Confirm Close / Reopen Event */}
       <ConfirmDialog
         open={statusDialogOpen}
@@ -2112,10 +2160,10 @@ export default function EventDetailPage() {
           isOpen
             ? closeBlockersCount > 0
               ? `Before closing, please clear ${openDisputes.length} open dispute(s) and ${pendingSettlements.length} pending payment(s).`
-              : 'Closing marks this trip as read-only so no one can add, edit, or settle expenses until you reopen it.'
+              : 'Closing this trip marks it closed and read-only across all members\' views. No more expenses or settlements can be added until reopened, and outstanding pending balances will be cleared.'
             : 'Reopening lets participants add new expenses, record payments, and update their own expenses again.'
         }
-        confirmLabel={isOpen ? 'Close trip' : 'Reopen trip'}
+        confirmLabel={isOpen ? 'Close trip for everyone' : 'Reopen trip'}
         destructive={false}
         busy={statusBusy}
         onCancel={() => setStatusDialogOpen(false)}

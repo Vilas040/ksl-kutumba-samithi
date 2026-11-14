@@ -47,6 +47,12 @@ export default function SheetModal({
 
     function handleContentTouchMove(e) {
       if (e.touches?.length === 1) {
+        // Never block text selection or cursor movement inside text inputs or textareas
+        const isTextInput =
+          e.target.matches?.('input, textarea, [contenteditable="true"]') ||
+          e.target.closest?.('input, textarea, [contenteditable="true"]');
+        if (isTextInput) return;
+
         const dx = Math.abs(e.touches[0].clientX - touchStartRef.current.x);
         const dy = Math.abs(e.touches[0].clientY - touchStartRef.current.y);
 
@@ -132,7 +138,7 @@ export default function SheetModal({
 
         <div
           ref={contentRef}
-          className="flex-1 overflow-y-auto overflow-x-hidden max-w-full pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] py-4 space-y-4 overscroll-contain"
+          className="flex-1 overflow-y-auto overflow-x-hidden max-w-full pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] py-4 space-y-4 overscroll-contain select-text"
           style={{
             touchAction: 'pan-y',
             WebkitOverflowScrolling: 'touch',

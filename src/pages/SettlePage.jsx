@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Bell,
   Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -218,9 +219,10 @@ export default function SettlePage() {
     return map;
   }, [pendingList, user?.id]);
 
-  // Trips & events where caller currently has a non-zero balance (occasions only)
+  // Trips & events where caller currently has a non-zero balance (open occasions only)
   const unsettledOccasions = useMemo(() => {
     return occasionEvents.filter((ev) => {
+      if (ev?.status === 'closed') return false; // Closed events are completed/read-only
       try {
         return BigInt(ev?.my_net_paise ?? 0) !== 0n;
       } catch {
@@ -853,14 +855,14 @@ export default function SettlePage() {
 
                   return (
                     <Card key={pair.other_user_id} className="space-y-3" padding="p-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center justify-between gap-3 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0 flex-1 truncate">
                           <Avatar
                             src={pair.avatar_url}
                             name={pair.display_name}
-                            sizeClass="w-11 h-11 text-sm"
+                            sizeClass="w-11 h-11 text-sm shrink-0"
                           />
-                          <div className="min-w-0 space-y-0.5">
+                          <div className="min-w-0 flex-1 space-y-0.5">
                             <p className="text-base font-semibold text-[var(--ksl-text-primary)] truncate">
                               {pair.display_name}
                             </p>
@@ -876,19 +878,36 @@ export default function SettlePage() {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          <span className="text-lg font-semibold text-[var(--ksl-accent-text)] ksl-num">
+                        <div className="flex items-center gap-2.5 shrink-0 ml-2 whitespace-nowrap">
+                          <span className="text-base sm:text-lg font-semibold text-[var(--ksl-accent-text)] ksl-num">
                             {formatPaise(pair.net_paise)}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleOpenRemind(pair)}
                             disabled={Boolean(remindedMap[pair.other_user_id])}
-                            aria-label={`Send reminder to ${pair.display_name}`}
-                            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                            aria-label={
+                              remindedMap[pair.other_user_id]
+                                ? `Reminder sent to ${pair.display_name}`
+                                : `Send reminder to ${pair.display_name}`
+                            }
+                            className={`min-h-[32px] h-[32px] px-2.5 py-1 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-all shadow-sm shrink-0 whitespace-nowrap ${
+                              remindedMap[pair.other_user_id]
+                                ? 'bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-muted)] border border-[var(--ksl-border)] cursor-default'
+                                : 'bg-[var(--ksl-accent)] text-[var(--ksl-on-accent)] active:scale-95 cursor-pointer'
+                            }`}
                           >
-                            <Bell className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>{remindedMap[pair.other_user_id] ? 'Reminded' : 'Remind'}</span>
+                            {remindedMap[pair.other_user_id] ? (
+                              <>
+                                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Sent</span>
+                              </>
+                            ) : (
+                              <>
+                                <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Remind</span>
+                              </>
+                            )}
                           </button>
                         </div>
                       </div>

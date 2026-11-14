@@ -1,4 +1,9 @@
-export { default as Button, getButtonClasses } from './Button';
+export {
+  default as Button,
+  getButtonClasses,
+  ThinButton,
+  THIN_BUTTON_CLASSES,
+} from './Button';
 export {
   CONTROL_INPUT_CLASSES,
   InputField,

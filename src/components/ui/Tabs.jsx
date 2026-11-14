@@ -34,9 +34,9 @@ export default function Tabs({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(id)}
-            className={`min-h-[44px] rounded-xl flex items-center justify-center gap-1 text-xs sm:text-sm font-bold transition-colors duration-150 cursor-pointer ${
+            className={`min-h-[42px] sm:min-h-[44px] rounded-xl flex items-center justify-center gap-1 text-xs sm:text-sm font-bold transition-colors duration-150 cursor-pointer ${
               isGrid
-                ? 'w-full min-w-0 px-1 sm:px-2 py-2'
+                ? 'w-full min-w-0 px-1 sm:px-2 py-1.5 sm:py-2'
                 : 'shrink-0 px-3.5 sm:px-4 py-2 whitespace-nowrap'
             } ${
               active
@@ -44,11 +44,11 @@ export default function Tabs({
                 : 'text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface)]/80 hover:text-[var(--ksl-text-primary)]'
             }`}
           >
-            {Icon ? <Icon className="w-4 h-4 shrink-0" aria-hidden="true" /> : null}
-            <span className={isGrid ? 'truncate' : ''}>{label}</span>
+            {Icon ? <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" /> : null}
+            <span className={isGrid ? 'truncate min-w-0' : ''}>{label}</span>
             {count !== null && count !== undefined ? (
               <span
-                className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] sm:text-[11px] font-bold inline-flex items-center justify-center shrink-0 ksl-num ${
+                className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] sm:text-[11px] font-bold inline-flex items-center justify-center shrink-0 tabular-nums ksl-num ${
                   active
                     ? 'bg-[var(--ksl-on-accent)] text-[var(--ksl-accent-text)]'
                     : 'bg-[var(--ksl-surface)] text-[var(--ksl-text-secondary)]'

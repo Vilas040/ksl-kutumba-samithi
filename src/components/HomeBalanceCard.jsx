@@ -124,30 +124,21 @@ export default function HomeBalanceCard() {
   let Icon = CheckCircle2;
   let iconBg = 'bg-[var(--primary)]/15 text-[var(--link)]';
 
-  if (status === 'receive') {
-    title = `You get ${formatPaise(netPaise)}`;
-    titleColor = 'text-[var(--accent-green-text)]';
-    subtitle =
-      totalOwePaise > 0n
-        ? `${formatPaise(totalReceivePaise)} incoming · ${formatPaise(totalOwePaise)} to pay`
-        : 'Across your daily expenses and trips';
-    Icon = TrendingUp;
-    iconBg = 'bg-[var(--accent-green)]/15 text-[var(--accent-green-text)]';
-  } else if (status === 'owe') {
-    title = `You owe ${formatPaise(-netPaise)}`;
+  if (status === 'owe') {
+    title = `You owe ${formatPaise(totalOwePaise)}`;
     titleColor = 'text-[var(--accent-red-text)]';
     subtitle =
       totalReceivePaise > 0n
-        ? `${formatPaise(totalReceivePaise)} incoming · ${formatPaise(totalOwePaise)} to pay`
-        : 'Across your daily expenses and trips';
+        ? `${formatPaise(totalReceivePaise)} will be received`
+        : 'Pending balances to pay';
     Icon = TrendingDown;
     iconBg = 'bg-[var(--accent-red)]/15 text-[var(--accent-red-text)]';
-  } else if (status === 'balanced') {
-    title = 'All settled (₹0 net)';
-    titleColor = 'text-[var(--text)]';
-    subtitle = `${formatPaise(totalReceivePaise)} incoming · ${formatPaise(totalOwePaise)} to pay`;
-    Icon = Coins;
-    iconBg = 'bg-[var(--primary)]/15 text-[var(--link)]';
+  } else if (status === 'receive') {
+    title = `You get ${formatPaise(totalReceivePaise)}`;
+    titleColor = 'text-[var(--accent-green-text)]';
+    subtitle = 'From friends across KSL';
+    Icon = TrendingUp;
+    iconBg = 'bg-[var(--accent-green)]/15 text-[var(--accent-green-text)]';
   }
 
   return (

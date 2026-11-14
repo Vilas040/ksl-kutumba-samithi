@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
+  BarChart3,
   Calendar,
   ChevronLeft,
   ChevronRight,
@@ -16,12 +17,14 @@ import {
 import ConfirmDialog from '../components/ConfirmDialog';
 import DailyDetailSheet from '../components/DailyDetailSheet';
 import DailyExpenseSheet from '../components/DailyExpenseSheet';
+import DailySpendAnalysisSheet from '../components/DailySpendAnalysisSheet';
 import {
   Badge,
   Card,
   CardListSkeleton,
   EmptyState,
   SubPageHeader,
+  ThinButton,
   getButtonClasses,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -80,6 +83,7 @@ export default function DailyPage() {
   const [error, setError] = useState(null);
 
   const [addSheetOpen, setAddSheetOpen] = useState(false);
+  const [analysisOpen, setAnalysisOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
   const [detailEntry, setDetailEntry] = useState(null);
   const [deletingEntry, setDeletingEntry] = useState(null);
@@ -208,15 +212,35 @@ export default function DailyPage() {
         title="Daily expense"
         fallbackPath="/"
         rightSlot={
-          selectedDay !== todayIst ? (
-            <button
-              type="button"
-              onClick={() => setSelectedDay(todayIst)}
-              className={getButtonClasses({ variant: 'soft', size: 'sm' })}
+          <div className="flex items-center gap-1.5">
+            {selectedDay !== todayIst ? (
+              <ThinButton
+                variant="secondary"
+                onClick={() => setSelectedDay(todayIst)}
+                aria-label="Jump to Today"
+              >
+                Today
+              </ThinButton>
+            ) : null}
+            <ThinButton
+              variant="secondary"
+              size="iconThin"
+              onClick={() => setSelectedDay((d) => shiftIsoDate(d, -1))}
+              aria-label="Previous day"
+              title="Previous day"
             >
-              Today
-            </button>
-          ) : null
+              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            </ThinButton>
+            <ThinButton
+              variant="secondary"
+              size="iconThin"
+              onClick={() => setSelectedDay((d) => shiftIsoDate(d, 1))}
+              aria-label="Next day"
+              title="Next day"
+            >
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </ThinButton>
+          </div>
         }
       />
 
@@ -226,18 +250,6 @@ export default function DailyPage() {
           <Badge variant="saffron" icon={Receipt}>
             Daily Expense · IST
           </Badge>
-
-          <div className="flex items-center gap-2">
-            {selectedDay !== todayIst ? (
-              <button
-                type="button"
-                onClick={() => setSelectedDay(todayIst)}
-                className={getButtonClasses({ variant: 'soft', size: 'sm' })}
-              >
-                Today
-              </button>
-            ) : null}
-          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -326,6 +338,20 @@ export default function DailyPage() {
 
       {/* Day Summary Card */}
       <Card variant="elevated" className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ksl-text-muted)]">
+            Day summary
+          </p>
+          <ThinButton
+            variant="secondary"
+            onClick={() => setAnalysisOpen(true)}
+            title="View weekly spend analysis"
+          >
+            <BarChart3 className="w-3.5 h-3.5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
+            <span>View spend analysis</span>
+          </ThinButton>
+        </div>
+
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-[var(--ksl-accent-soft)]/55 border border-[var(--ksl-border)] p-3.5 min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]">
@@ -597,6 +623,14 @@ export default function DailyPage() {
           setAddSheetOpen(true);
         }}
         onChanged={loadDay}
+      />
+
+      {/* Weekly Spend Analysis Sheet */}
+      <DailySpendAnalysisSheet
+        open={analysisOpen}
+        onClose={() => setAnalysisOpen(false)}
+        currentUserId={user?.id}
+        fallbackEntries={entries}
       />
 
       {/* Delete Expense Confirm Dialog */}

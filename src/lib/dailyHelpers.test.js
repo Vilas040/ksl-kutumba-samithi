@@ -64,6 +64,12 @@ describe('DAILY_TEMPLATES & member sorting', () => {
       'dinner',
       'snacks',
       'cigarette',
+      'shopping',
+      'petrol',
+      'metro',
+      'bus',
+      'auto',
+      'fees',
       'other',
     ]);
     for (const tpl of DAILY_TEMPLATES) {

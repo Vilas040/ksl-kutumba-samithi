@@ -170,13 +170,12 @@ export function computeHomeBalance({ dailyNetting, occasionEvents }) {
 
   const netPaise = totalReceivePaise - totalOwePaise;
 
+  // Strictly prioritize debts owed to others
   let status = 'settled';
-  if (netPaise > 0n) {
-    status = 'receive';
-  } else if (netPaise < 0n) {
+  if (totalOwePaise > 0n) {
     status = 'owe';
-  } else if (totalOwePaise > 0n && totalReceivePaise > 0n) {
-    status = 'balanced';
+  } else if (totalReceivePaise > 0n) {
+    status = 'receive';
   }
 
   return {

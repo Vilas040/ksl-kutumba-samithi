@@ -20,7 +20,7 @@ import {
   LockOpen,
   Pencil,
   Plus,
-  Receipt,
+  ReceiptText,
   Search,
   ShieldCheck,
   Trash2,
@@ -1036,11 +1036,11 @@ export default function EventDetailPage() {
         activeId={activeTab === 'activity' ? 'expenses' : activeTab}
         onChange={setActiveTab}
         items={[
-          { id: 'expenses', label: 'Expenses', count: expenses.length, icon: Receipt },
+          { id: 'expenses', label: 'Expenses', count: expenses.length, icon: ReceiptText },
           { id: 'balances', label: 'Balances', count: null, icon: IndianRupee },
           {
             id: 'settle',
-            label: 'Settle up',
+            label: 'Settle',
             count: pendingSettlements.length > 0 ? pendingSettlements.length : null,
             icon: ArrowLeftRight,
           },
@@ -1458,32 +1458,15 @@ export default function EventDetailPage() {
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0 text-sm sm:text-base text-[var(--ksl-text-primary)]">
                         <span className="font-semibold break-words">{fromLabel}</span>
                         <span className="text-[var(--ksl-text-muted)] text-xs sm:text-sm inline-flex items-center gap-1">
-                          <span>owes</span>
+                          <span>{tr.from_user_id === user?.id ? 'owe' : 'owes'}</span>
                           <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         </span>
                         <span className="font-semibold break-words">{toLabel}</span>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <Badge variant="saffron" icon={ArrowUpRight} className="ksl-num">
-                          Owes {formatPaise(tr.amount_paise)}
-                        </Badge>
-                        {tr.from_user_id === user?.id && isOpen ? (
-                          <ThinButton
-                            variant="primary"
-                            onClick={() =>
-                              setSettleSheetState({
-                                open: true,
-                                receiverId: tr.to_user_id,
-                                amountPaise: tr.amount_paise,
-                              })
-                            }
-                            aria-label={`Pay ${toLabel} ${formatPaise(tr.amount_paise)}`}
-                          >
-                            Pay
-                          </ThinButton>
-                        ) : null}
-                      </div>
+                      <Badge variant="saffron" icon={ArrowUpRight} className="ksl-num shrink-0">
+                        {formatPaise(tr.amount_paise)}
+                      </Badge>
                     </div>
                   );
                 })}

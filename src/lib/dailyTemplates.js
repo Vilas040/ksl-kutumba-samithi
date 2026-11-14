@@ -1,10 +1,16 @@
 import {
+  Bus,
+  CarTaxiFront,
   Cigarette,
   Coffee,
   Cookie,
+  Fuel,
+  GraduationCap,
   Moon,
+  ShoppingBag,
   Sunrise,
   Tag,
+  Train,
   Utensils,
 } from 'lucide-react';
 
@@ -20,6 +26,12 @@ export const DAILY_TEMPLATES = [
   { key: 'dinner', label: 'Dinner', icon: Moon },
   { key: 'snacks', label: 'Snacks', icon: Cookie },
   { key: 'cigarette', label: 'Cigarette', icon: Cigarette },
+  { key: 'shopping', label: 'Shopping', icon: ShoppingBag },
+  { key: 'petrol', label: 'Petrol', icon: Fuel },
+  { key: 'metro', label: 'Metro', icon: Train },
+  { key: 'bus', label: 'Bus', icon: Bus },
+  { key: 'auto', label: 'Auto', icon: CarTaxiFront },
+  { key: 'fees', label: 'Fees', icon: GraduationCap },
   { key: 'other', label: 'Other', icon: Tag },
 ];
 

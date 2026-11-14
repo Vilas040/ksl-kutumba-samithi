@@ -101,18 +101,28 @@ describe('computeHomeBalance', () => {
     expect(res.netPaise).toBe(0n);
   });
 
-  it('computes receive state when incoming is greater', () => {
+  it('prioritizes owe state whenever user owes money, even if incoming is greater', () => {
     const res = computeHomeBalance({
       dailyNetting: { totalOwedPaise: 2000, totalReceivePaise: 5000 },
       occasionEvents: [{ kind: 'occasion', my_net_paise: 1000 }],
     });
     // totalReceive = 5000 + 1000 = 6000
     // totalOwe = 2000
-    // net = 4000
-    expect(res.status).toBe('receive');
+    // Strictly prioritize debts owed to others
+    expect(res.status).toBe('owe');
     expect(res.netPaise).toBe(4000n);
     expect(res.totalReceivePaise).toBe(6000n);
     expect(res.totalOwePaise).toBe(2000n);
+  });
+
+  it('computes receive state when user owes nothing and incoming is greater than zero', () => {
+    const res = computeHomeBalance({
+      dailyNetting: { totalOwedPaise: 0, totalReceivePaise: 5000 },
+      occasionEvents: [{ kind: 'occasion', my_net_paise: 1000 }],
+    });
+    expect(res.status).toBe('receive');
+    expect(res.totalReceivePaise).toBe(6000n);
+    expect(res.totalOwePaise).toBe(0n);
   });
 
   it('computes owe state when outgoing is greater', () => {

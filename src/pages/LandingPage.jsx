@@ -11,7 +11,7 @@ import BrandMark from '../components/BrandMark';
 import ShortcutTiles from '../components/ShortcutTiles';
 import NotificationCarousel from '../components/NotificationCarousel';
 import HomeBalanceCard from '../components/HomeBalanceCard';
-import OnThisDayCard from '../components/OnThisDayCard';
+import DailySpendLeaderboardCard from '../components/DailySpendLeaderboardCard';
 import NextBirthdayCard from '../components/NextBirthdayCard';
 import { LANDING_CONTENT } from '../content/landing';
 import { useAuth } from '../hooks/useAuth';
@@ -607,8 +607,8 @@ export default function LandingPage() {
           {/* ---------- 2. Balance Card (members and admins only) ---------- */}
           {isMemberOrAdmin ? <HomeBalanceCard /> : null}
 
-          {/* ---------- 3. On This Day (all logged-in roles: visitor, member, admin) ---------- */}
-          <OnThisDayCard />
+          {/* ---------- 3. Monthly Daily Spenders Carousel ---------- */}
+          <DailySpendLeaderboardCard />
 
           {/* ---------- 4. Next Birthday (members and admins only) ---------- */}
           {isMemberOrAdmin ? <NextBirthdayCard /> : null}

@@ -656,17 +656,62 @@ export default function DailyExpenseSheet({
           </div>
         ) : null}
 
-        {/* 1. Template Grid (3 per row, >= 44px tall) + Title */}
-        <div className="space-y-3">
+        {/* 1. Amount in rupees (Prominent Plain View) */}
+        <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-[var(--ksl-text-primary)]">What did you spend on?</span>
-            <span className="text-xs text-[var(--ksl-text-muted)]">Quick pick</span>
+            <label
+              htmlFor="daily-expense-amount"
+              className="block text-sm font-bold text-[var(--ksl-text-primary)]"
+            >
+              Amount (₹)
+            </label>
+            {parsedTotal.paise !== null ? (
+              <span className="text-xs font-bold text-[var(--ksl-accent-text)] ksl-num">
+                {formatPaise(parsedTotal.paise)}
+              </span>
+            ) : null}
+          </div>
+          <div className="relative">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-[var(--ksl-text-muted)] pointer-events-none">
+              ₹
+            </span>
+            <input
+              id="daily-expense-amount"
+              type="text"
+              inputMode="decimal"
+              value={amountText}
+              onChange={(e) => handleAmountChange(e.target.value)}
+              onFocus={scrollInputIntoView}
+              placeholder="e.g. 60 or 150"
+              required
+              autoFocus
+              className={`${CONTROL_INPUT_CLASSES} pl-8 font-bold text-xl sm:text-2xl ksl-num`}
+            />
+          </div>
+          {parsedTotal.error && amountText.trim() ? (
+            <p className="text-xs font-semibold text-[var(--ksl-danger-text)]">
+              {parsedTotal.error}
+            </p>
+          ) : (
+            <p className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+              Up to 2 decimals, max ₹10,00,000
+            </p>
+          )}
+        </div>
+
+        {/* 2. Quick Pick Category Pills (Horizontal Scroll, Never Swallows Vertical Space) */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--ksl-text-muted)]">
+              Category
+            </span>
+            <span className="text-[11px] text-[var(--ksl-text-muted)]">Swipe for more</span>
           </div>
 
           <div
             role="radiogroup"
-            aria-label="Daily expense templates"
-            className="grid grid-cols-3 gap-2"
+            aria-label="Daily expense categories"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1"
           >
             {DAILY_TEMPLATES.map((tpl) => {
               const Icon = tpl.icon;
@@ -678,84 +723,49 @@ export default function DailyExpenseSheet({
                   role="radio"
                   aria-checked={active}
                   onClick={() => handleSelectTemplate(tpl)}
-                  className={`min-h-[56px] px-2 py-2.5 rounded-2xl border flex flex-col items-center justify-center gap-1 text-center transition-colors cursor-pointer ${
+                  className={`min-h-[34px] px-3 py-1 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-all cursor-pointer ${
                     active
-                      ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-ksl-sm'
+                      ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)] shadow-sm scale-[1.02]'
                       : 'bg-[var(--ksl-surface-muted)] border-[var(--ksl-border)] text-[var(--ksl-text-primary)] hover:border-[var(--ksl-border-strong)]'
                   }`}
                 >
-                  <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span className="text-xs font-bold leading-tight truncate max-w-full">
-                    {tpl.label}
-                  </span>
+                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{tpl.label}</span>
                 </button>
               );
             })}
           </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="daily-expense-title"
-                className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]"
-              >
-                Title
-              </label>
-              <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
-                {title.length}/{MAX_EXPENSE_TITLE_LENGTH}
-              </span>
-            </div>
-            <input
-              ref={titleInputRef}
-              id="daily-expense-title"
-              type="text"
-              maxLength={MAX_EXPENSE_TITLE_LENGTH}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              onFocus={scrollInputIntoView}
-              placeholder={
-                category === 'other'
-                  ? 'e.g., Auto fare, Filter coffee, Water bottle'
-                  : 'e.g., Tea'
-              }
-              required
-              className={CONTROL_INPUT_CLASSES}
-            />
-          </div>
         </div>
 
-        {/* 2. Amount in rupees */}
+        {/* 3. Title input */}
         <div className="space-y-1.5">
-          <label
-            htmlFor="daily-expense-amount"
-            className="block text-sm font-bold text-[var(--ksl-text-primary)]"
-          >
-            Amount (₹)
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="daily-expense-title"
+              className="text-xs font-bold uppercase tracking-wide text-[var(--ksl-text-muted)]"
+            >
+              Title
+            </label>
+            <span className="text-xs text-[var(--ksl-text-muted)] ksl-num">
+              {title.length}/{MAX_EXPENSE_TITLE_LENGTH}
+            </span>
+          </div>
           <input
-            id="daily-expense-amount"
+            ref={titleInputRef}
+            id="daily-expense-title"
             type="text"
-            inputMode="decimal"
-            value={amountText}
-            onChange={(e) => handleAmountChange(e.target.value)}
+            maxLength={MAX_EXPENSE_TITLE_LENGTH}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
             onFocus={scrollInputIntoView}
-            placeholder="e.g., 60 or 125.50"
+            placeholder={
+              category === 'other'
+                ? 'e.g., Auto fare, Filter coffee, Water bottle'
+                : 'e.g., Tea'
+            }
             required
-            className={`${CONTROL_INPUT_CLASSES} font-semibold text-lg ksl-num`}
+            className={CONTROL_INPUT_CLASSES}
           />
-          {parsedTotal.error && amountText.trim() ? (
-            <p className="text-xs font-semibold text-[var(--ksl-danger-text)]">
-              {parsedTotal.error}
-            </p>
-          ) : parsedTotal.paise !== null ? (
-            <p className="text-xs font-bold text-[var(--ksl-accent-text)] ksl-num">
-              Total: {formatPaise(parsedTotal.paise)}
-            </p>
-          ) : (
-            <p className="text-xs text-[var(--ksl-text-muted)] ksl-num">
-              Up to 2 decimals, max ₹10,00,000
-            </p>
-          )}
         </div>
 
         {/* 3. "With" people chips (searchable, recent first, max 15, self always included) */}

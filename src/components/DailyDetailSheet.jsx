@@ -21,7 +21,7 @@ import Avatar from './Avatar';
 import ConfirmDialog from './ConfirmDialog';
 import DisputeSheet from './DisputeSheet';
 import SettleUpSheet from './SettleUpSheet';
-import { Badge, SheetModal, getButtonClasses } from './ui';
+import { Badge, SheetModal, ThinButton, getButtonClasses } from './ui';
 import { emitSettleUpdated } from '../hooks/useSettleWaitingCount';
 import {
   formatDailyError,
@@ -376,19 +376,21 @@ export default function DailyDetailSheet({
         closeLabel="Close daily expense details"
         maxWidthClass="sm:max-w-2xl"
         footer={
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
+          <div className="flex items-center justify-between gap-2">
+            <ThinButton
+              variant="secondary"
               onClick={onClose}
-              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+              aria-label="Close"
             >
-              Close
-            </button>
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Close</span>
+            </ThinButton>
 
             {!loading && expense ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
+              <div className="flex items-center gap-1.5 shrink-0">
+                <ThinButton
+                  variant="secondary"
+                  size="iconThin"
                   onClick={() =>
                     setDisputeSheetState({
                       open: true,
@@ -398,30 +400,32 @@ export default function DailyDetailSheet({
                       dispute: null,
                     })
                   }
-                  className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                  title="Raise concern"
+                  aria-label="Raise concern"
                 >
-                  <Flag className="w-5 h-5 shrink-0 text-[var(--ksl-warn-text)]" aria-hidden="true" />
-                  <span>Raise concern</span>
-                </button>
+                  <Flag className="w-3.5 h-3.5 text-[var(--ksl-warn-text)] shrink-0" aria-hidden="true" />
+                </ThinButton>
 
                 {isCreator ? (
                   <>
-                    <button
-                      type="button"
+                    <ThinButton
+                      variant="secondary"
                       onClick={() => onEdit({ ...expense, participants })}
-                      className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
+                      title="Edit expense"
+                      aria-label="Edit expense"
                     >
-                      <Pencil className="w-5 h-5 shrink-0" aria-hidden="true" />
+                      <Pencil className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>Edit</span>
-                    </button>
-                    <button
-                      type="button"
+                    </ThinButton>
+                    <ThinButton
+                      variant="dangerSoft"
                       onClick={() => setDeleteConfirmOpen(true)}
-                      className={getButtonClasses({ variant: 'dangerSoft', size: 'sm' })}
+                      title="Delete expense"
+                      aria-label="Delete expense"
                     >
-                      <Trash2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>Delete</span>
-                    </button>
+                    </ThinButton>
                   </>
                 ) : null}
               </div>
@@ -901,28 +905,18 @@ export default function DailyDetailSheet({
                     return (
                       <div
                         key={act.id}
-                        className="rounded-2xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        className="rounded-xl bg-[var(--ksl-surface-muted)] border border-[var(--ksl-border)] px-3 py-2 flex items-center justify-between gap-3 min-w-0"
                       >
-                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0 flex-1 truncate">
                           <Badge variant="teal">Daily</Badge>
-                          <p className="text-xs sm:text-sm font-semibold text-[var(--ksl-text-primary)] break-words min-w-0">
+                          <p className="text-xs sm:text-sm font-medium text-[var(--ksl-text-primary)] break-words min-w-0">
                             {summary}
                           </p>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedTimestamps((prev) => ({
-                              ...prev,
-                              [act.id]: !prev[act.id],
-                            }))
-                          }
-                          aria-expanded={showExact}
-                          className="min-h-[44px] px-3 py-1 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border)] text-xs font-semibold text-[var(--ksl-text-secondary)] self-start sm:self-center shrink-0 cursor-pointer ksl-num"
-                        >
-                          {showExact ? timeInfo.absolute : timeInfo.relative}
-                        </button>
+                        <span className="text-xs font-semibold text-[var(--ksl-text-muted)] shrink-0 whitespace-nowrap pl-2 ksl-num">
+                          {timeInfo.absolute}
+                        </span>
                       </div>
                     );
                   })}

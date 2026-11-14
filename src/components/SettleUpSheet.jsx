@@ -318,6 +318,19 @@ export default function SettleUpSheet({
     }
   }
 
+  async function handleCopyAndOpenApp() {
+    if (!receiverUpiId) return;
+    await copyToClipboard(receiverUpiId);
+    showToast(`Copied ${receiverUpiId}! Opening app...`);
+    const cleanVpa = encodeURIComponent(receiverUpiId);
+    const cleanPn = encodeURIComponent(receiverName || 'KSL Member');
+    // Open UPI intent without pre-filled am to bypass web deep link bank limits
+    const appPayLink = `upi://pay?pa=${cleanVpa}&pn=${cleanPn}&cu=INR`;
+    setTimeout(() => {
+      window.location.href = appPayLink;
+    }, 150);
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (isSubmittingRef.current) return;
@@ -647,6 +660,24 @@ export default function SettleUpSheet({
                   </span>
                   <ExternalLink className="w-5 h-5 shrink-0" aria-hidden="true" />
                 </a>
+
+                {/* Secondary: Copy UPI & Open App (Bypasses web deep link bank limits) */}
+                <button
+                  type="button"
+                  onClick={handleCopyAndOpenApp}
+                  className={getButtonClasses({
+                    variant: 'secondary',
+                    fullWidth: true,
+                    className: 'min-h-[44px] text-xs font-bold text-[var(--ksl-accent-text)]',
+                  })}
+                >
+                  <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Copy UPI &amp; Open App (Manual amount)</span>
+                </button>
+
+                <p className="text-[11px] text-[var(--ksl-text-muted)] text-center px-2">
+                  Tip: If your bank blocks direct links (&ldquo;exceeded bank limit&rdquo;), tap Copy UPI &amp; Open App.
+                </p>
 
                 {/* Mobile Show QR code toggle */}
                 <button

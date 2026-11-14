@@ -88,6 +88,8 @@ export default function DailyPage() {
   const [detailEntry, setDetailEntry] = useState(null);
   const [deletingEntry, setDeletingEntry] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const [clearBusy, setClearBusy] = useState(false);
 
   const loadDay = useCallback(async () => {
     if (!supabase) {
@@ -206,41 +208,41 @@ export default function DailyPage() {
     }
   }
 
+  async function handleClearHistory() {
+    if (!supabase) return;
+    setClearBusy(true);
+    try {
+      const { error: rpcErr } = await supabase.rpc('clear_daily_expense_history');
+      if (rpcErr) {
+        setError(formatDailyError(rpcErr, 'Could not clear daily expense history.'));
+      } else {
+        setClearConfirmOpen(false);
+        await loadDay();
+        emitSettleUpdated();
+        window.dispatchEvent(new CustomEvent('ksl:refresh'));
+      }
+    } catch (err) {
+      setError(formatDailyError(err, 'Could not clear daily expense history.'));
+    } finally {
+      setClearBusy(false);
+    }
+  }
+
   return (
     <section className="ksl-stagger space-y-5 pb-24 md:pb-12">
       <SubPageHeader
         title="Daily expense"
         fallbackPath="/"
         rightSlot={
-          <div className="flex items-center gap-1.5">
-            {selectedDay !== todayIst ? (
-              <ThinButton
-                variant="secondary"
-                onClick={() => setSelectedDay(todayIst)}
-                aria-label="Jump to Today"
-              >
-                Today
-              </ThinButton>
-            ) : null}
+          selectedDay !== todayIst ? (
             <ThinButton
               variant="secondary"
-              size="iconThin"
-              onClick={() => setSelectedDay((d) => shiftIsoDate(d, -1))}
-              aria-label="Previous day"
-              title="Previous day"
+              onClick={() => setSelectedDay(todayIst)}
+              aria-label="Jump to Today"
             >
-              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              Today
             </ThinButton>
-            <ThinButton
-              variant="secondary"
-              size="iconThin"
-              onClick={() => setSelectedDay((d) => shiftIsoDate(d, 1))}
-              aria-label="Next day"
-              title="Next day"
-            >
-              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </ThinButton>
-          </div>
+          ) : null
         }
       />
 
@@ -263,17 +265,17 @@ export default function DailyPage() {
           </div>
 
           {/* Date Controls (prev arrow + picker + next arrow) */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => setSelectedDay((d) => shiftIsoDate(d, -1))}
               aria-label="Previous day"
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="w-10 h-10 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
 
-            <div className="relative flex-1 sm:flex-initial">
+            <div className="relative flex-1 sm:w-48">
               <Calendar
                 className="w-4 h-4 text-[var(--ksl-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
@@ -285,7 +287,7 @@ export default function DailyPage() {
                 onChange={(e) => {
                   if (e.target.value) setSelectedDay(e.target.value);
                 }}
-                className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl border border-[var(--ksl-border-strong)] bg-[var(--ksl-surface)] text-base font-bold text-[var(--ksl-text-primary)] ksl-num focus:outline-none focus:ring-2 focus:ring-[var(--ksl-accent)]"
+                className="w-full min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl border border-[var(--ksl-border-strong)] bg-[var(--ksl-surface)] text-sm sm:text-base font-bold text-[var(--ksl-text-primary)] ksl-num focus:outline-none focus:ring-2 focus:ring-[var(--ksl-accent)]"
               />
             </div>
 
@@ -293,7 +295,7 @@ export default function DailyPage() {
               type="button"
               onClick={() => setSelectedDay((d) => shiftIsoDate(d, 1))}
               aria-label="Next day"
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="w-10 h-10 rounded-xl bg-[var(--ksl-surface)] border border-[var(--ksl-border-strong)] hover:bg-[var(--ksl-surface-muted)] text-[var(--ksl-text-primary)] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -338,18 +340,28 @@ export default function DailyPage() {
 
       {/* Day Summary Card */}
       <Card variant="elevated" className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ksl-text-muted)]">
             Day summary
           </p>
-          <ThinButton
-            variant="secondary"
-            onClick={() => setAnalysisOpen(true)}
-            title="View weekly spend analysis"
-          >
-            <BarChart3 className="w-3.5 h-3.5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
-            <span>View spend analysis</span>
-          </ThinButton>
+          <div className="flex items-center gap-1.5">
+            <ThinButton
+              variant="dangerSoft"
+              onClick={() => setClearConfirmOpen(true)}
+              title="Clear all daily expenses"
+            >
+              <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Clear history</span>
+            </ThinButton>
+            <ThinButton
+              variant="secondary"
+              onClick={() => setAnalysisOpen(true)}
+              title="View weekly spend analysis"
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-[var(--ksl-accent-text)] shrink-0" aria-hidden="true" />
+              <span>View spend analysis</span>
+            </ThinButton>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -631,6 +643,20 @@ export default function DailyPage() {
         onClose={() => setAnalysisOpen(false)}
         currentUserId={user?.id}
         fallbackEntries={entries}
+      />
+
+      {/* Clear Daily Expense History Confirmation Dialog */}
+      <ConfirmDialog
+        open={clearConfirmOpen}
+        title="Clear all daily expense history?"
+        message="This will soft-delete all daily expenses and cancel pending daily settlements across all days, resetting balances and the leaderboard to a fresh start. This cannot be undone."
+        confirmLabel="Yes, clear history"
+        destructive
+        busy={clearBusy}
+        onConfirm={handleClearHistory}
+        onCancel={() => {
+          if (!clearBusy) setClearConfirmOpen(false);
+        }}
       />
 
       {/* Delete Expense Confirm Dialog */}

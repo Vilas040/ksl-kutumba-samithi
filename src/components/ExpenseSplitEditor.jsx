@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
+  Info,
   Percent,
   Plus,
   Receipt,
@@ -10,7 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import Avatar from './Avatar';
-import { Badge, CONTROL_INPUT_CLASSES, getButtonClasses } from './ui';
+import { Badge, CONTROL_INPUT_CLASSES, ThinButton, getButtonClasses } from './ui';
 import {
   MAX_EXPENSE_PAISE,
   bpsToPercentString,
@@ -239,6 +240,7 @@ export default function ExpenseSplitEditor({
   heading = 'How should this split?',
   subtitle = 'Choose equal split, exact rupee amounts, percentages, or bill items.',
 }) {
+  const [showItemGuide, setShowItemGuide] = useState(false);
   const equalPreview = useMemo(() => {
     if (totalPaise === null || splitUserIds.length === 0) {
       return null;
@@ -641,17 +643,16 @@ export default function ExpenseSplitEditor({
             </div>
 
             {totalPaise !== null ? (
-              <button
-                type="button"
+              <ThinButton
+                variant="secondary"
                 onClick={handleFillCustomEvenly}
-                className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
               >
                 Fill evenly
-              </button>
+              </ThinButton>
             ) : null}
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {participants.map((person) => {
               const isMe = person.user_id === currentUserId;
               const val = customTexts[person.user_id] ?? '';
@@ -663,24 +664,24 @@ export default function ExpenseSplitEditor({
               return (
                 <div
                   key={person.user_id}
-                  className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0"
+                  className="rounded-xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-2 sm:p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <Avatar
                       src={person.avatar_url}
                       name={person.display_name}
-                      sizeClass="w-9 h-9 text-xs"
+                      sizeClass="w-7 h-7 text-[10px]"
                     />
-                    <span className="font-bold text-sm text-[var(--ksl-text-primary)] truncate">
+                    <span className="font-bold text-xs sm:text-sm text-[var(--ksl-text-primary)] truncate">
                       {person.display_name}
                       {isMe ? ' (You)' : ''}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <div className="relative w-32">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <div className="relative w-28">
                       <span
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-secondary)]"
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--ksl-text-secondary)]"
                         aria-hidden="true"
                       >
                         ₹
@@ -698,22 +699,18 @@ export default function ExpenseSplitEditor({
                         }
                         onFocus={scrollInputIntoView}
                         placeholder="0"
-                        className={`${CONTROL_INPUT_CLASSES} pl-7 pr-2.5 font-bold ksl-num`}
+                        className={`${CONTROL_INPUT_CLASSES} min-h-[36px] pl-6 pr-2 py-1 text-xs sm:text-sm font-bold ksl-num`}
                       />
                     </div>
 
                     {canFill ? (
-                      <button
-                        type="button"
+                      <ThinButton
+                        variant="secondary"
                         onClick={() => handleFillRemainingCustom(person.user_id)}
-                        className={getButtonClasses({
-                          variant: 'secondary',
-                          size: 'sm',
-                          className: 'text-[var(--ksl-accent-text)] whitespace-nowrap',
-                        })}
+                        className="text-[var(--ksl-accent-text)] whitespace-nowrap"
                       >
                         Fill rest
-                      </button>
+                      </ThinButton>
                     ) : null}
                   </div>
                 </div>
@@ -763,16 +760,15 @@ export default function ExpenseSplitEditor({
               </Badge>
             </div>
 
-            <button
-              type="button"
+            <ThinButton
+              variant="secondary"
               onClick={handleFillPercentEvenly}
-              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
             >
               Split 100% evenly
-            </button>
+            </ThinButton>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {participants.map((person) => {
               const isMe = person.user_id === currentUserId;
               const val = percentTexts[person.user_id] ?? '';
@@ -781,29 +777,29 @@ export default function ExpenseSplitEditor({
               return (
                 <div
                   key={person.user_id}
-                  className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0"
+                  className="rounded-xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-2 sm:p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <Avatar
                       src={person.avatar_url}
                       name={person.display_name}
-                      sizeClass="w-9 h-9 text-xs"
+                      sizeClass="w-7 h-7 text-[10px]"
                     />
                     <div className="min-w-0">
-                      <p className="font-bold text-sm text-[var(--ksl-text-primary)] truncate">
+                      <p className="font-bold text-xs sm:text-sm text-[var(--ksl-text-primary)] truncate">
                         {person.display_name}
                         {isMe ? ' (You)' : ''}
                       </p>
                       {computedPaise !== undefined ? (
-                        <p className="text-xs font-bold text-[var(--ksl-accent-text)] ksl-num">
+                        <p className="text-[11px] font-bold text-[var(--ksl-accent-text)] ksl-num">
                           Share: {formatPaise(computedPaise)}
                         </p>
                       ) : null}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="relative w-32">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="relative w-24">
                       <input
                         type="text"
                         inputMode="decimal"
@@ -817,10 +813,10 @@ export default function ExpenseSplitEditor({
                         }
                         onFocus={scrollInputIntoView}
                         placeholder="0"
-                        className={`${CONTROL_INPUT_CLASSES} pr-8 font-bold ksl-num`}
+                        className={`${CONTROL_INPUT_CLASSES} min-h-[36px] pr-7 py-1 text-xs sm:text-sm font-bold ksl-num`}
                       />
                       <Percent
-                        className="w-4 h-4 text-[var(--ksl-text-secondary)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 text-[var(--ksl-text-secondary)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                     </div>
@@ -840,6 +836,15 @@ export default function ExpenseSplitEditor({
               <span className="text-xs font-bold text-[var(--ksl-text-primary)] ksl-num">
                 Items ({itemRows.length})
               </span>
+              <button
+                type="button"
+                onClick={() => setShowItemGuide((prev) => !prev)}
+                aria-label="How by item split works"
+                title="How by item split works"
+                className="w-5 h-5 rounded-full bg-[var(--ksl-surface-muted)] text-[var(--ksl-accent-text)] border border-[var(--ksl-border)] inline-flex items-center justify-center text-xs font-bold hover:bg-[var(--ksl-accent-soft)] transition-colors cursor-pointer"
+              >
+                <Info className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
               {totalPaise !== null ? (
                 <Badge
                   variant={
@@ -873,31 +878,44 @@ export default function ExpenseSplitEditor({
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ThinButton
+                variant="secondary"
                 onClick={() => handleAddItemRow(false)}
-                className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Add item</span>
-              </button>
-              <button
-                type="button"
+              </ThinButton>
+              <ThinButton
+                variant="soft"
                 onClick={() => handleAddItemRow(true)}
-                className={getButtonClasses({ variant: 'soft', size: 'sm' })}
               >
                 <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>+ Extras (tax/tip)</span>
-              </button>
+              </ThinButton>
             </div>
           </div>
 
-          <div className="space-y-3">
+          {/* Quick explanation guide for by-item mode */}
+          {showItemGuide ? (
+            <div className="rounded-xl bg-[var(--ksl-accent-soft)]/60 border border-[var(--ksl-accent)]/30 p-3 text-xs text-[var(--ksl-text-primary)] space-y-1.5 leading-relaxed">
+              <p className="font-bold flex items-center gap-1.5 text-[var(--ksl-accent-text)]">
+                <Info className="w-3.5 h-3.5" />
+                <span>How By Item Split Works</span>
+              </p>
+              <ol className="list-decimal pl-4 space-y-1 text-[var(--ksl-text-secondary)]">
+                <li><strong>List items:</strong> Type each dish or purchase with its ₹ price.</li>
+                <li><strong>Pick people:</strong> Select only the friends who shared that specific item.</li>
+                <li><strong>Add extras:</strong> Tap &ldquo;+ Extras&rdquo; to add tax, tip, or delivery, which splits proportionately across all items.</li>
+              </ol>
+            </div>
+          ) : null}
+
+          <div className="space-y-2.5">
             {itemRows.map((row, idx) => (
               <div
                 key={row.key}
-                className="rounded-2xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-3.5 space-y-3"
+                className="rounded-xl border border-[var(--ksl-border)] bg-[var(--ksl-surface)] p-2.5 sm:p-3 space-y-2.5"
               >
                 <div className="flex items-start gap-2">
                   <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-2 min-w-0">
@@ -937,14 +955,15 @@ export default function ExpenseSplitEditor({
                   </div>
 
                   {itemRows.length > 1 ? (
-                    <button
-                      type="button"
+                    <ThinButton
+                      variant="dangerSoft"
+                      size="iconThin"
                       onClick={() => handleRemoveItemRow(row.key)}
                       aria-label={`Remove item ${idx + 1}`}
-                      className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--ksl-danger-border)] bg-[var(--ksl-danger-soft)] hover:opacity-90 text-[var(--ksl-danger-text)] flex items-center justify-center shrink-0 cursor-pointer"
+                      title="Remove item"
                     >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </ThinButton>
                   ) : null}
                 </div>
 

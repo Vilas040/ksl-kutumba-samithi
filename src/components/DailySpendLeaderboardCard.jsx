@@ -198,12 +198,11 @@ export default function DailySpendLeaderboardCard() {
         </div>
       ) : (
         <div className="space-y-2">
-          {/* Table Header: 4 columns */}
-          <div className="grid grid-cols-12 gap-2 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--ksl-text-muted)] border-b border-[var(--ksl-border)]">
-            <span className="col-span-2">Place</span>
-            <span className="col-span-5">Name</span>
-            <span className="col-span-3 text-center sm:text-left">Period</span>
-            <span className="col-span-2 text-right">Spent</span>
+          {/* Table Header: Rank, Member, Spent */}
+          <div className="grid grid-cols-12 gap-2 items-center px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ksl-text-muted)] border-b border-[var(--ksl-border)]">
+            <span className="col-span-2">Rank</span>
+            <span className="col-span-7">Member</span>
+            <span className="col-span-3 text-right">Spent</span>
           </div>
 
           {/* Slide Rows */}
@@ -224,9 +223,9 @@ export default function DailySpendLeaderboardCard() {
                   }`}
                 >
                   {/* Column 1: Place / Rank */}
-                  <div className="col-span-2 flex items-center gap-1">
+                  <div className="col-span-2 flex items-center">
                     <span
-                      className={`inline-flex items-center justify-center font-bold text-xs rounded-md px-1.5 py-0.5 ksl-num ${
+                      className={`inline-flex items-center justify-center font-bold text-xs rounded-md px-2 py-0.5 ksl-num ${
                         isFirst
                           ? 'bg-[var(--ksl-accent)] text-white shadow-ksl-sm'
                           : isSecond
@@ -241,17 +240,16 @@ export default function DailySpendLeaderboardCard() {
                   </div>
 
                   {/* Column 2: Name Box + Crown for #1 */}
-                  <div className="col-span-5 flex items-center gap-2 min-w-0">
+                  <div className="col-span-7 flex items-center gap-2.5 min-w-0">
                     <Avatar
-                      url={item.avatar_url}
+                      src={item.avatar_url}
                       name={item.display_name}
-                      size="sm"
-                      className="shrink-0"
+                      sizeClass="w-8 h-8 sm:w-9 sm:h-9 text-xs"
                     />
-                    <div className="inline-flex items-center gap-1 min-w-0">
+                    <div className="inline-flex items-center gap-1.5 min-w-0">
                       {isFirst ? (
                         <span
-                          className="text-sm shrink-0 inline-block drop-shadow"
+                          className="text-base shrink-0 inline-block drop-shadow"
                           title="Rank #1 Leader"
                           aria-label="Crown"
                           role="img"
@@ -260,10 +258,10 @@ export default function DailySpendLeaderboardCard() {
                         </span>
                       ) : null}
                       <span
-                        className={`text-xs sm:text-sm truncate ${
+                        className={`text-xs sm:text-sm font-bold truncate ${
                           isFirst
-                            ? 'font-bold text-[var(--ksl-accent-text)]'
-                            : 'font-semibold text-[var(--ksl-text-primary)]'
+                            ? 'text-[var(--ksl-accent-text)]'
+                            : 'text-[var(--ksl-text-primary)]'
                         }`}
                         title={item.display_name}
                       >
@@ -272,13 +270,8 @@ export default function DailySpendLeaderboardCard() {
                     </div>
                   </div>
 
-                  {/* Column 3: Month Date Range */}
-                  <div className="col-span-3 text-[11px] text-[var(--ksl-text-secondary)] truncate text-center sm:text-left">
-                    {formatMonthRange(item.month_start, item.month_end)}
-                  </div>
-
-                  {/* Column 4: Amount Spent */}
-                  <div className="col-span-2 text-right">
+                  {/* Column 3: Amount Spent */}
+                  <div className="col-span-3 text-right">
                     <span
                       className={`text-xs sm:text-sm font-bold ksl-num ${
                         isFirst

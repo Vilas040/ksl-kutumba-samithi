@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Check, CheckCircle2 } from 'lucide-react';
 import Avatar from './Avatar';
-import { Badge, CONTROL_INPUT_CLASSES, getButtonClasses } from './ui';
+import { Badge, CONTROL_INPUT_CLASSES, ThinButton, getButtonClasses } from './ui';
 import {
   MAX_EXPENSE_PAISE,
   formatPaise,
@@ -257,18 +257,17 @@ export default function ExpensePayerEditor({
             {totalPaise !== null ? ` (total ${formatPaise(totalPaise)})` : ''}.
           </p>
           {totalPaise !== null ? (
-            <button
-              type="button"
+            <ThinButton
+              variant="secondary"
               onClick={handleSplitPayersEvenly}
-              className={getButtonClasses({ variant: 'secondary', size: 'sm' })}
             >
               Split paid evenly
-            </button>
+            </ThinButton>
           ) : null}
         </div>
       ) : null}
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {participants.map((person) => {
           const isSelected = Object.prototype.hasOwnProperty.call(
             payerAmounts,
@@ -285,44 +284,44 @@ export default function ExpensePayerEditor({
           return (
             <div
               key={person.user_id}
-              className={`rounded-2xl border p-3 transition-colors ${
+              className={`rounded-xl border p-2 sm:p-2.5 transition-colors ${
                 isSelected
                   ? 'bg-[var(--ksl-accent-soft)]/55 border-[var(--ksl-accent)]'
                   : 'bg-[var(--ksl-surface)] border-[var(--ksl-border)]'
               }`}
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => handleTogglePayer(person.user_id)}
-                  className="min-h-[44px] flex items-center gap-3 text-left min-w-0 flex-1 cursor-pointer"
+                  className="min-h-[38px] flex items-center gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
                 >
                   <span
-                    className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                       isSelected
                         ? 'bg-[var(--ksl-accent)] border-[var(--ksl-accent)] text-[var(--ksl-on-accent)]'
                         : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-transparent'
                     }`}
                     aria-hidden="true"
                   >
-                    <Check className="w-5 h-5" />
+                    <Check className="w-3.5 h-3.5" />
                   </span>
                   <Avatar
                     src={person.avatar_url}
                     name={person.display_name}
-                    sizeClass="w-9 h-9 text-xs"
+                    sizeClass="w-7 h-7 text-[10px]"
                   />
-                  <span className="font-bold text-sm text-[var(--ksl-text-primary)] truncate">
+                  <span className="font-bold text-xs sm:text-sm text-[var(--ksl-text-primary)] truncate">
                     {person.display_name}
                     {isMe ? ' (You)' : ''}
                   </span>
                 </button>
 
                 {isSelected ? (
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <div className="relative w-32">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <div className="relative w-28">
                       <span
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--ksl-text-secondary)]"
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--ksl-text-secondary)]"
                         aria-hidden="true"
                       >
                         ₹
@@ -337,22 +336,18 @@ export default function ExpensePayerEditor({
                         }
                         onFocus={scrollInputIntoView}
                         placeholder="0"
-                        className={`${CONTROL_INPUT_CLASSES} pl-7 pr-2.5 font-bold ksl-num`}
+                        className={`${CONTROL_INPUT_CLASSES} min-h-[36px] pl-6 pr-2 py-1 text-xs sm:text-sm font-bold ksl-num`}
                       />
                     </div>
 
                     {canFillRest ? (
-                      <button
-                        type="button"
+                      <ThinButton
+                        variant="secondary"
                         onClick={() => handleFillRemainingPayer(person.user_id)}
-                        className={getButtonClasses({
-                          variant: 'secondary',
-                          size: 'sm',
-                          className: 'text-[var(--ksl-accent-text)] whitespace-nowrap',
-                        })}
+                        className="text-[var(--ksl-accent-text)] whitespace-nowrap"
                       >
                         Fill rest
-                      </button>
+                      </ThinButton>
                     ) : null}
                   </div>
                 ) : null}

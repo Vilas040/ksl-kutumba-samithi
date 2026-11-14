@@ -71,6 +71,9 @@ export default function DailyExpenseSheet({
   const isEditing = Boolean(editingEntry?.id);
   const itemKeyCounter = useRef(1);
   const titleInputRef = useRef(null);
+  const amountInputRef = useRef(null);
+  const payerSectionRef = useRef(null);
+  const splitSectionRef = useRef(null);
   const nextItemKey = () => {
     const k = `daily-item-${itemKeyCounter.current}`;
     itemKeyCounter.current += 1;
@@ -452,14 +455,17 @@ export default function DailyExpenseSheet({
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
-      setFormError({ message: 'Enter a title for this daily expense.', code: 'TITLE_REQ' });
+      setFormError({ message: 'Enter a title for this daily expense.' });
+      titleInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => titleInputRef.current?.focus(), 150);
       return;
     }
     if (trimmedTitle.length > MAX_EXPENSE_TITLE_LENGTH) {
       setFormError({
         message: `Title must be ${MAX_EXPENSE_TITLE_LENGTH} characters or less.`,
-        code: 'TITLE_LEN',
       });
+      titleInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => titleInputRef.current?.focus(), 150);
       return;
     }
 
@@ -472,15 +478,15 @@ export default function DailyExpenseSheet({
     } catch (err) {
       setFormError({
         message: err?.message || 'Enter a valid rupee amount.',
-        code: 'AMT_BAD',
       });
+      amountInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => amountInputRef.current?.focus(), 150);
       return;
     }
 
     if (withUserIds.length < 1 || withUserIds.length > MAX_DAILY_PARTICIPANTS) {
       setFormError({
         message: `Pick between 1 and ${MAX_DAILY_PARTICIPANTS} people.`,
-        code: 'WITH_RANGE',
       });
       return;
     }
@@ -492,6 +498,7 @@ export default function DailyExpenseSheet({
     );
     if (payerCheck.error) {
       setFormError(payerCheck.error);
+      payerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
@@ -506,26 +513,19 @@ export default function DailyExpenseSheet({
     });
     if (splitCheck.error) {
       setFormError(splitCheck.error);
+      splitSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
     let spentAtIso;
     try {
-      spentAtIso = buildIstTimestampIso(entryDay, timeText);
-      const tsMs = Date.parse(spentAtIso);
-      if (Number.isNaN(tsMs) || tsMs > Date.now() + 24 * 60 * 60 * 1000) {
-        setFormError({
-          message: 'Time cannot be more than 1 day in the future.',
-          code: 'FUTURE_TIME',
-        });
-        return;
-      }
-    } catch (err) {
-      setFormError({
-        message: err?.message || 'Pick a valid time.',
-        code: 'TIME_BAD',
-      });
-      return;
+      const activeDate = isEditing && editingEntry?.spent_at
+        ? toIstDateString(editingEntry.spent_at)
+        : selectedDay || todayIstDateString();
+      const currentIstTime = getIstTimeInput(new Date());
+      spentAtIso = buildIstTimestampIso(activeDate, currentIstTime);
+    } catch {
+      spentAtIso = new Date().toISOString();
     }
 
     const trimmedNote = note.trim();
@@ -647,11 +647,8 @@ export default function DailyExpenseSheet({
             className="rounded-2xl bg-[var(--ksl-danger-soft)] border border-[var(--ksl-danger-border)] p-3.5 flex items-start gap-3 text-sm text-[var(--ksl-danger-text)]"
           >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="min-w-0 space-y-0.5">
+            <div className="min-w-0">
               <p className="font-semibold break-words">{formError.message}</p>
-              {formError.code ? (
-                <p className="text-[11px] opacity-80">Code: {formError.code}</p>
-              ) : null}
             </div>
           </div>
         ) : null}
@@ -676,13 +673,14 @@ export default function DailyExpenseSheet({
               ₹
             </span>
             <input
+              ref={amountInputRef}
               id="daily-expense-amount"
               type="text"
               inputMode="decimal"
               value={amountText}
               onChange={(e) => handleAmountChange(e.target.value)}
               onFocus={scrollInputIntoView}
-              placeholder="e.g. 60 or 150"
+              placeholder="Enter the amount"
               required
               autoFocus
               className={`${CONTROL_INPUT_CLASSES} pl-8 font-bold text-xl sm:text-2xl ksl-num`}
@@ -711,7 +709,7 @@ export default function DailyExpenseSheet({
           <div
             role="radiogroup"
             aria-label="Daily expense categories"
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1 touch-pan-x overscroll-x-contain"
           >
             {DAILY_TEMPLATES.map((tpl) => {
               const Icon = tpl.icon;
@@ -808,7 +806,7 @@ export default function DailyExpenseSheet({
               <span>Loading friends...</span>
             </div>
           ) : (
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {filteredMemberChips.map((m) => {
                 const isMe = m.id === currentUserId;
                 const selected = isMe || withUserIds.includes(m.id);
@@ -821,26 +819,28 @@ export default function DailyExpenseSheet({
                     disabled={isMe}
                     onClick={() => handleToggleWithMember(m.id)}
                     aria-pressed={selected}
-                    className={`min-h-[44px] px-3 py-1.5 rounded-2xl border inline-flex items-center gap-2 text-xs font-bold transition-colors ${
+                    className={`min-h-[44px] px-2.5 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs font-bold transition-colors ${
                       isMe ? 'cursor-default' : 'cursor-pointer'
                     } ${
                       selected
-                        ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-accent)] text-[var(--ksl-text-primary)]'
+                        ? 'bg-[var(--ksl-accent-soft)] border-[var(--ksl-accent)] text-[var(--ksl-text-primary)] shadow-ksl-sm'
                         : 'bg-[var(--ksl-surface)] border-[var(--ksl-border-strong)] text-[var(--ksl-text-secondary)] hover:bg-[var(--ksl-surface-muted)]'
                     }`}
                   >
-                    <Avatar
-                      src={m.avatar_url}
-                      name={label}
-                      sizeClass="w-6 h-6 text-[10px]"
-                    />
-                    <span className="truncate max-w-[140px]">
-                      {label}
-                      {isMe ? ' (You)' : ''}
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Avatar
+                        src={m.avatar_url}
+                        name={label}
+                        sizeClass="w-6 h-6 text-[10px]"
+                      />
+                      <span className="truncate">
+                        {label}
+                        {isMe ? ' (You)' : ''}
+                      </span>
                     </span>
                     <Check
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        selected ? 'text-[var(--ksl-accent-text)]' : 'opacity-20'
+                      className={`w-3.5 h-3.5 shrink-0 transition-opacity ${
+                        selected ? 'text-[var(--ksl-accent-text)] opacity-100' : 'opacity-0'
                       }`}
                       aria-hidden="true"
                     />
@@ -849,7 +849,7 @@ export default function DailyExpenseSheet({
               })}
 
               {!membersLoading && filteredMemberChips.length === 0 ? (
-                <p className="text-xs text-[var(--ksl-text-secondary)] py-1">
+                <p className="col-span-2 text-xs text-[var(--ksl-text-secondary)] py-1">
                   No friends matched &ldquo;{memberSearch}&rdquo;.
                 </p>
               ) : null}
@@ -858,7 +858,7 @@ export default function DailyExpenseSheet({
         </div>
 
         {/* 4. Paid by (reused component) */}
-        <div className="pt-3 border-t border-[var(--ksl-border)]">
+        <div ref={payerSectionRef} className="pt-3 border-t border-[var(--ksl-border)]">
           <ExpensePayerEditor
             participants={selectedParticipants}
             currentUserId={currentUserId}
@@ -873,70 +873,29 @@ export default function DailyExpenseSheet({
         </div>
 
         {/* 5. Split (reused 4-mode component) */}
-        <ExpenseSplitEditor
-          participants={selectedParticipants}
-          currentUserId={currentUserId}
-          totalPaise={parsedTotal.paise}
-          splitType={splitType}
-          setSplitType={setSplitType}
-          splitUserIds={splitUserIds}
-          setSplitUserIds={setSplitUserIds}
-          customTexts={customTexts}
-          setCustomTexts={setCustomTexts}
-          percentTexts={percentTexts}
-          setPercentTexts={setPercentTexts}
-          itemRows={itemRows}
-          setItemRows={setItemRows}
-          nextItemKey={nextItemKey}
-          heading="Split"
-          subtitle="Equal by default, or switch to exact amounts, %, or by item."
-        />
+        <div ref={splitSectionRef} className="pt-3 border-t border-[var(--ksl-border)]">
+          <ExpenseSplitEditor
+            participants={selectedParticipants}
+            currentUserId={currentUserId}
+            totalPaise={parsedTotal.paise}
+            splitType={splitType}
+            setSplitType={setSplitType}
+            splitUserIds={splitUserIds}
+            setSplitUserIds={setSplitUserIds}
+            customTexts={customTexts}
+            setCustomTexts={setCustomTexts}
+            percentTexts={percentTexts}
+            setPercentTexts={setPercentTexts}
+            itemRows={itemRows}
+            setItemRows={setItemRows}
+            nextItemKey={nextItemKey}
+            heading="Split"
+            subtitle="Equal by default, or switch to exact amounts, %, or by item."
+          />
+        </div>
 
-        {/* 6. Time (IST) & 7. Optional Note */}
-        <div className="space-y-3.5 pt-3 border-t border-[var(--ksl-border)]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="daily-expense-date"
-                className="block text-sm font-bold text-[var(--ksl-text-primary)]"
-              >
-                Date (IST)
-              </label>
-              <input
-                id="daily-expense-date"
-                type="date"
-                value={entryDay}
-                onChange={(e) => setEntryDay(e.target.value)}
-                onFocus={scrollInputIntoView}
-                required
-                className={`${CONTROL_INPUT_CLASSES} ksl-num`}
-              />
-              <p className="text-[11px] text-[var(--ksl-text-muted)]">
-                {formatEventDate(entryDay)}
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="daily-expense-time"
-                className="block text-sm font-bold text-[var(--ksl-text-primary)] inline-flex items-center gap-1.5"
-              >
-                <Clock className="w-5 h-5 text-[var(--ksl-text-muted)]" aria-hidden="true" />
-                <span>Time (IST)</span>
-              </label>
-              <input
-                id="daily-expense-time"
-                type="time"
-                value={timeText}
-                onChange={(e) => setTimeText(e.target.value)}
-                onFocus={scrollInputIntoView}
-                required
-                className={`${CONTROL_INPUT_CLASSES} ksl-num`}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
+        {/* 6. Optional Note */}
+        <div className="space-y-1.5 pt-3 border-t border-[var(--ksl-border)]">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="daily-expense-note"
@@ -959,7 +918,6 @@ export default function DailyExpenseSheet({
               className={CONTROL_INPUT_CLASSES}
             />
           </div>
-        </div>
       </form>
     </SheetModal>
   );

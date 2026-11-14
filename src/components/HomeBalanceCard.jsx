@@ -127,16 +127,13 @@ export default function HomeBalanceCard() {
   if (status === 'owe') {
     title = `You owe ${formatPaise(totalOwePaise)}`;
     titleColor = 'text-[var(--accent-red-text)]';
-    subtitle =
-      totalReceivePaise > 0n
-        ? `${formatPaise(totalReceivePaise)} will be received`
-        : 'Pending balances to pay';
+    subtitle = 'Pending balance to pay';
     Icon = TrendingDown;
     iconBg = 'bg-[var(--accent-red)]/15 text-[var(--accent-red-text)]';
   } else if (status === 'receive') {
     title = `You get ${formatPaise(totalReceivePaise)}`;
     titleColor = 'text-[var(--accent-green-text)]';
-    subtitle = 'From friends across KSL';
+    subtitle = 'To be received from friends';
     Icon = TrendingUp;
     iconBg = 'bg-[var(--accent-green)]/15 text-[var(--accent-green-text)]';
   }

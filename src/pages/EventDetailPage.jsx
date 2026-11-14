@@ -1403,21 +1403,6 @@ export default function EventDetailPage() {
                         >
                           {formatPaise(tr.amount_paise)}
                         </span>
-                        {youOwe && isOpen ? (
-                          <ThinButton
-                            variant="primary"
-                            onClick={() =>
-                              setSettleSheetState({
-                                open: true,
-                                receiverId: tr.to_user_id,
-                                amountPaise: tr.amount_paise,
-                              })
-                            }
-                            aria-label={`Pay ${tr.to_name} ${formatPaise(tr.amount_paise)}`}
-                          >
-                            Pay
-                          </ThinButton>
-                        ) : null}
                       </div>
                     </div>
                   );
